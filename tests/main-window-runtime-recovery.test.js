@@ -18,19 +18,6 @@ function sourceBlock(text, startNeedle, endNeedle) {
   return text.slice(start, end);
 }
 
-function testLoginWishTitle() {
-  assert.match(
-    htmlText,
-    /<h1>\s*心愿是\s*<\/h1>/,
-    'login easter-egg panel title must stay as 心愿是'
-  );
-  assert.doesNotMatch(
-    htmlText,
-    /<h1>\s*我希望\s*<\/h1>/,
-    'old title 我希望 must not return'
-  );
-}
-
 function testWallpaperEngineElevationBroker() {
   assert.doesNotMatch(
     mainText,
@@ -132,7 +119,6 @@ function testWindowVisibilityAndSystemWakeGuards() {
   assert.match(mainText, /powerMonitor\.on\('unlock-screen',[\s\S]{0,160}restoreUnexpectedMainWindowVisibility\(mainWindow, 'screen-unlock'\)/, 'screen unlock must check main window visibility');
 }
 
-testLoginWishTitle();
 testWallpaperEngineElevationBroker();
 testRendererGoneDelayedRecovery();
 testWindowVisibilityAndSystemWakeGuards();

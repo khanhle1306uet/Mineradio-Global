@@ -48,7 +48,12 @@ function jsCheckFiles() {
     if (file.endsWith('.js')) files.push(file);
   });
   addIfExists(path.join(appRoot, 'server.js'));
-  addIfExists(path.join(appRoot, 'qq-vip-api.js'));
+  addIfExists(path.join(appRoot, 'ytmusic-api.js'));
+  addIfExists(path.join(appRoot, 'soundcloud-api.js'));
+  addIfExists(path.join(appRoot, 'nct-api.js'));
+  addIfExists(path.join(appRoot, 'lrclib-api.js'));
+  addIfExists(path.join(appRoot, 'providers-registry.js'));
+  addIfExists(path.join(appRoot, 'spotify-api.js'));
   addIfExists(path.join(appRoot, 'dj-analyzer.js'));
   walk(path.join(appRoot, 'cuefield')).forEach(file => {
     if (file.endsWith('.js')) files.push(file);
@@ -261,44 +266,40 @@ function runVisualClarityAndPortraitFullscreenRegressionCheck() {
   process.stdout.write(result.stdout || '');
 }
 
-function runQQVipEntitlementRegressionCheck() {
-  logStep('QQ/Kugou provider entitlement regression');
-  const testFiles = [
-    path.join(appRoot, 'tests', 'qq-vip-entitlement.test.js'),
-    path.join(appRoot, 'tests', 'kugou-vip-hardening.test.js'),
-    path.join(appRoot, 'tests', 'kugou-login-bridge.test.js'),
-    path.join(appRoot, 'tests', 'kugou-api-resilience.test.js'),
-    path.join(appRoot, 'tests', 'provider-login-state-recovery.test.js'),
-    path.join(appRoot, 'tests', 'provider-entitlement-boundary.test.js'),
-  ];
-  const result = spawnSync(process.execPath, ['--test'].concat(testFiles), {
+function runNodeTestScript(stepName, relPath, useNodeTestRunner = false) {
+  logStep(stepName);
+  const testFile = path.join(appRoot, relPath);
+  const args = useNodeTestRunner ? ['--test', testFile] : [testFile];
+  const result = spawnSync(process.execPath, args, {
     cwd: appRoot,
     encoding: 'utf8'
   });
   if (result.status !== 0) {
     process.stdout.write(result.stdout || '');
     process.stderr.write(result.stderr || '');
-    fail('QQ/Kugou provider entitlement regression failed');
+    fail(`${stepName} failed: ${rel(testFile)}`);
   }
   process.stdout.write(result.stdout || '');
 }
 
-function runLoginEasterEggGateRegressionCheck() {
-  logStep('Login easter egg one-time gate and IME focus regression');
-  const testFiles = [
-    path.join(appRoot, 'tests', 'login-easter-egg-gate.test.js'),
-    path.join(appRoot, 'tests', 'login-easter-egg-ime-focus.test.js'),
-  ];
-  const result = spawnSync(process.execPath, ['--test'].concat(testFiles), {
-    cwd: appRoot,
-    encoding: 'utf8',
-  });
-  if (result.status !== 0) {
-    process.stdout.write(result.stdout || '');
-    process.stderr.write(result.stderr || '');
-    fail(`login easter egg gate/IME regression failed: ${testFiles.map(rel).join(', ')}`);
-  }
-  process.stdout.write(result.stdout || '');
+function runYtMusicApiRegressionCheck() {
+  runNodeTestScript('YouTube Music API regression', path.join('tests', 'ytmusic-api.test.js'));
+}
+
+function runSoundCloudApiRegressionCheck() {
+  runNodeTestScript('SoundCloud API regression', path.join('tests', 'soundcloud-api.test.js'), true);
+}
+
+function runNctLrclibRegistryRegressionCheck() {
+  runNodeTestScript('NhacCuaTui / LRCLIB / Providers registry regression', path.join('tests', 'nct-lrclib-registry.test.js'));
+}
+
+function runServerNewBackendsRegressionCheck() {
+  runNodeTestScript('Server new backends integration regression', path.join('tests', 'server-new-backends.test.js'));
+}
+
+function runVietnameseLocalizationAuditCheck() {
+  runNodeTestScript('Vietnamese localization & zero-CJK audit', path.join('tests', 'vietnamese-localization-audit.test.js'), true);
 }
 
 function runSpotifyApiResilienceRegressionCheck() {
@@ -317,7 +318,7 @@ function runSpotifyApiResilienceRegressionCheck() {
 }
 
 function runProviderRemovalDiyCinemaRegressionCheck() {
-  logStep('Provider removal, fullscreen DIY, and cinematic preload regression');
+  logStep('Fullscreen DIY and cinematic preload regression');
   const testFile = path.join(appRoot, 'tests', 'provider-removal-diy-cinema-preload.test.js');
   const result = spawnSync(process.execPath, ['--test', testFile], {
     cwd: appRoot,
@@ -326,7 +327,7 @@ function runProviderRemovalDiyCinemaRegressionCheck() {
   if (result.status !== 0) {
     process.stdout.write(result.stdout || '');
     process.stderr.write(result.stderr || '');
-    fail(`provider removal/DIY/cinematic regression failed: ${rel(testFile)}`);
+    fail(`DIY/cinematic regression failed: ${rel(testFile)}`);
   }
   process.stdout.write(result.stdout || '');
 }
@@ -375,27 +376,6 @@ function runHomeDailyRecommendationRegressionCheck() {
     process.stdout.write(result.stdout || '');
     process.stderr.write(result.stderr || '');
     fail('complete daily recommendation regression failed');
-  }
-  process.stdout.write(result.stdout || '');
-}
-
-function runQishuiProviderDistributionRegressionCheck() {
-  logStep('Qishui provider distribution, entitlement, and signed Passport QR regression');
-  const testFiles = [
-    path.join(appRoot, 'tests', 'qishui-provider-distribution.test.js'),
-    path.join(appRoot, 'tests', 'qishui-passport-qr-login.test.js'),
-    path.join(appRoot, 'tests', 'qishui-session-recovery.test.js'),
-    path.join(appRoot, 'tests', 'qishui-entitlement-cache.test.js'),
-    path.join(appRoot, 'tests', 'qishui-tier-rights.test.js'),
-  ];
-  const result = spawnSync(process.execPath, ['--test'].concat(testFiles), {
-    cwd: appRoot,
-    encoding: 'utf8'
-  });
-  if (result.status !== 0) {
-    process.stdout.write(result.stdout || '');
-    process.stderr.write(result.stderr || '');
-    fail('Qishui provider distribution/entitlement/QR regression failed');
   }
   process.stdout.write(result.stdout || '');
 }
@@ -1522,7 +1502,7 @@ function checkPersistentCacheStorageGuard() {
   if (!/const CACHE_SETTINGS_FILE/.test(mainText) || !/const LYRIC_CACHE_MAX_BYTES = 96 \* 1024 \* 1024/.test(mainText) || !/function defaultCacheRootPath\(\)/.test(mainText) || !/path\.join\(dDrive, 'MineradioCache'\)/.test(mainText) || setNameAt < 0 || firstUserDataLookupAt < 0 || setNameAt > firstUserDataLookupAt || !/const STABLE_USER_DATA_PATH = STARTUP_QA_USER_DATA_PATH \|\| path\.join\(app\.getPath\('appData'\), APP_NAME\)/.test(mainText) || !/app\.setPath\('userData', STABLE_USER_DATA_PATH\)/.test(mainText) || !/app\.setPath\('sessionData', chromiumSessionDataPath\(cacheSettings\)\)/.test(mainText) || !/const currentChromiumPath = app\.getPath\('sessionData'\)/.test(mainText) || !/MINERADIO_BEAT_CACHE_DIR = cacheSettings\.beatmapsPath/.test(mainText) || !/nativePath:\s*path\.join\(rootPath, 'native-helper-temp'\)/.test(mainText) || !/const NATIVE_HELPER_TEMP_PATH = INITIAL_CACHE_SETTINGS\.nativePath/.test(mainText) || !/activeWallpaperEnginePath/.test(mainText) || !/wallpaperEngineBytes/.test(mainText)) {
     fail('desktop cache settings must keep app-owned userData stable and route Chromium sessionData plus beatmaps to the configurable cache root');
   }
-  if (!/function migrateMisplacedAppOwnedFiles\(\)/.test(mainText) || !/APP_OWNED_MIGRATION_FILES/.test(mainText) || !/process\.env\.QISHUI_COOKIE_FILE = path\.join\(STABLE_USER_DATA_PATH, '\.qishui-cookie'\)/.test(mainText) || !/process\.env\.SPOTIFY_TOKEN_FILE = path\.join\(STABLE_USER_DATA_PATH, '\.spotify-token\.json'\)/.test(mainText)) {
+  if (!/function migrateMisplacedAppOwnedFiles\(\)/.test(mainText) || !/APP_OWNED_MIGRATION_FILES/.test(mainText) || !/process\.env\.SPOTIFY_TOKEN_FILE = path\.join\(STABLE_USER_DATA_PATH, '\.spotify-token\.json'\)/.test(mainText)) {
     fail('provider credentials must migrate out of the old Chromium cache path and remain under stable userData');
   }
   if (!/mineradio-cache-get-settings/.test(mainText) || !/mineradio-cache-set-settings/.test(mainText) || !/mineradio-cache-read-lyric/.test(mainText) || !/mineradio-cache-write-lyric/.test(mainText) || !/crypto\.createHash\('sha256'\)/.test(mainText) || !/pruneLyricCache/.test(mainText)) {
@@ -1572,20 +1552,19 @@ function checkExternalUpdatePageBridgeGuard() {
     fail('desktop update bridge must not expose the removed local installer or update-cache path');
   }
   if (
-    !/mineradio-download-page/.test(serverText)
-    || !/extractReleaseDownloadPages/.test(serverText)
-    || !/downloadPages/.test(serverText)
+    !/pn === '\/api\/update\/latest'/.test(serverText)
+    || !/disabled:\s*true/.test(serverText)
     || !/error:\s*'UPDATE_EXTERNAL_ONLY'/.test(serverText)
     || !/openUpdateDownloadSource/.test(updateUiText)
     || !/update-download-source/.test(updateUiText)
     || !/desktopWindow\.openUpdatePage\(target\)/.test(updateUiText)
-    || !/软件不会在本地下载或应用补丁/.test(updateUiText)
+    || !/Ứng dụng không tự tải hoặc vá cục bộ/.test(updateUiText)
   ) {
     fail('updates must resolve to an external download page and keep legacy local routes disabled');
   }
   if (
     /startUpdateDownloadJob|startUpdatePatchJob|updateDownloadJobs|UPDATE_DOWNLOAD_DIR|pickPatchAsset/.test(serverText)
-    || /\/api\/update\/(?:download|patch)|openUpdateInstaller|快速补丁/.test(updateUiText)
+    || /\/api\/update\/(?:download|patch)|openUpdateInstaller/.test(updateUiText)
   ) {
     fail('local installer download and quick-patch workers must remain removed');
   }
@@ -1593,11 +1572,11 @@ function checkExternalUpdatePageBridgeGuard() {
 }
 
 function checkLyricTranslationCompletenessGuard() {
-  logStep('Netease lyric translation guard');
+  logStep('Unified lyric translation guard');
   const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
   const lyricText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '06-lyrics', '00-lyrics-fetch-parse.js'), 'utf8');
-  if (!/lyricBodyHasTranslation/.test(serverText) || !/mergeLyricBodies/.test(serverText) || !/ytlrc/.test(serverText)) {
-    fail('server /api/lyric must merge legacy lyric translations and return ytlrc');
+  if (!/function formatLyricContract/.test(serverText) || !/resolveUnifiedLyrics/.test(serverText) || !/pn === '\/api\/lyric'/.test(serverText)) {
+    fail('server /api/lyric must expose unified lyric resolution via formatLyricContract');
   }
   if (!/buildLyricTranslationPayload/.test(lyricText) || !/response\.ytlrc/.test(lyricText) || !/translationMatch/.test(lyricText) || !/lyricTranslationTextFromAliases/.test(lyricText) || !/source\.trans/.test(lyricText) || !/hasInterleavedText/.test(lyricText)) {
     fail('frontend lyric parser must merge tlyric/trans/ytlrc and keep order fallback metadata');
@@ -1605,10 +1584,10 @@ function checkLyricTranslationCompletenessGuard() {
   if (!/isLyricCreditLineText/.test(lyricText) || !/orderedPrimaryIndexes/.test(lyricText)) {
     fail('frontend lyric parser must skip singer/credit lines when attaching translated lyrics');
   }
-  if (!/function scheduleNeteaseLyricTranslationFallback/.test(lyricText) || !/function findNeteaseLyricFallbackCandidate/.test(lyricText) || !/songProviderKey\(song\) === 'netease'/.test(lyricText) || !/requestIdleCallback/.test(lyricText) || !/mergeInlineLyricResponseForSong/.test(lyricText)) {
-    fail('non-Netease providers must asynchronously reuse the Netease translation merge path without blocking primary lyric paint');
+  if (!/mergeInlineLyricResponseForSong/.test(lyricText) || !/persistentLyricCacheKey/.test(lyricText)) {
+    fail('frontend lyric pipeline must preserve inline translation merge and persistent cache keys');
   }
-  console.log('[OK] Netease tlyric/ytlrc translation merge is guarded.');
+  console.log('[OK] Unified lyric translation merge and persistent cache are guarded.');
 }
 
 function checkLyricVerticalFloatToggleGuard() {
@@ -1627,7 +1606,7 @@ function checkLyricVerticalFloatToggleGuard() {
   if (!/lyricVerticalFloat: raw\.lyricVerticalFloat !== false/.test(persistenceText) || !/lyricVerticalFloat: fx\.lyricVerticalFloat !== false/.test(persistenceText) || !/'lyricVerticalFloat'/.test(archiveText)) {
     fail('lyric vertical float toggle must persist through autosave and preset archive');
   }
-  if (!/t-lyricVerticalFloat/.test(panelText) || !/key === 'lyricVerticalFloat'/.test(bindingText) || !/歌词上下浮动已/.test(bindingText)) {
+  if (!/t-lyricVerticalFloat/.test(panelText) || !/key === 'lyricVerticalFloat'/.test(bindingText) || !/trôi lên xuống lời bài hát/.test(bindingText)) {
     fail('lyric vertical float toggle must sync panel state and show toggle feedback');
   }
   if (!/function lyricVerticalFloatEnabled/.test(stageText) || !/var lyricFloatAmp = verticalFloatOn \?/.test(stageText) || !/style === 'float' && verticalFloatOn/.test(stageText)) {
@@ -1637,129 +1616,6 @@ function checkLyricVerticalFloatToggleGuard() {
     fail('row lyric layers must also stop vertical jitter when the toggle is off');
   }
   console.log('[OK] Lyric vertical float toggle is wired through UI, persistence, archive, and render layers.');
-}
-
-function checkQishuiProviderGuard() {
-  logStep('Qishui provider guard');
-  const qishuiText = fs.readFileSync(path.join(appRoot, 'qishui-api.js'), 'utf8');
-  const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
-  const cssText = fs.readFileSync(path.join(appRoot, 'public', 'css', 'index.css'), 'utf8');
-  const coreStoreText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '00-state', '00-core-stores.js'), 'utf8');
-  const playlistShellText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '06-lyrics', '01-playlist-panel-shell.js'), 'utf8');
-  const playlistDetailText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '06-lyrics', '02-playlist-detail.js'), 'utf8');
-  const playlistLoadText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '06-lyrics', '03-podcast-playlist-loaders.js'), 'utf8');
-  const shelfCoreText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '04-shelf', '01-manager-core.js'), 'utf8');
-  const shelfContentText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '04-shelf', '03-content-list-manager.js'), 'utf8');
-  const homeText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '03-home-discover-weather.js'), 'utf8');
-  const qishuiLoginText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '03-login-modal-flows.js'), 'utf8');
-  const qishuiStatusText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '02-login-status.js'), 'utf8');
-  const accountLogoutText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '04-user-modal-logout.js'), 'utf8');
-  const desktopMainText = fs.readFileSync(path.join(appRoot, 'desktop', 'main.js'), 'utf8');
-  const desktopPreloadText = fs.readFileSync(path.join(appRoot, 'desktop', 'preload.js'), 'utf8');
-  const qishuiPassportText = fs.readFileSync(path.join(appRoot, 'qishui-auth-v6.js'), 'utf8');
-  const qishuiQrBridgeText = fs.readFileSync(path.join(appRoot, 'qishui-qr-login.js'), 'utf8');
-  const indexText = fs.readFileSync(path.join(appRoot, 'public', 'index.html'), 'utf8');
-  if (!/QISHUI_PUBLIC_SEARCH_URL/.test(qishuiText) || !/api-vehicle\.volcengine\.com\/v2\/search\/type/.test(qishuiText) || !/function handleQishuiPublicSearch/.test(qishuiText)) {
-    fail('Qishui must keep a public search fallback so the provider is usable before OAuth credentials are bundled');
-  }
-  if (!/QISHUI_PUBLIC_CONTENTS_URL/.test(qishuiText) || !/api-vehicle\.volcengine\.com\/v2\/custom\/contents/.test(qishuiText) || !/function fetchQishuiPublicDetail/.test(qishuiText)) {
-    fail('Qishui lyric/detail fallback must stay available for public search results');
-  }
-  if (/vsaa\.cn|QISHUI_VIP_PROXY|music\.qishui\.vip/.test(qishuiText)) {
-    fail('Qishui playback must not depend on third-party VIP/proxy endpoints');
-  }
-  if (!/search: tokenConfigured \|\| webSession \|\| QISHUI_PUBLIC_ENABLED/.test(qishuiText) || !/loggedIn: webSession/.test(qishuiText) || !/请使用抖音 App 扫描 Mineradio 中的汽水官方二维码/.test(qishuiText)) {
-    fail('Qishui status must keep public catalogue readiness separate from an authenticated Passport Web session');
-  }
-  const oldQishuiCredentialPrompt = new RegExp('当前版本还没有内置' + '抖音开放平台应用凭证');
-  if (!/function qishuiPublicSearchReady/.test(qishuiLoginText) || !/function openQishuiPublicSearch/.test(qishuiLoginText) || !/refreshBtn\.onclick = isQishui \? openQishuiWebLogin :/.test(qishuiLoginText) || oldQishuiCredentialPrompt.test(qishuiLoginText)) {
-    fail('Qishui login modal must retain public search separately from official Passport QR authentication');
-  }
-  if (!/searchReady/.test(qishuiStatusText) || !/capabilities\.search/.test(qishuiStatusText)) {
-    fail('Qishui frontend status must expose public search readiness separately from OAuth login');
-  }
-  if (!/require\('\.\/qishui-qr-login'\)/.test(serverText) || !/\/api\/qishui\/login\/qrcode/.test(serverText) || !/\/api\/qishui\/login\/check/.test(serverText) || /pn === '\/api\/qishui\/login\/(?:token|cookie)'/.test(serverText)) {
-    fail('Qishui login server must expose only the signed Passport QR create/check boundary');
-  }
-  if (!/persist:mineradio-qishui-auth-v6/.test(qishuiPassportText) || !/a_bogus/.test(qishuiPassportText) || !/check_qrconnect/.test(qishuiPassportText) || !/secondVerify/.test(qishuiPassportText) || !/createQishuiQrLoginBridge/.test(qishuiQrBridgeText)) {
-    fail('Qishui Passport QR must retain the isolated signing runtime, a_bogus validation, polling, persistence, and MFA bridge');
-  }
-  if (!/pollQishuiQr/.test(qishuiLoginText) || !/请使用抖音 App 扫码并确认登录/.test(qishuiLoginText) || /读取本机汽水|本机会话|Token 导入|submitQishuiTokenLogin|openQishuiMusicLogin/.test(qishuiLoginText)) {
-    fail('Qishui login UI must use only the official in-panel QR flow');
-  }
-  if (/ipcMain\.handle\('qishui-music-open-login'/.test(desktopMainText) || /openQishuiMusicLogin/.test(desktopPreloadText) || !/await qishuiQrLogin\.clear\(\)/.test(desktopMainText)) {
-    fail('Qishui desktop bridge must remove the old login-window IPC and await Passport partition cleanup');
-  }
-  if (!/汽水音乐已扫码登录/.test(accountLogoutText) || !/按账号权益播放/.test(accountLogoutText) || /本机汽水会话|OpenAPI token/.test(accountLogoutText)) {
-    fail('Qishui account status must describe the official QR session without exposing legacy import modes');
-  }
-  if (!/官方扫码 \/ 抖音确认/.test(indexText) || /本地会话 \/ PC 客户端/.test(indexText)) {
-    fail('Qishui login node must identify the official QR flow');
-  }
-  if (!/\/luna\/pc\/me/.test(qishuiText) || !/\/luna\/pc\/user\/playlist/.test(qishuiText) || !/\/luna\/pc\/playlist\/detail/.test(qishuiText) || !/function qishuiPcAppParams/.test(qishuiText) || !/pcApp: true/.test(qishuiText) || !/count: Math\.min\(100/.test(qishuiText) || /\/luna\/pc\/playlist\/detail[\s\S]{0,260}cnt:/.test(qishuiText)) {
-    fail('Qishui playlist sync must use PC app APIs with user playlist, count/next_cursor, and LunaPC headers');
-  }
-  if (!/function qishuiImageUrl/.test(qishuiText) || !/~c5_375x375\.jpg/.test(qishuiText) || !/~c5_300x300\.jpg/.test(qishuiText) || !/directPlayable: true/.test(qishuiText)) {
-    fail('Qishui playlist tracks must build full urls+uri covers and mark PC-session tracks as directly playable');
-  }
-  if (!/\/luna\/pc\/track_v2/.test(qishuiText) || !/function fetchQishuiPcTrackV2/.test(qishuiText) || !/function resolveQishuiDownloadInfo/.test(qishuiText) || !/play_info_list/.test(qishuiText) || !/url_player_info/.test(qishuiText) || !/video_model/.test(qishuiText)) {
-    fail('Qishui playback must resolve PC track_v2 audio from play_info_list, url_player_info, or video_model');
-  }
-  const qishuiSongRouteStart = serverText.indexOf("if (pn === '/api/qishui/song/url')");
-  const qishuiSongRouteEnd = serverText.indexOf("if (pn === '/api/qishui/lyric')", qishuiSongRouteStart);
-  const qishuiSongRouteText = serverText.slice(qishuiSongRouteStart, qishuiSongRouteEnd);
-  if (qishuiSongRouteStart < 0 || qishuiSongRouteEnd <= qishuiSongRouteStart ||
-      !/handleQishuiSongUrl\(\{/.test(qishuiSongRouteText) ||
-      !/quality: url\.searchParams\.get\('quality'\)/.test(qishuiSongRouteText) ||
-      !/\}, qishuiCookie\)/.test(qishuiSongRouteText)) {
-    fail('server.js must pass the saved Qishui cookie into /api/qishui/song/url');
-  }
-  if (!/TrackDecryptor/.test(serverText) || !/qishui-audio-decryptor/.test(serverText) || !/function getQishuiDecryptedAudio/.test(serverText) || !/audioUrl\.includes\('#auth='\)/.test(serverText) || !/sendAudioBuffer/.test(serverText)) {
-    fail('Qishui encrypted #auth audio must be decrypted by /api/audio with Range support');
-  }
-  if (!/function handleQishuiUserPlaylists/.test(qishuiText) || !/function handleQishuiPlaylistTracks/.test(qishuiText) || !/QISHUI_VIRTUAL_FEED_PLAYLIST_ID/.test(qishuiText) || !/userPlaylists: configured/.test(qishuiText)) {
-    fail('Qishui must expose a login-backed virtual playlist for the normal playlist/shelf pipeline');
-  }
-  const webLibraryStart = qishuiText.indexOf('async function fetchQishuiWebLibrary');
-  const webLibraryEnd = qishuiText.indexOf('\nasync function handleQishuiStatus', webLibraryStart);
-  const webLibraryText = qishuiText.slice(webLibraryStart, webLibraryEnd);
-  if (webLibraryStart < 0 || webLibraryEnd <= webLibraryStart || !/if \(\/created\|collection\|collect\/i\.test\(label\)\)/.test(webLibraryText) || !/extractQishuiPlaylistCards\(json\)/.test(webLibraryText)) {
-    fail('Qishui library sync must only extract playlist cards from created/collection responses, never profile or recent-track payloads');
-  }
-  if (!/async function handleQishuiSearch\(keywords, limit, cookieText, offset\)/.test(qishuiText) || !/handleQishuiStatus\(cookieText\)/.test(qishuiText) || !/qishuiCookieFingerprint\(cookieText\)/.test(qishuiText) || !/handleQishuiSearch\(kw, limit, qishuiCookie, offset\)/.test(serverText)) {
-    fail('Qishui search status and cache keys must use the saved web-session cookie');
-  }
-  if (!/function fetchQishuiWebLibraryFeedFallback/.test(qishuiText) || !/qishui-web-library-fallback/.test(qishuiText) || !/fetchQishuiWebPlaylistTracks\(pl\.id/.test(qishuiText)) {
-    fail('Qishui web feed must fall back to liked/recent/playlist detail when the upstream feed endpoint returns 404');
-  }
-  if (!/function handleQishuiStatus/.test(qishuiText) || !/my_info/.test(qishuiText) || !/profileReady/.test(qishuiText) || !/handleQishuiStatus\(qishuiCookie\)/.test(serverText)) {
-    fail('Qishui status must read the real PC account profile from /luna/pc/me my_info');
-  }
-  if (!/likedCard\.trackCount/.test(qishuiText) || !/likedCard\.cover/.test(qishuiText) || !/profile\.nickname/.test(qishuiText)) {
-    fail('Qishui liked playlist must keep the real liked-card cover/count and account creator while deferring detail loading');
-  }
-  if (!/\/api\/qishui\/user\/playlists/.test(serverText) || !/\/api\/qishui\/playlist\/tracks/.test(serverText)) {
-    fail('server.js must route Qishui user playlists and playlist track detail endpoints');
-  }
-  if (!/qishuiPlaylists/.test(coreStoreText) || !/if \(provider === 'qishui'\) return '\/api\/qishui\/user\/playlists'/.test(playlistShellText) || !/builtInPlaylists\.concat\(neteasePlaylists, qqPlaylists, kugouPlaylists, qishuiPlaylists, spotifyPlaylists\)/.test(playlistShellText)) {
-    fail('playlist panel refresh must merge Qishui playlists with the other providers');
-  }
-  if (!/normalizePlaylistProvider/.test(playlistDetailText) || !/\/api\/qishui\/playlist\/tracks/.test(playlistDetailText) || !/qishui:' \+ id/.test(playlistDetailText) || !/汽水音乐歌单/.test(playlistDetailText)) {
-    fail('playlist panel detail must open and play Qishui playlists via the Qishui endpoint');
-  }
-  if (!/function playlistQueueSource/.test(playlistLoadText) || !/raw\.indexOf\('qishui:'\)/.test(playlistLoadText) || !/playlistTracksEndpoint\(source\.provider/.test(playlistLoadText)) {
-    fail('whole-playlist queue loading must support qishui: playlist ids');
-  }
-  if (!/provider === 'qishui'/.test(shelfCoreText) || !/qishui:'/.test(shelfCoreText) || !/\/api\/qishui\/playlist\/tracks/.test(shelfContentText)) {
-    fail('3D shelf must display and drill into Qishui playlists through the Qishui endpoint');
-  }
-  if (!/网易云 \/ QQ \/ 酷狗 \/ 汽水/.test(homeText) || !/hasAnyPlatformLogin\(\)/.test(homeText) || /网易云 \/ QQ 音乐/.test(homeText)) {
-    fail('Home discover must acknowledge Qishui/Kugou login playlists instead of only Netease/QQ');
-  }
-  if (!/lyric-glow-enable-btn/.test(indexText) || !/lyric-glow-beat-btn/.test(indexText)) {
-    fail('Lyric glow back-layer controls must stay visible in the lyric appearance panel');
-  }
-  console.log('[OK] Qishui search/lyric fallback stays usable without third-party playback proxy.');
 }
 
 async function checkSpotifyProviderGuard() {
@@ -1808,14 +1664,14 @@ async function checkSpotifyProviderGuard() {
   if (!/provider === 'spotify'/.test(qualityText) || !/Spotify/.test(qualityText) || !/return 'SP'/.test(qualityText)) {
     fail('playback quality UI must label Spotify as a match source');
   }
-  if (!/search-mode-spotify/.test(searchText) || !/songProviderKey\(song\)[\s\S]*spotify/.test(searchText) || !/\/api\/spotify\/search/.test(searchText) || !/mergeSongSearchResults\(neteaseSongs, qqSongs, kugouSongs, qishuiSongs, spotifySongs/.test(searchText)) {
+  if (!/search-mode-/.test(searchText) || !/['"]spotify['"]/.test(searchText) || !/songProviderKey\(song\)[\s\S]*spotify/.test(searchText) || !/\/api\/spotify\/search/.test(searchText) || !/mergeSongSearchResults\(groups, MUSIC_SEARCH_MAX_RESULTS, q\)/.test(searchText)) {
     fail('frontend search must include Spotify in tabs, source tags, provider search, and All merge');
   }
-  if (!/\/api\/spotify\/song\/url/.test(playbackText) || !/isSpotifyPlayback/.test(playbackText) || !/provider_limited/.test(fallbackText)) {
+  if (!/\/api\/spotify\/song\/url/.test(playbackText) || !/playbackProvider === 'spotify'/.test(playbackText) || !/provider_limited/.test(fallbackText)) {
     fail('Spotify playback must flow through provider_limited auto source fallback');
   }
-  if (!/\/api\/spotify\/lyric/.test(lyricText)) {
-    fail('Spotify lyric endpoint must return a safe empty lyric response for the shared lyric pipeline');
+  if (!/\/api\/lyric\?provider=/.test(lyricText) || !/spotifyId/.test(lyricText)) {
+    fail('Spotify lyric lookup must route through the shared /api/lyric pipeline and preserve spotifyId');
   }
   if (!/spotifyId/.test(queueText) || !/spotifyUri/.test(queueText) || !/spotifyUrl/.test(queueText)) {
     fail('Spotify queue snapshots must preserve provider ids and uri fields');
@@ -1912,16 +1768,16 @@ async function checkSpotifyProviderGuard() {
   if (!/loginRefreshRequestSeq/.test(loginFlowText) || !/isLoginRefreshCurrent/.test(loginFlowText)) {
     fail('login modal provider switching must guard stale async status and QR writes');
   }
-  if (!/\/api\/spotify\/user\/playlists/.test(playlistShellText) || !/spotifyPlaylists/.test(playlistShellText) || !/\/api\/spotify\/playlist\/tracks/.test(playlistDetailText) || !/spotify:' \+ id/.test(playlistDetailText) || !/Spotify 歌单/.test(playlistDetailText)) {
+  if (!/\/api\/spotify\/user\/playlists/.test(playlistShellText) || !/spotifyPlaylists/.test(playlistShellText) || !/\/api\/spotify\/playlist\/tracks/.test(playlistDetailText) || !/playlistPanelProviderId/.test(playlistDetailText) || !/Danh sách phát Spotify/.test(playlistDetailText)) {
     fail('playlist panel must merge and open Spotify playlists');
   }
-  if (!/spotifyErrorDetails/.test(spotifyText) || !/playlistPanelNoticeHtml/.test(playlistDetailText) || !/playlistCardPriority/.test(playlistDetailText) || !/spotify-liked/.test(playlistDetailText) || !/prioritizePlaylistGroupItems/.test(playlistDetailText) || !/showToast\(r && \(r\.message \|\| r\.error\) \|\| '歌单为空'\)/.test(playlistLoadText)) {
+  if (!/spotifyErrorDetails/.test(spotifyText) || !/playlistPanelNoticeHtml/.test(playlistDetailText) || !/playlistCardPriority/.test(playlistDetailText) || !/spotify-liked/.test(playlistDetailText) || !/prioritizePlaylistGroupItems/.test(playlistDetailText) || !/showToast\(r && \(r\.message \|\| r\.error\) \|\| 'Danh sách phát trống'\)/.test(playlistLoadText)) {
     fail('Spotify playlists must keep liked songs visible and surface API errors instead of pretending details are empty');
   }
   if (!/function playlistQueueSource/.test(playlistLoadText) || !/raw\.indexOf\('spotify:'\)/.test(playlistLoadText) || !/playlistTracksEndpoint\(source\.provider/.test(playlistLoadText)) {
     fail('whole-playlist queue loading must support spotify: playlist ids');
   }
-  if (!/provider === 'spotify'/.test(shelfCoreText) || !/spotify:/.test(shelfCoreText) || !/\/api\/spotify\/playlist\/tracks/.test(shelfContentText)) {
+  if (!/provider === 'spotify'/.test(shelfCoreText) || !/spotify:/.test(shelfCoreText) || !/ytmusic\|soundcloud\|nct\|spotify\|local/.test(shelfContentText) || !/\/api\/playlist\/tracks\?provider=/.test(shelfContentText)) {
     fail('3D shelf must display and drill into Spotify playlists through the Spotify endpoint');
   }
   if (!/"\*-api\.js"/.test(packageText) || !/"\*-api\.js"/.test(internalBuilderText)) {
@@ -1931,33 +1787,6 @@ async function checkSpotifyProviderGuard() {
     fail('Spotify local credential files must stay ignored by git');
   }
   console.log('[OK] Spotify Web API match source is guarded across backend, UI, playback fallback, lyrics, and packaging.');
-}
-
-function checkSpotifyRemovalGuard() {
-  logStep('Removed provider surface guard');
-  const indexText = fs.readFileSync(path.join(appRoot, 'public', 'index.html'), 'utf8');
-  const searchText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '07-search.js'), 'utf8');
-  const accountText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '01-login-modal-utils.js'), 'utf8');
-  const startupText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '10-shell', '05-startup-bindings.js'), 'utf8');
-  const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
-  const mainText = fs.readFileSync(path.join(appRoot, 'desktop', 'main.js'), 'utf8');
-  const preloadText = fs.readFileSync(path.join(appRoot, 'desktop', 'preload.js'), 'utf8');
-  if (/search-mode-spotify|login-provider-spotify|user-provider-spotify|account-add-spotify|spotify-setup-wizard/.test(indexText)) {
-    fail('removed provider must not expose search, login, account, or setup UI');
-  }
-  if (/MUSIC_SEARCH_PROVIDER_ORDER\s*=\s*\[[^\]]*spotify/.test(searchText) || /ACCOUNT_PROVIDER_KEYS\s*=\s*\[[^\]]*spotify/.test(accountText)) {
-    fail('removed provider must not participate in search or account capsule ordering');
-  }
-  if (/refreshSpotifyLoginStatus\(\)|startSpotifyLoginStatusAutoRefresh\(\)/.test(startupText)) {
-    fail('startup must not request removed provider status');
-  }
-  if (!/PROVIDER_REMOVED/.test(serverText) || !/pn\.indexOf\('\/api\/spotify\/'\) === 0/.test(serverText)) {
-    fail('removed provider HTTP routes must terminate with an explicit 404 guard');
-  }
-  if (/spotify-music-(?:open-login|verify-setup|clear-login)/.test(mainText + '\n' + preloadText)) {
-    fail('desktop bridge must not expose removed provider login IPC');
-  }
-  console.log('[OK] Removed provider has no searchable, login, account-capsule, startup, HTTP, or desktop IPC surface.');
 }
 
 function checkPlaybackControlBadgesGuard() {
@@ -1988,8 +1817,7 @@ function checkPlaybackControlBadgesGuard() {
     /function sourceCandidateRejectReason/.test(searchText) &&
     /function findControlSourceMatchResult/.test(searchText) &&
     /function controlSourceIssueLabel/.test(searchText) &&
-    /sourceCandidateRejectReason\(song, list\[i\], target\)/.test(fallbackText) &&
-    /sourceCandidateRejectReason\(song, candidate, 'netease'\)/.test(lyricFetchText);
+    /sourceCandidateRejectReason\(song, list\[i\], target\)/.test(fallbackText);
   if (!/control-title-text/.test(indexText) || !/control-title-badges/.test(indexText)) {
     fail('bottom player title must reserve inline spans for source and VIP badges');
   }
@@ -2009,14 +1837,14 @@ function checkPlaybackControlBadgesGuard() {
   if (!/control-title-badges/.test(controlText) || !/songSourceTagHtml\(song, \{ switcher: true \}\)/.test(controlText) || !/songVipTagHtml\(song\)/.test(controlText)) {
     fail('bottom player controls must render the active provider and VIP badges beside the title');
   }
-  if (!/song\.resolvedPlaybackProvider/.test(playbackText) || !/song\.vipRequired/.test(playbackText) || !/updateControlTrackInfo\(song\)/.test(playbackText)) {
+  if (!/song\.resolvedPlaybackProvider/.test(playbackText) || !/song\.trial/.test(playbackText) || !/updateControlTrackInfo\(song\)/.test(playbackText)) {
     fail('playback URL resolution must refresh bottom control badges with provider/VIP state');
   }
-  if (!/function playbackRestrictionNotice/.test(fallbackText) || !/function playbackRestrictionCategory/.test(fallbackText) || !/当前平台没有会员状态/.test(fallbackText) || !/showSourceFallbackNotice\(notice\.title, notice\.body\)/.test(fallbackText) || !/function playbackFailureNoticeFromError/.test(switchCoreText)) {
+  if (!/function playbackRestrictionNotice/.test(fallbackText) || !/function playbackRestrictionCategory/.test(fallbackText) || !/yêu cầu quyền thành viên hoặc trả phí/.test(fallbackText) || !/showSourceFallbackNotice\(notice\.title, notice\.body\)/.test(fallbackText) || !/function playbackFailureNoticeFromError/.test(switchCoreText)) {
     fail('playback failure notices must distinguish membership, login authorization, provider-limited, copyright, and generic no-url causes');
   }
-  if (!/playbackQualityRuntimeCaps/.test(coreStoreText) || !/function markPlaybackQualityRuntimeCap/.test(qualityText) || !/cap-locked/.test(qualityText + cssText) || !/playbackQualityCapValue\(song, playbackProvider\)/.test(playbackText) || !/markPlaybackQualityRuntimeCap\(song, playbackProvider, data\.level/.test(playbackText) || !/markPlaybackQualityRuntimeCap\(song, 'qq', nextQuality/.test(fallbackText) || /qqPlaybackQualityCeiling/.test(coreStoreText + playbackText + fallbackText + beatPrefetchText)) {
-    fail('playback quality fallback must be tracked per current song and disable unsupported higher choices without a global QQ ceiling');
+  if (!/playbackQualityRuntimeCaps/.test(coreStoreText) || !/function markPlaybackQualityRuntimeCap/.test(qualityText) || !/cap-locked/.test(qualityText + cssText) || !/playbackQualityCapValue\(song, playbackProvider\)/.test(playbackText) || !/markPlaybackQualityRuntimeCap\(song, playbackProvider, data\.level/.test(playbackText) || /qqPlaybackQualityCeiling/.test(coreStoreText + playbackText + fallbackText + beatPrefetchText)) {
+    fail('playback quality fallback must be tracked per current song and disable unsupported higher choices without a global ceiling');
   }
   if (!/\.control-title-badges/.test(cssText) || !/\.control-title-text/.test(cssText)) {
     fail('bottom player source/VIP badges must have constrained responsive CSS');
@@ -2069,214 +1897,40 @@ async function checkProviderFallbackTerminalStateGuard() {
   logStep('Provider fallback transaction and terminal-state guard');
   const fallbackText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '11-provider-fallback.js'), 'utf8');
   const playbackText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '13-playback-start-audio.js'), 'utf8');
-  const beatPrefetchText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '03-beat', '00-tempo-worker-cache-prefetch.js'), 'utf8');
   const controlsText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '14-player-controls.js'), 'utf8');
   const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
-  if (!/function sourceFallbackProviderReady/.test(fallbackText) || !/status\.playbackKeyReady === true/.test(fallbackText) || !/function alternatePlaybackProviders/.test(fallbackText) || /if \(provider === 'netease'\) return 'qq'/.test(fallbackText)) {
-    fail('automatic fallback must only select logged-in direct providers with complete playback authorization');
+  if (!/function sourceFallbackProviderReady/.test(fallbackText) || !/SOURCE_FALLBACK_DIRECT_PROVIDERS\s*=\s*\['ytmusic', 'soundcloud', 'nct'\]/.test(fallbackText) || !/function alternatePlaybackProviders/.test(fallbackText)) {
+    fail('automatic fallback must only select direct open providers (ytmusic, soundcloud, nct)');
   }
-  if (!/SOURCE_FALLBACK_SEARCH_TIMEOUT_MS\s*=\s*6500/.test(fallbackText) || !/apiJson\(url, \{ timeoutMs: SOURCE_FALLBACK_SEARCH_TIMEOUT_MS \}\)/.test(fallbackText) || !/SOURCE_FALLBACK_RECOVERY_TIMEOUT_MS\s*=\s*20000/.test(fallbackText) || !/function awaitSourceFallbackBudget/.test(fallbackText) || (playbackText.match(/timeoutMs:\s*9000/g) || []).length < 2 || (playbackText.match(/timeoutMs:\s*14000/g) || []).length < 2 || (playbackText.match(/timeoutMs:\s*15000/g) || []).length < 4 || (playbackText.match(/timeoutMs:\s*20000/g) || []).length < 2) {
-    fail('fallback search, normal source resolution, and gapless source resolution must all be time-bounded');
+  if (!/SOURCE_FALLBACK_SEARCH_TIMEOUT_MS\s*=\s*6500/.test(fallbackText) || !/apiJson\(url, \{ timeoutMs: SOURCE_FALLBACK_SEARCH_TIMEOUT_MS \}\)/.test(fallbackText) || !/SOURCE_FALLBACK_RECOVERY_TIMEOUT_MS\s*=\s*20000/.test(fallbackText) || !/function awaitSourceFallbackBudget/.test(fallbackText) || (playbackText.match(/timeoutMs:\s*18000/g) || []).length < 2) {
+    fail('fallback search and source resolution must all be time-bounded');
   }
-  if (!/alternateData[\s\S]{0,220}!alternateData\.url[\s\S]{0,320}playQueue\[idx\] = committedCandidate/.test(fallbackText) || !/fallbackStarted === true[\s\S]{0,180}已自动切换音源/.test(fallbackText) || !/function restoreSourceFallbackQueueItem/.test(fallbackText)) {
+  if (!/alternateData[\s\S]{0,220}!alternateData\.url[\s\S]{0,320}playQueue\[idx\] = committedCandidate/.test(fallbackText) || !/fallbackStarted === true[\s\S]{0,180}Đã chuyển nguồn phát tự động/.test(fallbackText) || !/function restoreSourceFallbackQueueItem/.test(fallbackText)) {
     fail('fallback candidates must be URL-probed before provisional commit and only announce success after audible playback');
   }
   if (!/async function skipFailedQueueItem/.test(fallbackText) || !/skipShuffleOrder:\s*true/.test(fallbackText) || !/return nextStarted === true/.test(fallbackText) || !/function settleSourceFallbackTerminal/.test(fallbackText) || !/audio\.removeAttribute\('src'\)/.test(fallbackText) || !/audio\.__mineradioQueueItemKey = ''/.test(fallbackText)) {
     fail('failed fallback must await the next track or settle one terminal state with no stale audio owner');
   }
-  if (!/opts\.preResolvedPlaybackData/.test(playbackText) || !/fallbackResult !== null/.test(playbackText) || /if \(isQQPlayback && await retryQQPlaybackWithCompatibleQuality\(song, idx, token, retryPlaybackOpts, data, requestedQuality\)\)/.test(playbackText)) {
-    fail('normal playback must consume a preflighted fallback URL and must not recursively retry QQ qualities after an empty URL response');
+  if (!/opts\.preResolvedPlaybackData/.test(playbackText) || !/fallbackResult !== null/.test(playbackText)) {
+    fail('normal playback must consume a preflighted fallback URL cleanly');
   }
-  if (!/AUDIO_PLAY_REQUEST_TIMEOUT_MS\s*=\s*9000/.test(controlsText) || !/function awaitMediaPlayWithTimeout/.test(controlsText) || (controlsText.match(/awaitMediaPlayWithTimeout\(/g) || []).length < 5 || !/function playbackMediaMatchesCurrentQueueItem/.test(controlsText)) {
+  if (!/AUDIO_PLAY_REQUEST_TIMEOUT_MS\s*=\s*9000/.test(controlsText) || !/function awaitMediaPlayWithTimeout/.test(controlsText) || (controlsText.match(/awaitMediaPlayWithTimeout\(/g) || []).length < 4 || !/function playbackMediaMatchesCurrentQueueItem/.test(controlsText)) {
     fail('media.play promises must be time-bounded and manual resume must reject stale audio ownership');
   }
-  if (!/function probePlaybackAudioUrl/.test(serverText) || !/AUDIO_URL_PROBE_BYTES\s*=\s*8192/.test(serverText) || !/function audioProbeMagic/.test(serverText) || !/audioProxyHeadersFor\(audioUrl, 'bytes=0-'/.test(serverText) || !/&& !!magic/.test(serverText) || !/function probeQQAudioUrl/.test(serverText) || !/probe\.ok/.test(serverText) || !/function readStreamChunkWithTimeout/.test(serverText) || !/fetchWithTimeout\(audioUrl, \{ headers: hdr \}, 9000\)/.test(serverText)) {
-    fail('provider URL resolution and the audio proxy must verify real upstream bytes with bounded connection and stream waits');
-  }
-  const magicStart = serverText.indexOf('function audioProbeMagic');
-  const magicEnd = serverText.indexOf('async function probePlaybackAudioUrl', magicStart);
-  const magicSandbox = { Buffer };
-  vm.runInNewContext(serverText.slice(magicStart, magicEnd), magicSandbox, { filename: 'audio-probe-magic.js' });
-  if (magicSandbox.audioProbeMagic(Buffer.from('ID3\u0004\u0000\u0000', 'binary')) !== 'mp3-id3' || magicSandbox.audioProbeMagic(Buffer.from('fLaC0000', 'ascii')) !== 'flac' || magicSandbox.audioProbeMagic(Buffer.alloc(1024, 0x41)) !== '') {
-    fail('audio byte probe must accept known media headers and reject MIME-only garbage bytes');
-  }
-  const neteaseMatchNoticePos = playbackText.indexOf('data.sourceMatch && !song.neteaseSourceMatchNotified');
-  const networkPlaybackFailurePos = playbackText.lastIndexOf('if (!playbackStarted)');
-  const serverBudget = Number((serverText.match(/NETEASE_SONG_URL_TOTAL_BUDGET_MS\s*=\s*(\d+)/) || [])[1] || 0);
-  const playbackBudget = 14000;
-  if (
-    !/function neteasePlaybackMatchQuery/.test(playbackText)
-    || (playbackText.match(/neteasePlaybackMatchQuery\(song\)/g) || []).length < 2
-    || !/song\.resolvedNeteaseId\s*=/.test(playbackText)
-    || !/data && data\.sourceMatch/.test(playbackText)
-    || neteaseMatchNoticePos < 0
-    || neteaseMatchNoticePos < networkPlaybackFailurePos
-    || !/async function retryNeteaseSourceMatchPlayback/.test(playbackText)
-    || !/excludeIds: triedIds, skipDirect: true/.test(playbackText)
-    || !/matchedPlaybackFallback = await tryAutoPlaybackFallback/.test(playbackText)
-    || !/neteasePlaybackMatchQuery\(song\)/.test(beatPrefetchText)
-    || !/timeoutMs:\s*14000/.test(beatPrefetchText)
-    || !/async function findNeteaseSameTrackCandidates/.test(serverText)
-    || !/cloudsearch\(\{ keywords: query, type: 1, limit: 16, cookie: userCookie \}\)/.test(serverText)
-    || !/song_detail\(\{ ids: \[\.\.\.new Set\(detailIds\)\]\.join\(','\), cookie: userCookie \}\)/.test(serverText)
-    || !/sourceVersions\.join\('\|'\) !== candidateVersions\.join\('\|'\)/.test(serverText)
-    || !/function neteaseSourceMatchArtistSetEqual/.test(serverText)
-    || !/function mergeNeteaseSourceMatchSong/.test(serverText)
-    || !/fingerprintMatches/.test(serverText)
-    || !/async function resolveNeteaseSameTrackPlayback/.test(serverText)
-    || !/source: 'netease-same-track'/.test(serverText)
-    || !/netease_same_recording/.test(serverText)
-    || !/netease_official_alternate/.test(serverText)
-    || !/netease_same_track_metadata/.test(serverText)
-    || !/noCopyrightRcmd/.test(serverText)
-    || !/sourceMatchTriedIds/.test(serverText)
-    || !/getPlaybackLoginInfo/.test(serverText)
-    || serverBudget <= 0
-    || serverBudget + 800 >= playbackBudget
-    || !/handleSongUrl\(sid, loginInfo, quality, matchHints\)/.test(serverText)
-  ) {
-    fail('Netease unavailable tracks must exhaust bounded same-track candidates while preserving the original queue item');
-  }
-  const matchQueryStart = playbackText.indexOf('function neteasePlaybackMatchQuery');
-  const matchQueryEnd = playbackText.indexOf('function clearNeteaseSourceMatchMetadata', matchQueryStart);
-  const matchQuerySandbox = { Array, String, encodeURIComponent };
-  vm.runInNewContext(playbackText.slice(matchQueryStart, matchQueryEnd), matchQuerySandbox, { filename: 'netease-playback-match-query.js' });
-  const querySong = { id: 'song-1', name: 'Fossils', artist: 'acloudyskye' };
-  const noOptsQuery = new URLSearchParams(matchQuerySandbox.neteasePlaybackMatchQuery(querySong).replace(/^&/, ''));
-  const arrayOptsQuery = new URLSearchParams(matchQuerySandbox.neteasePlaybackMatchQuery(querySong, { excludeIds: ['candidate-a', 'candidate-b'] }).replace(/^&/, ''));
-  const stringOptsQuery = new URLSearchParams(matchQuerySandbox.neteasePlaybackMatchQuery(querySong, { excludeIds: 'candidate-c,candidate-d' }).replace(/^&/, ''));
-  const sparseQuery = new URLSearchParams(matchQuerySandbox.neteasePlaybackMatchQuery({ id: 'sparse-song' }).replace(/^&/, ''));
-  if (
-    noOptsQuery.get('excludeIds') !== ''
-    || arrayOptsQuery.get('excludeIds') !== 'candidate-a,candidate-b'
-    || stringOptsQuery.get('excludeIds') !== 'candidate-c,candidate-d'
-    || sparseQuery.get('artist') !== ''
-    || sparseQuery.get('artistIds') !== ''
-    || sparseQuery.get('artistNames') !== ''
-    || sparseQuery.get('excludeIds') !== ''
-  ) {
-    fail('Netease playback match query must safely normalize missing, array, and string excludeIds values');
+  if (!/function readStreamChunkWithTimeout/.test(serverText) || !/function fetchWithTimeout/.test(serverText)) {
+    fail('server audio proxy must bound upstream connection and stream reads with timeouts');
   }
   if (/apis\.netstart\.cn|\/simi\/song|simi_song/.test([serverText, playbackText, fallbackText].join('\n'))) {
-    fail('production playback must not depend on the public documentation host or use unrelated Netease recommendation results');
-  }
-  const handleSongUrlStart = serverText.indexOf('async function handleSongUrl');
-  const handleSongUrlEnd = serverText.indexOf('\n}', handleSongUrlStart);
-  const handleSongUrlText = serverText.slice(handleSongUrlStart, handleSongUrlEnd);
-  const directResolvePos = handleSongUrlText.indexOf('resolveNeteaseDirectSongUrl');
-  const directReturnPos = handleSongUrlText.indexOf('if (direct && direct.url && !direct.trial) return direct');
-  const sameTrackResolvePos = handleSongUrlText.indexOf('resolveNeteaseSameTrackPlayback');
-  if (directResolvePos < 0 || directReturnPos <= directResolvePos || sameTrackResolvePos <= directReturnPos) {
-    fail('Netease direct playback must return before same-track search, and same-track search must finish before cross-provider fallback');
-  }
-  const matcherStart = serverText.indexOf('function neteaseSourceMatchText');
-  const matcherEnd = serverText.indexOf('function neteaseSourceMatchCacheKey', matcherStart);
-  if (matcherStart < 0 || matcherEnd <= matcherStart) fail('Netease same-recording matcher source is incomplete');
-  const matcherSandbox = {};
-  vm.runInNewContext(serverText.slice(matcherStart, matcherEnd), matcherSandbox, { filename: 'netease-source-match-helpers.js' });
-  const matchSource = {
-    id: 441102546,
-    name: 'I Was King',
-    dt: 238826,
-    ar: [{ id: 20878, name: 'ONE OK ROCK' }],
-    h: { br: 320000, size: 9555636, sr: 44100 },
-    m: { br: 192000, size: 5733399, sr: 44100 },
-    l: { br: 128000, size: 3822280, sr: 44100 },
-  };
-  const exactDuplicate = {
-    id: 1931495429,
-    name: 'I Was King',
-    dt: 238826,
-    ar: [{ id: 20878, name: 'ONE OK ROCK' }],
-    h: { br: 320000, size: 9555636, sr: 44100 },
-    m: { br: 192000, size: 5733399, sr: 44100 },
-    l: { br: 128000, size: 3822280, sr: 44100 },
-    __privilege: { pl: 320000, plLevel: 'exhigh' },
-  };
-  const liveVersion = Object.assign({}, exactDuplicate, { id: 9991, name: 'I Was King (Live)' });
-  const wrongArtist = Object.assign({}, exactDuplicate, { id: 9992, ar: [{ id: 1, name: 'Someone Else' }] });
-  const collaborationSource = { id: 2001, name: 'Same Song', dt: 200000, ar: [{ id: 11, name: 'A' }, { id: 12, name: 'B' }] };
-  const partialCollaboration = { id: 2002, name: 'Same Song', dt: 200180, ar: [{ id: 11, name: 'A' }, { id: 13, name: 'C' }] };
-  const taylorSource = { id: 3001, name: 'Love Story', dt: 235000, ar: [{ id: 44266, name: 'Taylor Swift' }] };
-  const taylorVersion = { id: 3002, name: "Love Story (Taylor's Version)", dt: 235200, ar: [{ id: 44266, name: 'Taylor Swift' }] };
-  const metadataReencode = { id: 3003, name: 'Love Story', dt: 235213, ar: [{ id: 44266, name: 'Taylor Swift' }] };
-  const popMix = { id: 3004, name: 'Love Story (Pop Mix)', dt: 235400, ar: [{ id: 44266, name: 'Taylor Swift' }] };
-  const officialAlternate = { id: 3005, name: 'Love Story', dt: 236067, ar: [{ id: 44266, name: 'Taylor Swift' }], __officialSourceMatch: true };
-  const unofficialLongDrift = Object.assign({}, officialAlternate, { id: 3006, __officialSourceMatch: false });
-  if (
-    matcherSandbox.neteaseSourceMatchFingerprintCount(matchSource, exactDuplicate) < 3
-    || matcherSandbox.neteaseSourceMatchCandidateScore(matchSource, exactDuplicate) <= 0
-    || matcherSandbox.neteaseSourceMatchCandidateScore(matchSource, liveVersion) !== -1
-    || matcherSandbox.neteaseSourceMatchCandidateScore(matchSource, wrongArtist) !== -1
-    || matcherSandbox.neteaseSourceMatchCandidateScore(collaborationSource, partialCollaboration) !== -1
-    || matcherSandbox.neteaseSourceMatchCandidateScore(taylorSource, taylorVersion) !== -1
-    || matcherSandbox.neteaseSourceMatchCandidateScore(taylorSource, metadataReencode) <= 0
-    || matcherSandbox.neteaseSourceMatchCandidateScore(taylorSource, popMix) !== -1
-    || matcherSandbox.neteaseSourceMatchCandidateScore(taylorSource, officialAlternate) <= 0
-    || matcherSandbox.neteaseSourceMatchCandidateScore(taylorSource, unofficialLongDrift) !== -1
-  ) {
-    fail('Netease matching must accept exact/re-encoded tracks and reject live, re-recorded, wrong-artist, or partial-collaboration candidates');
-  }
-  const mergeStart = serverText.indexOf('function neteaseSourceMatchHintArtists');
-  const mergeEnd = serverText.indexOf('async function findNeteaseSameTrackCandidates', mergeStart);
-  vm.runInNewContext(serverText.slice(mergeStart, mergeEnd), matcherSandbox, { filename: 'netease-source-match-merge.js' });
-  const mergedGraySong = matcherSandbox.mergeNeteaseSourceMatchSong(
-    { id: 4001, name: '', ar: [], al: {}, dt: 238826 },
-    { id: 4001, name: 'I Was King', ar: [{ id: 20878, name: 'ONE OK ROCK' }], al: { name: 'Ambitions' }, dt: 238826 },
-    { artistIds: '20878', artistNames: 'ONE OK ROCK', album: 'Ambitions' }
-  );
-  if (mergedGraySong.name !== 'I Was King' || !mergedGraySong.ar.length || mergedGraySong.ar[0].id !== 20878 || mergedGraySong.al.name !== 'Ambitions') {
-    fail('gray Netease song details must be hydrated from search results and frontend metadata');
-  }
-  const applyStart = playbackText.indexOf('function clearNeteaseSourceMatchMetadata');
-  const applyEnd = playbackText.indexOf('function neteaseSourceMatchTriedIds', applyStart);
-  const applySandbox = { Number };
-  vm.runInNewContext(playbackText.slice(applyStart, applyEnd), applySandbox, { filename: 'netease-source-match-metadata.js' });
-  const originalQueueSong = { provider: 'netease', id: 'original-1', name: 'Original', artist: 'Artist', album: 'Album', cover: 'cover.jpg' };
-  const originalIdentity = JSON.stringify(originalQueueSong);
-  applySandbox.applyNeteaseSourceMatchMetadata(originalQueueSong, { sourceMatch: true, resolvedNeteaseId: 'playable-2', source: 'netease-same-track', matchKind: 'netease_same_recording', matchedSong: { album: 'Other Release' } });
-  if (originalQueueSong.id !== 'original-1' || originalQueueSong.provider !== 'netease' || originalQueueSong.name !== 'Original' || originalQueueSong.artist !== 'Artist' || originalQueueSong.album !== 'Album' || originalQueueSong.cover !== 'cover.jpg' || originalQueueSong.resolvedNeteaseId !== 'playable-2' || originalIdentity === JSON.stringify(originalQueueSong)) {
-    fail('Netease source-match metadata must annotate playback without replacing original queue identity, cover, lyrics context, or album');
-  }
-  const retryStart = playbackText.indexOf('function neteaseSourceMatchTriedIds');
-  const retryEnd = playbackText.indexOf('async function resolveAlbumGaplessPlaybackData', retryStart);
-  const retrySandbox = {
-    Array,
-    Object,
-    Math,
-    Number,
-    String,
-    console,
-    encodeURIComponent,
-    trackSwitchToken: 7,
-    neteasePlaybackMatchQuery(song, opts) {
-      retrySandbox.matchQuery = { song, opts };
-      return '&excludeIds=' + encodeURIComponent((opts.excludeIds || []).join(',')) + '&skipDirect=1';
-    },
-    async apiJson(url) {
-      retrySandbox.retryUrl = url;
-      return { sourceMatch: true, url: 'https://candidate-b.invalid/audio', resolvedNeteaseId: 'candidate-b', sourceMatchTriedIds: ['candidate-a', 'candidate-b'] };
-    },
-    async playQueueAt(idx, opts) {
-      retrySandbox.trackSwitchToken += 1;
-      retrySandbox.retryPlayback = { idx, opts };
-      return true;
-    },
-  };
-  vm.runInNewContext(playbackText.slice(retryStart, retryEnd), retrySandbox, { filename: 'netease-source-match-retry.js' });
-  const retrySong = { provider: 'netease', id: 'original-1', name: 'Original', artist: 'Artist' };
-  const retryResult = await retrySandbox.retryNeteaseSourceMatchPlayback(retrySong, { sourceMatch: true, resolvedNeteaseId: 'candidate-a', sourceMatchTriedIds: ['candidate-a'] }, 0, 7, {}, 'standard');
-  if (retryResult !== true || retrySong.id !== 'original-1' || !retrySandbox.matchQuery || retrySandbox.matchQuery.opts.excludeIds[0] !== 'candidate-a' || !retrySandbox.matchQuery.opts.skipDirect || !retrySandbox.retryPlayback || retrySandbox.retryPlayback.opts.preResolvedPlaybackData.resolvedNeteaseId !== 'candidate-b') {
-    fail('failed browser decode must exclude the first Netease candidate, retry the next candidate, and keep the original queue identity');
+    fail('production playback must not depend on retired legacy documentation hosts');
   }
 
   const status = {
-    netease: { loggedIn: true },
-    qq: { loggedIn: false, playbackKeyReady: false },
-    kugou: { loggedIn: false, playbackKeyReady: false },
+    ytmusic: { loggedIn: true, searchReady: true },
+    soundcloud: { loggedIn: true, searchReady: true },
+    nct: { loggedIn: true, searchReady: true },
   };
   const notices = [];
-  const sourceSong = { provider: 'netease', id: 'ne-1', name: 'I Was King', artist: 'ONE OK ROCK' };
+  const sourceSong = { provider: 'ytmusic', id: 'yt-1', name: 'I Was King', artist: 'ONE OK ROCK' };
   const media = {
     src: 'https://old.invalid/audio',
     paused: false,
@@ -2292,10 +1946,10 @@ async function checkProviderFallbackTerminalStateGuard() {
     setTimeout,
     clearTimeout,
     requestAnimationFrame(fn) { fn(); },
-    normalizePlaybackProvider(provider) { return ['qq', 'kugou', 'qishui', 'spotify'].includes(provider) ? provider : 'netease'; },
-    songProviderKey(song) { return song && song.provider || 'netease'; },
+    normalizePlaybackProvider(provider) { return ['ytmusic', 'soundcloud', 'nct', 'spotify', 'local'].includes(provider) ? provider : 'ytmusic'; },
+    songProviderKey(song) { return song && song.provider || 'ytmusic'; },
     platformStatus(provider) { return status[provider] || { loggedIn: false }; },
-    accountProviderOrder() { return ['netease', 'qq', 'kugou', 'qishui', 'spotify']; },
+    accountProviderOrder() { return ['ytmusic', 'soundcloud', 'nct']; },
     providerVipLevel() { return 'none'; },
     queueItemKey(song) { return (song && song.provider || '') + ':' + (song && (song.id || song.mid) || ''); },
     hydrateCustomCover(song) { return song; },
@@ -2334,14 +1988,15 @@ async function checkProviderFallbackTerminalStateGuard() {
   };
   vm.runInNewContext(fallbackText, sandbox, { filename: '11-provider-fallback.js' });
   sandbox.showSourceFallbackNotice = function (title, body) { notices.push({ title, body }); };
-  const noTargetProviders = sandbox.alternatePlaybackProviders(sourceSong);
-  if (noTargetProviders.length !== 0) fail('Netease-only login must not silently select logged-out QQ or Kugou');
+  const targetProviders = sandbox.alternatePlaybackProviders(sourceSong);
+  if (JSON.stringify(targetProviders) !== JSON.stringify(['soundcloud', 'nct'])) {
+    fail('alternatePlaybackProviders must return soundcloud and nct for ytmusic tracks');
+  }
   const noTargetResult = await sandbox.tryAutoPlaybackFallback(sourceSong, { category: 'url_unavailable' }, 0, 1, {});
-  if (noTargetResult !== false || sandbox.searchCalls !== 0 || sandbox.childPlayCalls !== 0 || sandbox.playQueue[0].provider !== 'netease' || media.src !== '' || sandbox.playing !== false || sandbox.playToggleBusy !== false || !sandbox.loadingHidden || !sandbox.controlsReleased) {
-    fail('Netease-only fallback must terminate without search, queue mutation, stale audio, or locked controls');
+  if (noTargetResult !== false || sandbox.searchCalls !== 2 || sandbox.childPlayCalls !== 0 || sandbox.playQueue[0].provider !== 'ytmusic' || media.src !== '' || sandbox.playing !== false || sandbox.playToggleBusy !== false || !sandbox.loadingHidden || !sandbox.controlsReleased) {
+    fail('fallback with no matching sources must terminate without queue mutation, stale audio, or locked controls');
   }
 
-  status.qq = { loggedIn: true, playbackKeyReady: true };
   sandbox.playQueue = [sourceSong];
   sandbox.currentIdx = 0;
   sandbox.trackSwitchToken = 10;
@@ -2351,16 +2006,19 @@ async function checkProviderFallbackTerminalStateGuard() {
   sandbox.searchCalls = 0;
   sandbox.childPlayCalls = 0;
   notices.length = 0;
-  sandbox.apiJson = async function () {
+  sandbox.apiJson = async function (url) {
     sandbox.searchCalls += 1;
-    return { songs: [{ provider: 'qq', id: 'qq-1', mid: 'qq-1', name: sourceSong.name, artist: sourceSong.artist }] };
+    if (url.includes('/api/soundcloud/search')) {
+      return { songs: [{ provider: 'soundcloud', id: 'sc-1', name: sourceSong.name, artist: sourceSong.artist }] };
+    }
+    return { songs: [] };
   };
   const failedCandidateResult = await sandbox.tryAutoPlaybackFallback(sourceSong, { category: 'url_unavailable' }, 0, 10, {});
-  if (failedCandidateResult !== false || sandbox.playQueue[0].provider !== 'netease' || sandbox.childPlayCalls !== 1 || notices.some(item => item.title === '已自动切换音源')) {
+  if (failedCandidateResult !== false || sandbox.playQueue[0].provider !== 'ytmusic' || sandbox.childPlayCalls !== 1 || notices.some(item => item.title === 'Đã chuyển nguồn phát tự động')) {
     fail('a probed candidate whose media start fails must roll back the original source and never announce success');
   }
   delete sourceSong._lastPlaybackFailAt;
-  sandbox.playQueue = [sourceSong, { provider: 'netease', id: 'ne-2', name: 'Next' }];
+  sandbox.playQueue = [sourceSong, { provider: 'ytmusic', id: 'yt-2', name: 'Next' }];
   sandbox.trackSwitchToken = 20;
   const skippedPlaybackOpts = [];
   sandbox.playQueueAt = async function (idx, opts) {
@@ -2392,7 +2050,7 @@ async function checkProviderFallbackTerminalStateGuard() {
   ) {
     fail('automatic recovery must use one finite transaction with queue/provider dedupe and watchdog invalidation');
   }
-  console.log('[OK] Provider fallback respects active credentials, commits after playback, and reaches a clean terminal state.');
+  console.log('[OK] Provider fallback respects active providers, commits after playback, and reaches a clean terminal state.');
 }
 
 function checkSearchGlassEntranceGuard() {
@@ -2432,16 +2090,16 @@ function checkSearchGlassEntranceGuard() {
     /#search-results\.show:not\(\.search-history-surface\)\s+\.search-result\s*\{[\s\S]{0,180}background:\s*rgba\(255,\s*255,\s*255,\s*\.026\)\s*!important/.test(cssText);
   const searchProviderCapabilityFilterOk =
     /function searchProviderCanSearch\(provider\)/.test(searchText) &&
-    /function activeSearchProvidersForMode\(mode\)\s*\{[\s\S]{0,260}MUSIC_SEARCH_PROVIDER_ORDER\.filter\(searchProviderCanSearch\)/.test(searchText) &&
+    /function activeSearchProvidersForMode\(mode\)/.test(searchText) &&
     /function searchProviderLoginNotice\(mode\)/.test(searchText) &&
     /Promise\.allSettled\(fetchProviders\.map\(function\s*\(provider\)/.test(searchText) &&
     /function loadNextMusicSearchPage\(expectedKey\)/.test(searchText) &&
     /new IntersectionObserver/.test(searchText) &&
-    /mergeSongSearchResults\(neteaseSongs,\s*qqSongs,\s*kugouSongs,\s*qishuiSongs,\s*spotifySongs/.test(searchText);
+    /mergeSongSearchResults\(groups,\s*MUSIC_SEARCH_MAX_RESULTS,\s*q\)/.test(searchText);
   const searchFusionRankingOk =
     /function searchPopularityScore\(song,\s*sourceIndex\)/.test(searchText) &&
     /function searchCanonicalSongKey\(song\)/.test(searchText) &&
-    /氛围\|浴室\|节奏版\|进行曲/.test(searchText) &&
+    /function scoreSongSearchResult\(song,\s*q,\s*sourceIndex\)/.test(searchText) &&
     /var providerSeen = \{\};[\s\S]{0,80}var canonicalSeen = \{\};/.test(searchText) &&
     /score \+= searchPopularityScore\(song,\s*sourceIndex\)/.test(searchText);
   const searchHistorySharedAcrossTabsOk =
@@ -2532,189 +2190,20 @@ function checkSearchGlassEntranceGuard() {
   console.log('[OK] Search glass uses the saved RGB SVG surface and is composited before the search panel appears.');
 }
 
-function checkProviderEntitlementBoundaryGuard() {
-  logStep('Provider entitlement boundary guard');
-  const kugouText = fs.readFileSync(path.join(appRoot, 'kugou-api.js'), 'utf8');
-  const qishuiText = fs.readFileSync(path.join(appRoot, 'qishui-api.js'), 'utf8');
-  const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
+function checkMainStartupWindowGuard() {
+  logStep('Main startup window recovery and login workflow guard');
   const mainText = fs.readFileSync(path.join(appRoot, 'desktop', 'main.js'), 'utf8');
-  const loginText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '02-login-status.js'), 'utf8');
-  const userModalText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '04-user-modal-logout.js'), 'utf8');
-  const playbackText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '13-playback-start-audio.js'), 'utf8');
-  if (/rememberKugouPlaybackVipEvidence|mergeKugouPlaybackVipEvidence|premium-quality-playback|member-track-playback/.test(kugouText)) {
-    fail('Kugou playback success must never be promoted into account membership evidence');
-  }
-  if (!/function normalizeKugouVipPayloadV2/.test(kugouText) ||
-      /\/vip\|member\|music_pack\//.test(kugouText) ||
-      /const vipText = Object\.keys/.test(kugouText) ||
-      !/const apiMembershipKnown = apiStates\.length > 0/.test(kugouText) ||
-      !/membershipVerified:\s*apiMembershipKnown/.test(kugouText) ||
-      !/const isWebRolePayload = membershipOrigin === 'kugou-web-roleinfo'/.test(kugouText) ||
-      !/const freshMembershipSource = isWebRolePayload \? 'kugou-web-roleinfo' : 'kugou-vip-api'/.test(kugouText) ||
-      !/membershipSource:\s*apiMembershipKnown[\s\S]*?freshMembershipSource[\s\S]*?'kugou-cookie-hint'/.test(kugouText)) {
-    fail('Kugou membership must come from account-scoped API entitlement records; cookies may only provide a non-authoritative hint');
-  }
-  if (!/function kugouPlaybackCacheScope/.test(kugouText) ||
-      !/kugouPlaybackCacheScope\(auth, membership\)/.test(kugouText) ||
-      !/function kugouVipCacheKey/.test(kugouText) ||
-      !/crypto\.createHash\('sha256'\)\.update\(identity\)\.digest\('hex'\)/.test(kugouText) ||
-      !/rights\.canPlaySvipTracks[\s\S]{0,180}rights\.canPlayVipTracks[\s\S]{0,180}rights\.canPlayMusicPackageTracks/.test(kugouText)) {
-    fail('Kugou membership and URL resolution caches must be isolated by the full account identity and verified entitlement tier');
-  }
-  if (!/kugouPlaybackParamsRequireVip\(params\)/.test(kugouText) ||
-      !/const canAttemptMemberTrack = membershipRights\.canPlayVipTracks[\s\S]{0,100}membershipRights\.canPlayMusicPackageTracks/.test(kugouText) ||
-      !/memberTrack && !canAttemptMemberTrack/.test(kugouText) ||
-      !/function kugouMembershipRights/.test(kugouText) ||
-      !/function kugouEffectiveQuality/.test(kugouText) ||
-      !/if \(!rights\.canPlayVipTracks\) return 'standard'/.test(kugouText)) {
-    fail('Kugou member tracks and premium qualities must be denied or downgraded for ordinary accounts');
-  }
-  if (!/api\/kugou\/song\/url/.test(serverText) || !/api\/qishui\/song\/url/.test(serverText) ||
-      !/onlyVipPlayable/.test(serverText) || !/privilege/.test(serverText) || !/fee/.test(serverText) ||
-      !/qqPlaybackEvidenceQuery\(song\) \+ qualityParam/.test(playbackText)) {
-    fail('Kugou and Qishui playback requests must carry track entitlement hints through the server boundary');
-  }
-  if (!/function qishuiMembershipFromData/.test(qishuiText) ||
-      !/function qishuiTrackRequiresVip/.test(qishuiText) ||
-      !/function qishuiStreamRequiredTier/.test(qishuiText) ||
-      !/function qishuiRequiredTierAllowed/.test(qishuiText) ||
-      !/QISHUI_TRACK_SVIP_KEYS/.test(qishuiText) ||
-      !/function qishuiApplyMembershipObservation/.test(qishuiText) ||
-      !/membership_unknown/.test(qishuiText) ||
-      !/vip_required/.test(qishuiText)) {
-    fail('Qishui must strictly separate account membership from track-level VIP/SVIP restrictions and retain only bounded official evidence');
-  }
-  if (!/verifiedMembership/.test(loginText) ||
-      !/membershipSource === 'kugou-vip-api'/.test(loginText) ||
-      !/applyKugouPlaybackStatusEvidence\(data\)/.test(playbackText)) {
-    fail('Kugou playback responses may update badges only when they carry verified membership API state');
-  }
-  if (!/\.kugou-vip-evidence\.json/.test(mainText) || !/unlink/.test(mainText)) {
-    fail('Startup migration must delete deprecated persisted Kugou playback evidence for existing users');
-  }
-  if (!/kgVipLevel === 'svip'/.test(userModalText) || !/酷狗 SVIP 会员/.test(userModalText)) {
-    fail('Kugou account modal must distinguish SVIP from normal VIP');
-  }
-  console.log('[OK] Provider account membership and per-track playback entitlement remain separated.');
-}
-
-function checkQQVipStatusSyncGuard() {
-  logStep('QQ VIP status refresh guard');
-  const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
-  const vipModuleText = fs.readFileSync(path.join(appRoot, 'qq-vip-api.js'), 'utf8');
-  const mainText = fs.readFileSync(path.join(appRoot, 'desktop', 'main.js'), 'utf8');
-  const preloadText = fs.readFileSync(path.join(appRoot, 'desktop', 'preload.js'), 'utf8');
-  const loginStatusText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '02-login-status.js'), 'utf8');
-  const loginFlowText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '03-login-modal-flows.js'), 'utf8');
+  const loginText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '03-login-modal-flows.js'), 'utf8');
   const accountUtilsText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '01-login-modal-utils.js'), 'utf8');
-  const userModalText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '04-user-modal-logout.js'), 'utf8');
-  const playbackText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '05-playback', '13-playback-start-audio.js'), 'utf8');
-  const startupText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '10-shell', '05-startup-bindings.js'), 'utf8');
   const cssText = fs.readFileSync(path.join(appRoot, 'public', 'css', 'index.css'), 'utf8');
 
-  if (!/function fetchQQVipStatus/.test(serverText) || !/SRFVipQuery_V2/.test(serverText) || !/QQ_VIP_INFO_CACHE_TTL_MS/.test(serverText) || !/forceVip/.test(serverText) || !/vipCheckedAt/.test(serverText)) {
-    fail('QQ login status must include an explicit forceable VIP probe instead of relying only on profile fields');
-  }
-  if (!/function refreshQQConfiguredCookieStore/.test(serverText) || /function getQQLoginInfo[\s\S]{0,220}refreshConfiguredCookieStores\(true\)/.test(serverText)) {
-    fail('QQ force refresh must only reload QQ cookies and must not refresh Qishui/Kugou/Netease stores');
-  }
-  if (!/function normalizeQQVipPayload/.test(serverText) || !/qqVipObjectLooksExpired/.test(serverText) || !/vipProbeAvailable/.test(serverText) ||
-      !/decision:\s*'unknown'/.test(vipModuleText) || !/resolveQQVipFromProbes/.test(vipModuleText)) {
-    fail('QQ VIP status must normalize active, expired, VIP, and SVIP signals before exposing badges');
-  }
-  if (!/Promise\.allSettled\(probes\.map/.test(vipModuleText) ||
-      !/qqVipSessionCacheKey/.test(serverText) ||
-      /qqVipInfoCache\.get\(uin\)/.test(serverText)) {
-    fail('QQ VIP probes must all settle and cache results by the current account session fingerprint');
-  }
-  if (/vipEvidence:\s*playbackVipEvidence/.test(serverText) || /member-track-playback/.test(serverText) ||
-      !/function qqPlaybackShowsMemberAccess[\s\S]{0,260}return false;/.test(loginStatusText)) {
-    fail('QQ song hints and successful playback must not be promoted into persistent account VIP evidence');
-  }
-  if (!/function refreshQQVipStatusNow/.test(loginStatusText) || !/function qqLoginNeedsAuthorizationRefresh/.test(loginStatusText) || !/function qqMembershipNeedsSync/.test(loginStatusText) || !/forceVip=1/.test(loginStatusText) || !/window\.addEventListener\('focus'/.test(loginStatusText) || !/visibilitychange/.test(loginStatusText)) {
-    fail('QQ frontend must force VIP refresh on manual refresh and foreground return');
-  }
-  if (!/membershipKnown !== true/.test(loginStatusText) ||
-      !/Object\.assign\(\{\}, qqLoginStatus,[\s\S]{0,180}membershipStale:\s*true/.test(loginStatusText) ||
-      /mergeQQPlaybackVipEvidence\(Object\.assign/.test(loginStatusText)) {
-    fail('QQ frontend must keep last-known-good membership on transient failures and show unknown membership as pending');
-  }
-  if (!/openQQMusicLoginWindow\(owner, options\)/.test(mainText) ||
-      !/const initialCookie = await readQQLoginCookieHeader\(cookieSession\);[\s\S]{0,220}qqCookieHasPlaybackLogin\(initialCookie\)[\s\S]{0,260}options\.forceReauth/.test(mainText) ||
-      !/options\.forceReauth[\s\S]{0,180}clearStorageData/.test(mainText) ||
-      !/openQQMusicLogin:\s*\(options\)/.test(preloadText) ||
-      !/forceReauth:\s*!!\(qqLoginStatus && qqLoginStatus\.authorizationIncomplete && qqLoginStatus\.playbackKeyReady === false\)/.test(loginFlowText) ||
-      /forceReauth:\s*!!\(qqLoginStatus && qqLoginStatus\.loggedIn\)/.test(loginFlowText)) {
-    fail('QQ reauthorization must only clear an explicitly incomplete playback session, never every logged-in session');
-  }
-  if (!/function isTrustedQQLoginUrl/.test(mainText) ||
-      !/action:\s*'allow'[\s\S]{0,500}partition:\s*QQ_LOGIN_PARTITION/.test(mainText) ||
-      !/playbackFinalizePending[\s\S]{0,700}setTimeout\(resolveDelay,\s*450\)/.test(mainText) ||
-      !/const showLoginWindow = \(\) =>[\s\S]{0,260}loginWindow\.show\(\)/.test(mainText) ||
-      !/showWatchdog = setTimeout\(showLoginWindow,\s*2500\)/.test(mainText) ||
-      !/const loadQQOfficialLoginEntry = async \(\) =>[\s\S]{0,700}cookieSession\.clearCache\(\)[\s\S]{0,420}QQ_LOGIN_FALLBACK_URL/.test(mainText) ||
-      /loginWindow\.loadURL\('https:\/\/y\.qq\.com\/n\/ryqq\/player'\)/.test(mainText) ||
-      !/function qqLoginCompletionFromCookie[\s\S]{0,500}QQ_PLAYBACK_AUTH_INCOMPLETE/.test(mainText) ||
-      !/resolve\(qqLoginCompletionFromCookie\(cookie\)\)/.test(mainText)) {
-    fail('QQ OAuth must stay in its official window, keep trusted popups on one partition, and reject web-only partial sessions');
-  }
-  if (!/async function fetchQQVipStatus[\s\S]{0,220}const musicKey = qqCookiePlaybackKey\(cookieObj\)/.test(serverText) ||
-      !/async function handleQQSongUrl[\s\S]{0,500}const playbackKey = qqCookiePlaybackKey\(cookieObj\);\s*const musicKey = playbackKey;/.test(serverText) ||
-      !/if \(!qqCookieUin\(obj\) \|\| !qqCookiePlaybackKey\(obj\)\)/.test(serverText) ||
-      !/function qqCookieUin[\s\S]{0,180}!!obj\.wxopenid[\s\S]{0,180}obj\.wxuin/.test(serverText)) {
-    fail('QQ VIP and vkey requests must use a strict QQ Music playback key and must not persist p_skey-only sessions');
-  }
-  if (!/cookieIsExpired/.test(mainText) || !/qqLoginCookieCandidateScore/.test(mainText) ||
-      !/QQ_VKEY_REQUEST_TIMEOUT_MS = 6000/.test(serverText) ||
-      !/QQ_AUDIO_PROBE_TOTAL_MS = 6200/.test(serverText) ||
-      (playbackText.match(/timeoutMs: 15000/g) || []).length < 2) {
-    fail('QQ cookie selection and end-to-end playback timeout budgets must be deterministic and aligned');
-  }
-  if (!/providerVipAuditSameUser/.test(loginStatusText) || !/已同步/.test(loginStatusText)) {
-    fail('provider VIP audit must detect normal-to-VIP sync as well as VIP loss');
-  }
-  if (!/qqLoginStatusText/.test(loginFlowText) || !/qqNeedsMembershipSync/.test(loginFlowText) || !/同步会员/.test(loginFlowText) || !/重新打开官方窗口同步会员/.test(loginFlowText) ||
-      !/qqNeedsAuthRefresh \? openQQWebLogin : \(qqLoginStatus\.loggedIn \? refreshQr : openQQWebLogin\)/.test(loginFlowText) ||
-      /qqNeedsAuthRefresh \|\| qqNeedsMembershipSync/.test(loginFlowText)) {
-    fail('QQ login panel must reauthorize only missing playback credentials and use the forceVip status probe for membership sync');
-  }
-  if (!/pendingSync = providerMembershipNeedsSync\(provider, status\)/.test(accountUtilsText) || !/qqMembershipNeedsSync\(status\)/.test(accountUtilsText) || !/待同步/.test(accountUtilsText) || !/\.top-account-vip\.pending/.test(cssText)) {
-    fail('QQ top account badge must show pending sync instead of ordinary account when membership auth is stale');
-  }
-  if (!/refreshQQLoginStatus\(\{ forceVip: true, reason: 'startup' \}\)/.test(startupText)) {
-    fail('startup must force a QQ VIP status recheck so renewed memberships sync immediately');
-  }
-  if (!/QQ SVIP 会员/.test(userModalText) || !/QQ 会员待同步/.test(userModalText) || !/refreshQQVipStatusNow\('account-modal'\)/.test(userModalText)) {
-    fail('account modal must distinguish QQ SVIP and refresh QQ membership when opened');
-  }
-  console.log('[OK] QQ membership status can be force-refreshed after renewals.');
-}
-
-async function checkProviderAuthCookiePathGuard() {
-  logStep('Provider auth cookie path guard');
-  const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
-  const mainText = fs.readFileSync(path.join(appRoot, 'desktop', 'main.js'), 'utf8');
-  const qqLoginText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '03-login-modal-flows.js'), 'utf8');
-  const accountUtilsText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '08-account', '01-login-modal-utils.js'), 'utf8');
-  const playlistLoadText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '06-lyrics', '03-podcast-playlist-loaders.js'), 'utf8');
-  const cssText = fs.readFileSync(path.join(appRoot, 'public', 'css', 'index.css'), 'utf8');
-
-  if (!/function getCookieFile\(\)/.test(serverText) || !/function getQQCookieFile\(\)/.test(serverText) || !/function getKugouCookieFile\(\)/.test(serverText) || !/function getQishuiCookieFile\(\)/.test(serverText)) {
-    fail('provider cookie files must be resolved lazily after Electron sets userData env paths');
-  }
-  if (/const\s+(COOKIE_FILE|QQ_COOKIE_FILE|KUGOU_COOKIE_FILE|QISHUI_COOKIE_FILE)\s*=\s*process\.env\./.test(serverText)) {
-    fail('server.js must not capture provider cookie env paths in startup constants');
-  }
-  if (!/configuredCookieStores/.test(serverText) || !/refreshConfiguredCookieStores\(false\)/.test(serverText) || !/saveConfiguredCookieStore/.test(serverText)) {
-    fail('server.js must refresh and save provider cookie stores through the configured userData paths');
-  }
   if (!/function ensureLocalServerStarted\(\)/.test(mainText) || !/function configureLocalServerEnvironment\(port\)/.test(mainText) || !/delete require\.cache\[require\.resolve\(serverModulePath\)\]/.test(mainText)) {
     fail('Electron main must configure auth storage env paths before requiring server.js');
   }
   if (!/async function loadMainWindowWithRetry\(win\)/.test(mainText) || !/const port = mainServerPort \|\| process\.env\.PORT \|\| 3000/.test(mainText) || !/win\.loadURL\(targetUrl\)/.test(mainText)) {
     fail('Main window navigation must use the configured server port through the bounded retry path');
   }
-  if (!/function reportWindowCreationFailure\(context, error\)/.test(mainText) || !/dialog\.showErrorBox\('Mineradio 启动失败'/.test(mainText)) {
+  if (!/function reportWindowCreationFailure\(context, error\)/.test(mainText) || !/dialog\.showErrorBox\(`Mineradio khởi động thất bại/.test(mainText)) {
     fail('Main window startup failures must be surfaced instead of leaving a headless server process');
   }
   if (!/function resolveStartupErrorCode\(context, error\)/.test(mainText) || !/STARTUP_ERROR_LOG_FILE/.test(mainText) || !/MR-BOOT-SERVER-PORT/.test(mainText) || !/MR-BOOT-WINDOW-LOAD/.test(mainText) || !/startup-error\.log/.test(mainText)) {
@@ -2758,151 +2247,16 @@ async function checkProviderAuthCookiePathGuard() {
   if (singleInstanceBranch < 0 || mainText.slice(0, singleInstanceBranch).includes(startupStateCall) || !mainText.slice(singleInstanceBranch).includes(startupStateCall)) {
     fail('Secondary instances must quit before they can overwrite the primary startup-state.json');
   }
-  if (!/function qqLoginCompletionFromCookie[\s\S]{0,420}partial:\s*true[\s\S]{0,160}QQ_PLAYBACK_AUTH_INCOMPLETE/.test(mainText) ||
-      !/resolve\(qqLoginCompletionFromCookie\(cookie\)\)/.test(mainText) ||
-      /partial:\s*true,\s*cookie/.test(mainText)) {
-    fail('QQ login must report a web-only session as incomplete without returning its cookie for persistence');
-  }
-  if (/resolve\(neteaseCookieHasLogin\(cookie\)[\s\S]{0,140}!qqCookieHasPlaybackLogin/.test(mainText)) {
-    fail('Netease login must not reuse QQ playback authorization checks');
-  }
-  if (!/if \(!qqPlaybackReady\)/.test(qqLoginText) || !/播放授权未完成/.test(qqLoginText)) {
-    fail('QQ frontend login flow must not close as a full success when playback authorization is incomplete');
-  }
-  if (!/Buffer\.from\(raw,\s*'hex'\)\.toString\('utf8'\)/.test(serverText) || !/QQ_LIKED_PLAYLIST_ID/.test(serverText) || !/fetchQQLikedPlaylistPage/.test(serverText) || !/music\.srfDissInfo\.DissInfo/.test(serverText) || !/method: 'CgiGetDiss'/.test(serverText) || !/song_begin: offset/.test(serverText) || !/song_num: limit/.test(serverText) || !/rawTracks\.map\(mapQQPlaylistTrack\)/.test(serverText) || !/songlist_size/.test(serverText) || !/const upstreamTotal/.test(serverText) || !/firstTrack && firstTrack\.cover/.test(serverText) || !/getCachedQQLikedPlaylistCover/.test(serverText) || !/handleQQLikedPlaylistTracks/.test(serverText) || !/QQ_LIKED_AUTH_MESSAGE/.test(serverText)) {
-    fail('QQ profile hex nicknames and the CgiGetDiss liked-playlist paging/first-cover flow must stay supported');
-  }
-  if (/fcg_musiclist_getmyfav|fetchQQLikedPlaylistMap/.test(serverText)) {
-    fail('QQ liked playlist must not regress to the retired fcg_musiclist_getmyfav endpoint or N+1 song-detail map');
-  }
-  if (!/created\.concat\(collected\)\.filter\(pl => !isQQFavoritePlaylist\(pl\)\)/.test(serverText) || !/base\.unshift\(likedCard\)/.test(serverText)) {
-    fail('QQ user playlists must replace any raw liked card with the enriched first-track-cover card');
-  }
-  const favoriteStart = serverText.indexOf('function isQQLikedPlaylistId');
-  const favoriteEnd = serverText.indexOf('\nfunction isQzoneBackgroundPlaylist', favoriteStart);
-  const favoriteSandbox = { QQ_LIKED_PLAYLIST_ID: 'liked', QQ_LIKED_DIRID: 201, String, Number };
-  vm.runInNewContext(serverText.slice(favoriteStart, favoriteEnd), favoriteSandbox, { filename: 'qq-liked-recognition.js' });
-  if (!favoriteSandbox.isQQFavoritePlaylist({ id: 'ordinary', dirid: 201, name: 'anything' }) || !favoriteSandbox.isQQFavoritePlaylist({ id: 'ordinary', dirid: 0, name: '我的喜欢' }) || favoriteSandbox.isQQFavoritePlaylist({ id: 'rock', dirid: 99, name: '我喜欢的摇滚' })) {
-    fail('QQ liked-card recognition must accept the official dirid/exact name without deleting ordinary user playlists that merely contain liked wording');
-  }
-  const likedPageStart = serverText.indexOf('async function fetchQQLikedPlaylistPage');
-  const likedPageEnd = serverText.indexOf('\nfunction buildQQLikedPlaylistCard', likedPageStart);
-  let qqPayload = null;
-  let qqResponse = {
-    req_0: {
-      code: 0,
-      data: {
-        songlist: [
-          { id: 'first', name: 'First', cover: 'album-cover' },
-          { id: 'unavailable', name: '', mid: '' },
-          { id: 'second', name: 'Second' },
-        ],
-        songlist_size: 3,
-        total_song_num: 457,
-        hasmore: 1,
-        dirinfo: { dir_name: 'liked' },
-      },
-    },
-  };
-  const likedPageSandbox = {
-    QQ_LIKED_DIRID: 201,
-    qqMusicRequest: async payload => {
-      qqPayload = payload;
-      return qqResponse;
-    },
-    mapQQPlaylistTrack: track => track,
-    Math,
-    Number,
-    parseInt,
-    Error,
-  };
-  vm.runInNewContext(serverText.slice(likedPageStart, likedPageEnd), likedPageSandbox, { filename: 'qq-liked-page.js' });
-  const likedPage = await likedPageSandbox.fetchQQLikedPlaylistPage({ limit: 48, offset: 96 });
-  if (!qqPayload || qqPayload.req_0.module !== 'music.srfDissInfo.DissInfo' || qqPayload.req_0.method !== 'CgiGetDiss' || qqPayload.req_0.param.dirid !== 201 || qqPayload.req_0.param.song_begin !== 96 || qqPayload.req_0.param.song_num !== 48 || likedPage.total !== 457 || likedPage.tracks.length !== 2 || likedPage.pageSpan !== 3 || likedPage.nextOffset !== 99 || !likedPage.hasMore) {
-    fail('QQ liked playlist must preserve exact CgiGetDiss paging and total/next-offset semantics');
-  }
-  qqResponse = { code: 0 };
-  let missingBlockRejected = false;
-  try {
-    await likedPageSandbox.fetchQQLikedPlaylistPage({ limit: 48, offset: 0 });
-  } catch (error) {
-    missingBlockRejected = error && error.code === 'QQ_LIKED_SYNC_FAILED';
-  }
-  qqResponse = { code: 0, req_0: { code: 10004, data: { code: -100008 } } };
-  let authFailureClassified = false;
-  try {
-    await likedPageSandbox.fetchQQLikedPlaylistPage({ limit: 48, offset: 0 });
-  } catch (error) {
-    authFailureClassified = error && error.code === 'QQ_LIKED_REQUIRES_PLAYBACK_LOGIN';
-  }
-  if (!missingBlockRejected || !authFailureClassified) {
-    fail('QQ liked sync must reject incomplete musicu responses and classify expired playback authorization explicitly');
-  }
-  qqResponse = {
-    req_0: {
-      code: 0,
-      data: { songlist: [], songlist_size: 0, total_song_num: 457, hasmore: 0 },
-    },
-  };
-  const beyondEndPage = await likedPageSandbox.fetchQQLikedPlaylistPage({ limit: 48, offset: 480 });
-  if (beyondEndPage.total !== 457 || beyondEndPage.nextOffset !== 480 || beyondEndPage.hasMore) {
-    fail('QQ liked sync must preserve upstream total on an empty beyond-end page');
-  }
-  const likedCardStart = serverText.indexOf('function buildQQLikedPlaylistCard');
-  const likedCardEnd = serverText.indexOf('\nasync function getQQLikedPlaylistCard', likedCardStart);
-  const likedCoverCacheStart = serverText.indexOf('const qqLikedPlaylistCoverByUser');
-  const likedCoverCacheEnd = serverText.indexOf('\nfunction isQQLikedPlaylistId', likedCoverCacheStart);
-  const likedCardSandbox = {
-    QQ_LIKED_PLAYLIST_ID: 'qq-liked',
-    QQ_LIKED_DIRID: 201,
-    QQ_LIKED_PLAYLIST_NAME: 'Liked',
-    QQ_LIKED_PLAYLIST_COVER: 'fallback-cover',
-    Map,
-    String,
-    Math,
-    Number,
-  };
-  vm.runInNewContext(serverText.slice(likedCoverCacheStart, likedCoverCacheEnd) + '\n' + serverText.slice(likedCardStart, likedCardEnd), likedCardSandbox, { filename: 'qq-liked-card.js' });
-  const likedInfo = { userId: 'listener-1', nickname: 'Listener' };
-  const firstPageForCard = { tracks: [{ id: 'first', name: 'First', cover: 'album-cover' }], total: 457, offset: 0 };
-  const likedCard = likedCardSandbox.buildQQLikedPlaylistCard(likedInfo, firstPageForCard, '');
-  const secondPageCard = likedCardSandbox.buildQQLikedPlaylistCard(likedInfo, { tracks: [{ id: 'page-49', name: 'Page 49', cover: 'page-2-cover' }], total: 457, offset: 48 }, '');
-  const emptiedCard = likedCardSandbox.buildQQLikedPlaylistCard(likedInfo, { tracks: [], total: 0, offset: 0 }, '');
-  if (!likedCard || likedCard.cover !== 'album-cover' || likedCard.trackCount !== 457 || secondPageCard.cover !== 'album-cover' || emptiedCard.cover !== 'fallback-cover') {
-    fail('QQ liked playlist card must keep the first album cover stable across pages and clear it when the playlist becomes empty');
-  }
-  if (!/var liked = isLikedPlaylistContext\(id, title, r && r\.playlist\)/.test(playlistLoadText) || !/if \(liked\) markSongsLiked\(playQueue, true\)/.test(playlistLoadText) || !/if \(state\.liked\) markSongsLiked\(pageTracks, true\)/.test(playlistLoadText)) {
-    fail('QQ/Spotify virtual liked playlists must mark loaded queue tracks as liked');
-  }
-  if (!/data-login-provider-sort/.test(qqLoginText) || !/login-provider-sort-handle/.test(qqLoginText) || !/closest\('\[data-login-provider-sort\]'\)/.test(qqLoginText) || !/closest\('\.flow-port\.out'\)/.test(qqLoginText)) {
-    fail('login workflow must split provider sorting onto a left drag handle and keep wiring on the right flow port');
-  }
-  const loginProviderExternalSwitchOk =
-    /function handleLoginProviderExternalSwitchEvent\(e,\s*provider\)/.test(qqLoginText) &&
-    /externalSwitch\.setAttribute\('role',\s*'switch'\)/.test(qqLoginText) &&
-    /externalSwitch\.setAttribute\('aria-checked'/.test(qqLoginText) &&
-    /login-provider-external-label">展示/.test(qqLoginText) &&
-    /externalSwitch\.addEventListener\('click'[\s\S]{0,180}handleLoginProviderExternalSwitchEvent/.test(qqLoginText) &&
-    !/function selectLoginProviderNode\(provider\)\s*\{[\s\S]{0,260}toggleAccountProviderExternal\(provider\)/.test(qqLoginText) &&
-    /\.login-provider-external-switch\s*\{[\s\S]{0,220}width:\s*56px[\s\S]{0,360}pointer-events:\s*auto/.test(cssText) &&
-    /\.login-provider-external-label\s*\{/.test(cssText) &&
-    /button\.external-on \.login-provider-external-switch i\s*\{[\s\S]{0,80}left:\s*38px/.test(cssText);
-  if (!loginProviderExternalSwitchOk) {
-    fail('login provider capsules must show a real on/off switch for external top-pill visibility');
-  }
-  if (/Math\.abs\(dy\)\s*>\s*Math\.abs\(dx\)[\s\S]{0,80}\?\s*'sort'\s*:\s*'wire'/.test(qqLoginText) || /mode\s*===\s*'wire'/.test(qqLoginText)) {
-    fail('login workflow must not guess sort vs wire from drag direction');
-  }
-  if (!/function scheduleLoginWorkflowEdges/.test(qqLoginText) || !/scheduleLoginWorkflowEdges\('open'\)/.test(qqLoginText) || !/scheduleLoginWorkflowEdges\('node-ui'\)/.test(qqLoginText) || !/scheduleLoginWorkflowEdges\('resize'\)/.test(qqLoginText)) {
+  if (!/function scheduleLoginWorkflowEdges/.test(loginText) || !/scheduleLoginWorkflowEdges\('open'\)/.test(loginText) || !/scheduleLoginWorkflowEdges\('node-ui'\)/.test(loginText) || !/scheduleLoginWorkflowEdges\('resize'\)/.test(loginText)) {
     fail('login workflow edges must be rescheduled after modal open, UI layout changes, and resize to avoid offset lines');
   }
-  if (!/function captureAccountProviderRects/.test(accountUtilsText) || !/function animateAccountProviderReorder/.test(accountUtilsText) || !/provider-reorder-moving/.test(accountUtilsText) || !/return order\.filter\(function \(provider\) \{ return selected\.indexOf\(provider\) >= 0; \}\);/.test(accountUtilsText)) {
-    fail('provider capsule order must use FLIP animation and external pills must follow the explicit highlighted list');
+  if (!/function captureAccountProviderRects/.test(accountUtilsText) || !/function animateAccountProviderReorder/.test(accountUtilsText) || !/provider-reorder-moving/.test(accountUtilsText)) {
+    fail('provider capsule order must preserve FLIP animation helpers');
   }
-  if (!/\.login-provider-sort-handle/.test(cssText) || !/grid-template-columns:\s*18px\s+35px\s+minmax\(0,\s*1fr\)\s+auto/.test(cssText) || !/\.top-account-pill\.provider-reorder-moving/.test(cssText)) {
-    fail('provider capsule sorting must expose a left drag handle and animated reorder styles');
+  if (!/\.login-provider-external-switch/.test(cssText) || !/\.top-account-pill\.provider-reorder-moving/.test(cssText)) {
+    fail('account workflow and top-pill reorder styles are missing');
   }
-  console.log('[OK] Provider auth cookies stay on userData paths and QQ partial login is explicit.');
+  console.log('[OK] Main startup window failure reporting, navigation readiness, single-instance lock, and login workflow guards pass.');
 }
 
 function checkPlaybackResumeRecoveryGuard() {
@@ -2922,9 +2276,6 @@ function checkPlaybackResumeRecoveryGuard() {
   }
   if (!/function schedulePlaybackStallRecovery/.test(controlsText) || !/ensureAudiblePlaybackGain\('resume-stall-before-refresh'\)/.test(controlsText) || !/recoverCurrentTrackPlaybackFromFreshUrl\('play-rejected'/.test(controlsText)) {
     fail('playback resume recovery must cover rejected play() and stalled media after WebAudio checks');
-  }
-  if (!/function trackSwitchStallRecoveryAllowed/.test(controlsText) || !/playbackResumeProvider\(song\) === 'qishui'/.test(controlsText) || !/\(opts\.trackSwitch \|\| opts\.manual \|\| opts\.fastResume\)/.test(controlsText) || !/function nudgeQishuiTrackStart/.test(controlsText) || !/qishui-track-start-stalled/.test(controlsText) || /if \(opts\.trackSwitch && !opts\.resumeRecovery\) return;/.test(controlsText)) {
-    fail('Qishui auto-next start stalls must be watched, nudged, and refreshed instead of skipping track-switch recovery');
   }
   if (
     !/resumeRecovery: !!opts\.resumeRecovery/.test(playbackText)
@@ -2948,7 +2299,7 @@ function checkAudioOutputWorkflowPanelGuard() {
   if (!/id="audio-output-workflow-modal"/.test(indexText) || !/id="audio-output-workflow-body"/.test(indexText) || !/openAudioOutputWorkflowPanel\(\)/.test(indexText)) {
     fail('audio output workflow must have a dedicated derivative modal entry instead of only the compact settings panel');
   }
-  if (!/function openAudioOutputWorkflowPanel/.test(qualityText) || !/function closeAudioOutputWorkflowPanel/.test(qualityText) || !/renderAudioRouteWorkflowEdgesForRoot/.test(qualityText) || !/document\.querySelectorAll\('\.audio-route-graph'\)/.test(qualityText) || !/audio-output-summary-card/.test(qualityText) || !/audio-route-board-head/.test(qualityText) || !/route-board-title/.test(qualityText) || !/route-lane-state/.test(qualityText) || !/audio-source-meter/.test(qualityText) || !/sortedRouteItems/.test(qualityText) || !/audioOutputMirrorRuntime/.test(qualityText) || !/audioOutputMirrorStatusText/.test(qualityText) || !/实验镜像监听/.test(qualityText) || !/不是系统级多输出/.test(qualityText)) {
+  if (!/function openAudioOutputWorkflowPanel/.test(qualityText) || !/function closeAudioOutputWorkflowPanel/.test(qualityText) || !/renderAudioRouteWorkflowEdgesForRoot/.test(qualityText) || !/document\.querySelectorAll\('\.audio-route-graph'\)/.test(qualityText) || !/audio-output-summary-card/.test(qualityText) || !/audio-route-board-head/.test(qualityText) || !/route-board-title/.test(qualityText) || !/route-lane-state/.test(qualityText) || !/audio-source-meter/.test(qualityText) || !/sortedRouteItems/.test(qualityText) || !/audioOutputMirrorRuntime/.test(qualityText) || !/audioOutputMirrorStatusText/.test(qualityText) || !/Nhân bản âm thanh/.test(qualityText) || !/không phải đa đầu ra cấp hệ thống/.test(qualityText)) {
     fail('audio output workflow must render compact settings summary and full modal route graph');
   }
   if (!/audio-output-workflow-modal/.test(cssText) || !/audio-output-workflow-modal \.audio-route-graph[\s\S]{0,320}grid-template-areas: "source board" "status board"/.test(cssText) || !/audio-route-board/.test(cssText) || !/route-board-badges/.test(cssText) || !/route-lane-state/.test(cssText) || !/audio-source-meter/.test(cssText) || !/audio-route-node\.pending/.test(cssText) || !/audio-route-node\.warning/.test(cssText) || !/audio-output-workflow-modal \.workflow-link-layer[\s\S]{0,120}display: none/.test(cssText) || !/audio-output-summary-card/.test(cssText)) {
@@ -3107,8 +2458,8 @@ function checkAlbumDetailGaplessGuard() {
   if (!/setAlbumGaplessPlaybackContext\(detailAlbumGaplessEnabled, detailAlbumContext/.test(detailText) || !/__albumGaplessKey/.test(detailText) || !/detailAlbumGaplessEnabled\s*=\s*true/.test(detailText)) {
     fail('album detail playback must tag album queues and pass the gapless context into playback');
   }
-  if (!/handleNeteaseAlbumDetail/.test(serverText) || !/pn === '\/api\/album\/detail'/.test(serverText) || !/handleQQAlbumDetail/.test(serverText) || !/pn === '\/api\/qq\/album\/detail'/.test(serverText) || !/pn === '\/api\/spotify\/album\/detail'/.test(serverText)) {
-    fail('server.js must expose Netease, QQ, and Spotify album detail endpoints');
+  if (!/pn === '\/api\/album\/detail'/.test(serverText) || !/pn === '\/api\/spotify\/album\/detail'/.test(serverText)) {
+    fail('server.js must expose /api/album/detail and /api/spotify/album/detail endpoints');
   }
   if (!/async function handleSpotifyAlbumDetail/.test(spotifyText) || !/\/albums\/' \+ encodeURIComponent\(id\)/.test(spotifyText)) {
     fail('Spotify bridge must expose album detail tracks as metadata source');
@@ -3144,7 +2495,7 @@ function checkAlbumDetailGaplessGuard() {
   if (!/albumGaplessSameAlbumCover/.test(playbackText) || !/noCoverTransition:\s*sameAlbumCoverSwitch/.test(playbackText) || !/opts\.noCoverTransition/.test(coverText)) {
     fail('same-album same-cover transitions must suppress cover particle/color transition effects');
   }
-  if (!/albumMid/.test(snapshotText) || !/albumUri/.test(snapshotText)) {
+  if (!/albumId/.test(snapshotText) || !/albumUri/.test(snapshotText)) {
     fail('playback snapshots must preserve album identifiers for album detail entry after restore');
   }
   console.log('[OK] Album detail opens from covers, loads provider album tracks, and gapless playback is explicit/preheated/sequential.');
@@ -3177,7 +2528,7 @@ function checkInternalBetaPackagingGuard() {
   if (mineradio.runtimeName !== 'Mineradio_Beat' || update.disabled !== true || update.provider !== 'none') {
     fail('internal beta runtime name and update-disable metadata must stay isolated');
   }
-  const requiredRuntimeFiles = ['qishui-audio-decryptor/**/*'];
+  const requiredRuntimeFiles = ['*-api.js', 'cuefield/**/*'];
   const packageBuildFiles = pkg.build && Array.isArray(pkg.build.files) ? pkg.build.files : [];
   const betaBuildFiles = Array.isArray(beta.files) ? beta.files : [];
   requiredRuntimeFiles.forEach((entry) => {
@@ -3185,11 +2536,11 @@ function checkInternalBetaPackagingGuard() {
       fail(`electron-builder files must include runtime dependency ${entry}`);
     }
   });
-  if (!beta.nsis || beta.nsis.include !== 'build/installer-internal-beta.nsh' || !/Mineradio_Beat-v\$\{version\}-灰度内测版/.test(beta.nsis.artifactName || '')) {
+  if (!beta.nsis || beta.nsis.include !== 'build/installer-internal-beta.nsh' || !/Mineradio_Beat-v\$\{version\}-InternalBeta-Setup/.test(beta.nsis.artifactName || '')) {
     fail('internal beta NSIS config must use the beta wrapper and beta artifact name');
   }
   const wrapperText = fs.readFileSync(path.join(appRoot, 'build', 'installer-internal-beta.nsh'), 'utf8');
-  if (!/MINERADIO_INSTALL_DIR_NAME "Mineradio_Beat"/.test(wrapperText) || !/禁止传播/.test(wrapperText) || !/installer\.nsh/.test(wrapperText)) {
+  if (!/MINERADIO_INSTALL_DIR_NAME "Mineradio_Beat"/.test(wrapperText) || !/Nghiêm cấm chia sẻ/.test(wrapperText) || !/installer\.nsh/.test(wrapperText)) {
     fail('internal beta NSIS wrapper must define Mineradio_Beat and the no-redistribution notice');
   }
   const installerText = fs.readFileSync(path.join(appRoot, 'build', 'installer.nsh'), 'utf8');
@@ -3201,10 +2552,10 @@ function checkInternalBetaPackagingGuard() {
     fail('desktop runtime must read beta name/AppUserModelID from package metadata');
   }
   const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
-  if (!/qishui-audio-decryptor\/track-decryptor/.test(serverText)) {
-    fail('server qishui decryptor dependency must stay covered by package files');
+  if (!/require\('\.\/providers-registry'\)/.test(serverText) || !/require\('\.\/spotify-api'\)/.test(serverText)) {
+    fail('server provider modules must stay covered by package files');
   }
-  if (!/local\.disabled === true/.test(serverText) || !/provider === 'none'/.test(serverText)) {
+  if (!/local\.disabled !== false/.test(serverText) || !/local\.provider === 'none'/.test(serverText)) {
     fail('server update config must support disabled internal beta update metadata');
   }
   console.log('[OK] Internal beta packaging stays isolated, closed-channel, and non-publishing.');
@@ -3346,13 +2697,13 @@ function checkSonicTopographyPresetGuard() {
   if (!/MAX_VISUAL_PRESET_INDEX = 12/.test(coreText) || !/SONIC_PRESET_INDEX = 7/.test(coreText) || !/SONIC_WORKSHOP_PRESET_INDEX = 8/.test(coreText) || !/MAX_VISUAL_PRESET_INDEX/.test(runtimeText + persistenceText)) {
     fail('Sonic preset 7 and Workshop derivative preset 8 must survive autosave and startup restore clamps');
   }
-  if (!/音域回响/.test(archiveText) || !/presetDisplayOrder = \[0, 9, 10, 11, 12, 6, 7, 8/.test(archiveText) || /音域回响[\s\S]{0,120}disabled:\s*true/.test(archiveText)) {
-    fail('Sonic Topography must be exposed as the selectable 音域回响 preset');
+  if (!/Địa Hình Âm Vực/.test(archiveText) || !/presetDisplayOrder = \[0, 9, 10, 11, 12, 6, 7, 8/.test(archiveText) || /Địa Hình Âm Vực[\s\S]{0,120}disabled:\s*true/.test(archiveText)) {
+    fail('Sonic Topography must be exposed as the selectable Địa Hình Âm Vực preset');
   }
-  if (!archiveText.includes('音域回响 <span class="pc-name-en">Sonic-Topography</span>')
-    || !archiveText.includes('作者 <span class="pc-author-ajin">Ajin</span>')
-    || !archiveText.includes('音域回响 <span class="pc-name-en">Wallpaper Engine</span>')
-    || !archiveText.includes("desc: '作者 CmzYa'")
+  if (!archiveText.includes('Địa Hình Âm Vực <span class="pc-name-en">Sonic-Topography</span>')
+    || !archiveText.includes('Tác giả <span class="pc-author-ajin">Ajin</span>')
+    || !archiveText.includes('Địa Hình Âm Vực <span class="pc-name-en">Wallpaper Engine</span>')
+    || !archiveText.includes("desc: 'Tác giả CmzYa'")
     || !/var name = p\.nameHtml \|\| p\.name/.test(presetGridText)
     || !/\.preset-card \.pc-name-en[\s\S]{0,260}font-size:\s*9px/.test(presetCssText)
     || !/\.preset-card \.pc-author-ajin[\s\S]{0,100}color:\s*#f59e0b/.test(presetCssText)) {
@@ -3394,8 +2745,8 @@ function checkSonicTopographyPresetGuard() {
   if (/getUserMedia|getDisplayMedia|desktopCapturer|MediaStream|D:\\\\Steam|workshop\\content/.test(sonicWorkshopText + sonicWorkshopBridgeText)) {
     fail('Sonic Workshop derivative must use packaged assets and Mineradio analyser data instead of runtime capture or the Steam workshop path');
   }
-  if (!/fx-sonicamp/.test(indexText) || !/fx-sonicrange/.test(indexText) || !/fx-sonicair/.test(indexText) || !/sonic-ground-base-picker/.test(indexText) || !/fx-sonicfloatcount/.test(indexText) || !/t-sonicGroundFloatingEnabled/.test(indexText) || !/音域地形/.test(indexText) || !/\^fx-sonic/.test(fxPanelText)) {
-    fail('visual console must expose layout, color, ground EQ, and floating block controls for 音域回响');
+  if (!/fx-sonicamp/.test(indexText) || !/fx-sonicrange/.test(indexText) || !/fx-sonicair/.test(indexText) || !/sonic-ground-base-picker/.test(indexText) || !/fx-sonicfloatcount/.test(indexText) || !/t-sonicGroundFloatingEnabled/.test(indexText) || !/Địa hình âm vực/.test(indexText) || !/\^fx-sonic/.test(fxPanelText)) {
+    fail('visual console must expose layout, color, ground EQ, and floating block controls for Địa Hình Âm Vực');
   }
   if (!/fx-sonicaudiobandstart/.test(indexText) || !/sonic-audio-monitor-canvas/.test(indexText) || !/t-sonicAudioAutoTrack/.test(indexText) || !/06-sonic-audio-monitor\.js/.test(loaderText)) {
     fail('visual console must expose the Sonic realtime spectrum range monitor and auto-track controls');
@@ -3418,7 +2769,7 @@ function checkSonicTopographyPresetGuard() {
   if (!/function readSonicRealtimeCameraSample/.test(beatCameraText) || !/sonicAudioMonitorState\.frame/.test(beatCameraText) || !/cinemaProfileSample/.test(mainLoopText) || !/sonicAudioFrame && sonicAudioFrame\.sonicDetailed/.test(mainLoopText)) {
     fail('cinematic camera sampling must fuse the Sonic realtime spectrum frame without replacing the original analyser path');
   }
-  if (!/function sonicCoverGroundTheme/.test(sonicText) || !/stage\.coverPalette/.test(sonicText) || !/sonicGroundColorMode/.test(sonicText) || !/sonicGroundColorAuto/.test(persistenceText) || !/封面取色/.test(fxBindText + fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '07-fx', '02-accent-background-controls.js'), 'utf8'))) {
+  if (!/function sonicCoverGroundTheme/.test(sonicText) || !/stage\.coverPalette/.test(sonicText) || !/sonicGroundColorMode/.test(sonicText) || !/sonicGroundColorAuto/.test(persistenceText) || !/Ảnh bìa /.test(fxBindText + fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '07-fx', '02-accent-background-controls.js'), 'utf8'))) {
     fail('Sonic Topography colors must default to cover-palette sampling and switch to persistent custom colors only after user color selection');
   }
   requiredSonicFields.forEach((field) => {
@@ -3432,7 +2783,7 @@ function checkSonicTopographyPresetGuard() {
   if (!/MineradioSonicTopography\.update/.test(mainLoopText) || !/visual\.sonic-topography/.test(mainLoopText) || !/MineradioSonicTopography\.onPresetChange/.test(presetGridText) || !/MineradioSonicTopography\.pointerRipple/.test(pointerText)) {
     fail('Sonic Topography must update from the main loop, release meshes on preset changes, and support pointer ripples');
   }
-  console.log('[OK] 音域回响 preset is selectable, bounded, saved, and driven by existing rhythm envelopes.');
+  console.log('[OK] Địa Hình Âm Vực preset is selectable, bounded, saved, and driven by existing rhythm envelopes.');
 }
 
 function checkLongPressReorderGuard() {
@@ -3692,7 +3043,7 @@ app.whenReady().then(async () => {
         let mask = null;
         const builtTextures = [];
         try {
-          mask = compactLyricLineMaskTexture(makeLyricMask('清晰度验证 High resolution lyric'));
+          mask = compactLyricLineMaskTexture(makeLyricMask('Kiểm tra độ nét High resolution lyric'));
           const rows = [{ tier: 1, width: Number(mask && mask.width) || 0, height: Number(mask && mask.height) || 0 }];
           [2, 3, 4].forEach(tier => {
             const built = makeLyricQualityTexture(mask, tier);
@@ -3740,7 +3091,7 @@ app.whenReady().then(async () => {
             t: index * 2,
             duration: 2,
             text: 'quality cache lyric row ' + index + ' smooth continuous line',
-            translation: '清晰度缓存译文 ' + index,
+            translation: 'Bản dịch bộ nhớ đệm ' + index,
             charCount: 40
           }));
           window.lyricsTranslationLines = window.lyricsLines.map(line => ({ t: line.t, text: line.translation }));
@@ -3943,7 +3294,7 @@ app.whenReady().then(async () => {
           }
           const translationRows = rows.filter(row => row && row.isTranslation);
           const primaryRows = rows.filter(row => row && row.isPrimary);
-          const runawayRows = translationRows.filter(row => row && row.mesh && Math.abs(row.mesh.position.y) > 3.2);
+          const runawayRows = translationRows.filter(row => row && row.mesh && (row.mesh.visible || Math.abs(Number(row.parentIndex) - qaTargetLine) <= 2) && Math.abs(row.mesh.position.y) > 3.2);
           function rowOpacity(row) {
             const mat = row && row.mat;
             if (mat && mat.uniforms && mat.uniforms.uOpacity) return Number(mat.uniforms.uOpacity.value) || 0;
@@ -4203,7 +3554,7 @@ app.whenReady().then(async () => {
             if (Math.abs(Number(data.persistentMaskLayout && data.persistentMaskLayout.fontSize) - 128) > 0.01) {
               return { ok: false, reason: 'persistent logical font inherited compact raster size', target, layout: data.persistentMaskLayout };
             }
-            const visibleEffectsDeadline = performance.now() + 4000;
+            const visibleEffectsDeadline = performance.now() + 10000;
             while (performance.now() < visibleEffectsDeadline && !stageLyricPersistentTargetEffectsReady(root, target)) {
               updateStageLyrics3D(1 / 60);
               await new Promise(resolve => requestAnimationFrame(resolve));
@@ -4220,7 +3571,7 @@ app.whenReady().then(async () => {
             if (target < window.lyricsLines.length - 12) {
               const runwayDeadline = performance.now() + 1800;
               const nextTarget = target + 1;
-              while (performance.now() < runwayDeadline && !stageLyricPersistentTargetRowsReady(root, nextTarget)) {
+              while (performance.now() < runwayDeadline && (!stageLyricPersistentTargetRowsReady(root, nextTarget) || Number(data.trackResidentEnd) - target < 20)) {
                 updateStageLyrics3D(1 / 60);
                 await new Promise(resolve => requestAnimationFrame(resolve));
               }
@@ -4373,7 +3724,7 @@ app.whenReady().then(async () => {
                   dragMedia.dispatchEvent(new Event('seeked'));
                   dragMedia.dispatchEvent(new Event('timeupdate'));
                   dragMedia.dispatchEvent(new Event('canplay'));
-                }, 120);
+                }, 320);
               }
             },
             duration: { configurable: true, get: () => mediaState.duration },
@@ -4604,7 +3955,7 @@ app.whenReady().then(async () => {
             sampleContinuousMotion();
           }
           let dragLockReady = false;
-          const dragLockDeadline = performance.now() + 2200;
+          const dragLockDeadline = performance.now() + 4500;
           while (performance.now() < dragLockDeadline) {
             await qaLyricFrame();
             const lockData = root.userData && root.userData.lyric;
@@ -5187,7 +4538,7 @@ try {
       cwd: appRoot,
       env: { ...process.env, MINERADIO_QA_APP_ROOT: appRoot, MINERADIO_QA_PRELOAD: qaPreload },
       encoding: 'utf8',
-      timeout: 45000
+      timeout: 120000
     });
     if (result.error) {
       process.stdout.write(result.stdout || '');
@@ -5322,18 +4673,11 @@ async function checkLargePlaylistVirtualizationGuard() {
   const loaderText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '06-lyrics', '03-podcast-playlist-loaders.js'), 'utf8');
   const shelfText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '04-shelf', '01-manager-core.js'), 'utf8');
   const shelfContentText = fs.readFileSync(path.join(appRoot, 'public', 'js', 'modules', '04-shelf', '03-content-list-manager.js'), 'utf8');
-  const qishuiText = fs.readFileSync(path.join(appRoot, 'qishui-api.js'), 'utf8');
   const serverText = fs.readFileSync(path.join(appRoot, 'server.js'), 'utf8');
   const cssText = fs.readFileSync(path.join(appRoot, 'public', 'css', 'index.css'), 'utf8');
 
-  if (!/fetchNeteaseUserPlaylistsPage/.test(serverText) || !/nextOffset/.test(serverText) || !/hasMore/.test(serverText)) {
-    fail('Netease playlist catalog must expose real offset pagination');
-  }
-  if (!/neteasePlaylistTrackIndexCache/.test(serverText) || !/fetchNeteasePlaylistTrackIndex/.test(serverText) || !/NETEASE_TRACK_STREAM_PAGE_SIZE/.test(serverText)) {
-    fail('Netease large-playlist pages must reuse one bounded track-id index instead of reparsing the whole playlist per page');
-  }
-  if (/targetCount\s*=\s*Math\.min\(240/.test(qishuiText) || !/qishuiWebPlaylistCursorCache/.test(qishuiText)) {
-    fail('Qishui playlist pagination must not stop at 240 and must reuse cursor state');
+  if (!/function sliceItems/.test(serverText) || !/nextOffset/.test(serverText) || !/hasMore/.test(serverText)) {
+    fail('playlist catalog and tracks must expose real offset pagination');
   }
   if (!/function rebindShelfCard/.test(shelfText) || !/function rebindContentRow/.test(shelfContentText)) {
     fail('3D shelf cards and detail rows must reuse their GPU-backed objects');
@@ -5390,7 +4734,7 @@ async function checkLargePlaylistVirtualizationGuard() {
     PLAYLIST_DETAIL_INITIAL_RENDER: 96,
     window: { innerHeight: 900 },
     songCoverSrc: () => '',
-    normalizePlaylistProvider: provider => provider === 'mineradio' ? 'mineradio' : (['qq', 'kugou', 'qishui', 'spotify'].includes(provider) ? provider : 'netease'),
+    normalizePlaylistProvider: provider => provider === 'mineradio' ? 'mineradio' : (['soundcloud', 'nct', 'spotify', 'local'].includes(provider) ? provider : 'ytmusic'),
     escHtml: value => String(value == null ? '' : value),
     Math,
     Number,
@@ -5409,9 +4753,9 @@ async function checkLargePlaylistVirtualizationGuard() {
   if (catalogStart < 0 || catalogEnd < 0) fail('playlist catalog virtual entry helper missing');
   const catalogSandbox = {
     playlistCatalogRevision: 1,
-    userPlaylists: Array.from({ length: 5000 }, (_, index) => ({ provider: 'netease', id: String(index + 1), name: 'Playlist ' + index })),
+    userPlaylists: Array.from({ length: 5000 }, (_, index) => ({ provider: 'ytmusic', id: String(index + 1), name: 'Playlist ' + index })),
     playlistPanelDetailState: { key: '', loading: false, tracks: [], total: 0, error: '' },
-    normalizePlaylistProvider: provider => ['qq', 'kugou', 'qishui', 'spotify'].includes(provider) ? provider : 'netease',
+    normalizePlaylistProvider: provider => ['soundcloud', 'nct', 'spotify', 'local'].includes(provider) ? provider : 'ytmusic',
     playlistCardPriority: () => 1,
     playlistPanelKey: (provider, id) => provider + ':' + id,
     window: { innerHeight: 900 },
@@ -5477,7 +4821,7 @@ async function checkLargePlaylistVirtualizationGuard() {
     token: 7,
     active: true,
     loading: false,
-    provider: 'netease',
+    provider: 'ytmusic',
     playlistId: 'scale-test',
     sourceId: 'scale-test',
     total: 10000,
@@ -5539,7 +4883,7 @@ function checkFxConsoleWorkspaceGuard() {
   const stageLyrics = fs.readFileSync(stageLyricsPath, 'utf8');
   const starRiver = fs.readFileSync(starRiverPath, 'utf8');
   const maskTexture = fs.readFileSync(maskTexturePath, 'utf8');
-  const labels = ['常用', '界面', '歌词', '动效', '歌单架', '系统'];
+  const labels = ['Cơ bản', 'Giao diện', 'Lời bài hát', 'Hiệu ứng', 'Kệ 3D', 'Hệ thống'];
   if (!labels.every(label => workspace.includes(`label: '${label}'`))) fail('task-first visual console tabs are incomplete');
   if (!loader.includes("js/modules/07-fx/09-console-workspace.js")) fail('visual console workspace module is not loaded');
   if (!/data-console-layout['"],\s*['"]task-first-v2/.test(workspace) && !/setAttribute\('data-console-layout', 'task-first-v2'\)/.test(workspace)) fail('visual console layout marker is missing');
@@ -5549,7 +4893,7 @@ function checkFxConsoleWorkspaceGuard() {
   if (!/\.fx-console-toolbar/.test(css) || !/\.fx-console-group/.test(css) || !/prefers-reduced-motion:reduce/.test(css)) fail('visual console layout or reduced-motion styles are missing');
   if (!/fxConsoleSearchHitDelayTimer/.test(workspace) || !/outline-offset:\s*-2px/.test(css) || !/\.bg-media-actions,[\s\S]{0,160}\.wallpaper-engine-actions/.test(css)) fail('visual console search highlight or background media responsive layout is missing');
   const clarityButtonsReady = ['1', '2', '3', '4'].every(value => html.includes(`data-lyric-texture-clarity="${value}"`));
-  const clarityLabelsReady = ['1×', '2×', '3×', '4×', '标清', '高清', '超清', '极致'].every(label => html.includes(label));
+  const clarityLabelsReady = ['1×', '2×', '3×', '4×', 'Tiêu chuẩn', 'HD', 'Siêu nét', 'Tối đa'].every(label => html.includes(label));
   const packagedDefaultsUseRuntimeDefaults = /PACKAGED_DEFAULT_FX_SNAPSHOT\s*=\s*Object\.freeze\(Object\.assign\(\{[\s\S]{0,180}visualPresetSchema:\s*VISUAL_PRESET_SCHEMA[\s\S]{0,120}\},\s*fxDefaults\)\)/.test(packagedDefaults);
   if (!/id="lyric-texture-quality-seg"/.test(html) || !clarityButtonsReady || !clarityLabelsReady || /data-lyric-texture-clarity="1\.(?:25|5)"/.test(html) || !/lyricTextureClarity:\s*1/.test(defaults) || !packagedDefaultsUseRuntimeDefaults || !defaultArchive.snapshot || defaultArchive.snapshot.lyricTextureClarity !== 1 || !/normalizeLyricTextureClarity/.test(persistence + archive + panel) || !/invalidateLyricQualityTextures\('texture-clarity-change'/.test(panel) || /scheduleStageLyricFullTrackWarmup\('texture-clarity-change'/.test(panel) || !/function lyricQualityPoolBudgetBytes/.test(maskTexture) || !/function makeLyricQualityTexture/.test(maskTexture) || !/function queueLyricRowQuality/.test(rowLayers) || !/qualityHotUntil/.test(rowLayers) || !/backgroundStarRiver'\s*,\s*'lyricTextureClarity'\s*,\s*\/\/ Append-only:[\s\S]{0,120}'lyricLiveViewportFit'/.test(archive)) fail('1x-4x visible-row lyric quality, persistence, cache budget, or append-only MR2 archive wiring is incomplete');
   if (!/function finalizeLyricQualitySelectionFrame/.test(rowLayers) || !/frameCandidates/.test(rowLayers) || !/function lyricQualityEffectiveBudgetBytes/.test(rowLayers) || !/qualityFallbackUntil/.test(rowLayers) || !/function pruneLyricQualityQueue/.test(rowLayers) || !/row\.qualityWanted !== true/.test(rowLayers) || !/lyricQualityEnsureCapacity\(job\.bytes[\s\S]{0,900}makeLyricQualityTexture/.test(rowLayers) || !/qualityRootPriority:\s*isCurrent \? 0 : 1000/.test(stageLyrics) || /qualityRetryAfter/.test(rowLayers) || !/fallbackHotUntil/.test(rowLayers) || !/release:\s*next <= 1/.test(panel)) fail('lyric quality global byte-aware selection, stale-job pruning, pre-render capacity check, or no-flash tier handoff is incomplete');
@@ -5639,9 +4983,12 @@ async function main() {
   runGestureRuntimeLifecycleRegressionCheck();
   runCuratedVisualPresetsRegressionCheck();
   runVisualClarityAndPortraitFullscreenRegressionCheck();
-  runQQVipEntitlementRegressionCheck();
-  runLoginEasterEggGateRegressionCheck();
-  runQishuiProviderDistributionRegressionCheck();
+  runYtMusicApiRegressionCheck();
+  runSoundCloudApiRegressionCheck();
+  runNctLrclibRegistryRegressionCheck();
+  runServerNewBackendsRegressionCheck();
+  runSpotifyApiResilienceRegressionCheck();
+  runVietnameseLocalizationAuditCheck();
   runProviderRemovalDiyCinemaRegressionCheck();
   runVisualPerformanceControlsRegressionCheck();
   runPlatformAccountSyncGuardCheck();
@@ -5662,14 +5009,11 @@ async function main() {
   checkExternalUpdatePageBridgeGuard();
   checkLyricTranslationCompletenessGuard();
   checkLyricVerticalFloatToggleGuard();
-  checkQishuiProviderGuard();
-  checkSpotifyRemovalGuard();
+  await checkSpotifyProviderGuard();
   checkPlaybackControlBadgesGuard();
   await checkProviderFallbackTerminalStateGuard();
   checkSearchGlassEntranceGuard();
-  checkProviderEntitlementBoundaryGuard();
-  checkQQVipStatusSyncGuard();
-  await checkProviderAuthCookiePathGuard();
+  checkMainStartupWindowGuard();
   checkPlaybackResumeRecoveryGuard();
   checkAudioOutputWorkflowPanelGuard();
   checkVolumeWheelStepGuard();

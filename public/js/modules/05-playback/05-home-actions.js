@@ -1,17 +1,17 @@
 function songFromListenRecord(record) {
   if (!record) return null;
-  var provider = record.sourceKey || '';
-  if (!provider && record.type === 'qq') provider = 'qq';
-  if (!provider) provider = record.mid ? 'qq' : 'netease';
+  var provider = typeof songProviderKey === 'function'
+    ? songProviderKey({ provider: record.provider || record.sourceKey, source: record.sourceKey, type: record.type })
+    : (record.provider || record.sourceKey || 'ytmusic');
   return {
     provider: provider,
     source: provider,
-    type: record.type || (provider === 'qq' ? 'qq' : 'song'),
-    id: record.id || record.mid || record.key || '',
-    mid: record.mid || '',
-    songmid: record.mid || '',
-    mediaMid: record.mediaMid || '',
-    name: record.name || '继续听',
+    type: record.type === 'podcast' || record.type === 'local' ? record.type : 'song',
+    id: record.id || record.providerSongId || record.key || '',
+    providerSongId: record.providerSongId || '',
+    spotifyId: record.spotifyId || '',
+    spotifyUri: record.uri || '',
+    name: record.name || 'Nghe tiếp',
     artist: record.artist || '',
     cover: record.cover || '',
   };
@@ -19,11 +19,11 @@ function songFromListenRecord(record) {
 async function playHomeRecent(record) {
   record = record || homeListenSummary().recent;
   if (!record) {
-    showToast('还没有听歌记录');
+    showToast('Chưa có lịch sử nghe nhạc');
     return;
   }
   var song = songFromListenRecord(record);
-  if (!song || (!song.id && !song.mid)) {
+  if (!song || !song.id) {
     runHomeSearch(record.name || '');
     return;
   }
@@ -45,7 +45,7 @@ function openHomeInsight() {
     runHomeSearch(summary.topSong.name);
     return;
   }
-  showToast('播放几首歌后会生成听歌画像');
+  showToast('Nghe thêm vài bài để tạo hồ sơ sở thích');
 }
 function handleHomeTileClick(index) {
   var row = document.getElementById('home-tile-row');

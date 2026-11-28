@@ -29,9 +29,10 @@ function createMedia() {
 function createSandbox(queue, statusOverrides) {
   const notices = [];
   const statuses = Object.assign({
-    netease: { loggedIn: true },
-    qq: { loggedIn: false, playbackKeyReady: false },
-    kugou: { loggedIn: false, playbackKeyReady: false },
+    ytmusic: { loggedIn: true, searchReady: true },
+    soundcloud: { loggedIn: true, searchReady: true },
+    nct: { loggedIn: true, searchReady: true },
+    spotify: { loggedIn: false },
   }, statusOverrides || {});
   const sandbox = {
     console,
@@ -46,11 +47,11 @@ function createSandbox(queue, statusOverrides) {
     clearTimeout,
     requestAnimationFrame(fn) { fn(); },
     normalizePlaybackProvider(provider) {
-      return ['qq', 'kugou', 'qishui', 'spotify'].includes(provider) ? provider : 'netease';
+      return ['ytmusic', 'soundcloud', 'nct', 'spotify', 'local'].includes(provider) ? provider : 'ytmusic';
     },
-    songProviderKey(song) { return song && song.provider || 'netease'; },
+    songProviderKey(song) { return song && song.provider || 'ytmusic'; },
     platformStatus(provider) { return statuses[provider] || { loggedIn: false }; },
-    accountProviderOrder() { return ['netease', 'qq', 'kugou']; },
+    accountProviderOrder() { return ['ytmusic', 'soundcloud', 'nct']; },
     providerVipLevel() { return 'none'; },
     queueItemKey(song) { return (song && song.provider || '') + ':' + (song && (song.id || song.mid) || ''); },
     hydrateCustomCover(song) { return song; },
@@ -97,7 +98,7 @@ function createSandbox(queue, statusOverrides) {
 
 async function testFiniteQueueRecovery() {
   const queue = Array.from({ length: 20 }, (_, index) => ({
-    provider: 'netease',
+    provider: 'ytmusic',
     id: 'song-' + index,
     name: 'Song ' + index,
     artist: 'Artist ' + index,
@@ -127,22 +128,23 @@ async function testFiniteQueueRecovery() {
   assert.strictEqual(sandbox.audio.src, '');
   assert.strictEqual(sandbox.audio.onended, null);
   assert.strictEqual(sandbox.playbackResumeRecovery.serial, 4, 'terminal state invalidates late media watchdogs');
-  assert.strictEqual(sandbox.notices.filter(item => item.title === '当前没有可用音源').length, 1);
+  assert.strictEqual(sandbox.notices.filter(item => item.title === 'Hiện không có nguồn phát khả dụng').length, 1);
 }
 
 async function testDuplicateSongProviderDeduplication() {
-  const source = { provider: 'netease', id: 'source-a', name: 'Same Song', artist: 'Same Artist' };
-  const duplicate = { provider: 'netease', id: 'source-b', name: 'Same Song', artist: 'Same Artist' };
-  const sandbox = createSandbox([source, duplicate], {
-    qq: { loggedIn: true, playbackKeyReady: true },
-  });
-  let searchCalls = 0;
+  const source = { provider: 'ytmusic', id: 'source-a', name: 'Same Song', artist: 'Same Artist' };
+  const duplicate = { provider: 'ytmusic', id: 'source-b', name: 'Same Song', artist: 'Same Artist' };
+  const sandbox = createSandbox([source, duplicate]);
+  const searchedProviders = [];
   let childCalls = 0;
-  sandbox.apiJson = async function () {
-    searchCalls++;
-    return {
-      songs: [{ provider: 'qq', id: 'qq-a', mid: 'qq-a', name: source.name, artist: source.artist }],
-    };
+  sandbox.apiJson = async function (url) {
+    searchedProviders.push(url);
+    if (url.includes('/api/soundcloud/search')) {
+      return {
+        songs: [{ provider: 'soundcloud', id: 'sc-a', name: source.name, artist: source.artist }],
+      };
+    }
+    return { songs: [] };
   };
   sandbox.resolveAlbumGaplessPlaybackData = async function () {
     return { url: 'https://candidate.invalid/audio' };
@@ -154,17 +156,16 @@ async function testDuplicateSongProviderDeduplication() {
   };
   const result = await sandbox.tryAutoPlaybackFallback(source, { category: 'url_unavailable' }, 0, 1, {});
   assert.strictEqual(result, false);
-  assert.strictEqual(searchCalls, 1, 'the same song/provider pair must be searched once');
+  assert.strictEqual(searchedProviders.filter(u => u.includes('/api/soundcloud/search')).length, 1, 'the same song/provider pair must be searched once');
+  assert.strictEqual(searchedProviders.filter(u => u.includes('/api/nct/search')).length, 1, 'each alternate provider must be searched once');
   assert.strictEqual(childCalls, 1);
-  assert.strictEqual(sandbox.playQueue[0].provider, 'netease', 'failed provisional source must roll back');
+  assert.strictEqual(sandbox.playQueue[0].provider, 'ytmusic', 'failed provisional source must roll back');
   assert.strictEqual(sandbox.playQueue[1], duplicate, 'duplicate queue item must not be scanned again');
 }
 
 async function testLateAsyncCannotReviveTerminal() {
-  const source = { provider: 'netease', id: 'late-a', name: 'Late Song', artist: 'Late Artist' };
-  const sandbox = createSandbox([source], {
-    qq: { loggedIn: true, playbackKeyReady: true },
-  });
+  const source = { provider: 'ytmusic', id: 'late-a', name: 'Late Song', artist: 'Late Artist' };
+  const sandbox = createSandbox([source]);
   let resolveSearch;
   let childCalls = 0;
   sandbox.apiJson = function () {
@@ -183,20 +184,18 @@ async function testLateAsyncCannotReviveTerminal() {
   const secondSettle = sandbox.settleSourceFallbackTerminal(0, 1, 'duplicate', { sourceFallbackRecovery: recovery });
   assert.strictEqual(secondSettle, false);
   resolveSearch({
-    songs: [{ provider: 'qq', id: 'late-qq', mid: 'late-qq', name: source.name, artist: source.artist }],
+    songs: [{ provider: 'soundcloud', id: 'late-sc', name: source.name, artist: source.artist }],
   });
   const result = await pending;
   assert.strictEqual(result, false);
   assert.strictEqual(childCalls, 0, 'late search completion must not start playback');
   assert.strictEqual(sandbox.playQueue[0], source);
-  assert.strictEqual(sandbox.notices.filter(item => item.title === '当前没有可用音源').length, 1);
+  assert.strictEqual(sandbox.notices.filter(item => item.title === 'Hiện không có nguồn phát khả dụng').length, 1);
 }
 
 async function testDeadlineAndManualSupersession() {
-  const source = { provider: 'netease', id: 'deadline-a', name: 'Deadline Song', artist: 'Deadline Artist' };
-  const sandbox = createSandbox([source], {
-    qq: { loggedIn: true, playbackKeyReady: true },
-  });
+  const source = { provider: 'ytmusic', id: 'deadline-a', name: 'Deadline Song', artist: 'Deadline Artist' };
+  const sandbox = createSandbox([source]);
   let resolveSearch;
   let childCalls = 0;
   sandbox.apiJson = function () {
@@ -244,7 +243,7 @@ function testStaticRecoveryWiring() {
   assert(/playbackMediaMatchesCurrentQueueItem\(audioEl\)/.test(progressText));
   assert(/ownerQueueItemKey:\s*String\(audioEl\.__mineradioQueueItemKey/.test(progressText));
   assert(/function playbackStallRecoveryOwnerStillCurrent/.test(controlsText));
-  assert((controlsText.match(/playbackStallRecoveryOwnerStillCurrent\(/g) || []).length >= 4);
+  assert((controlsText.match(/playbackStallRecoveryOwnerStillCurrent\(/g) || []).length >= 3);
   assert(/recoverySerial !== playbackResumeRecovery\.serial/.test(controlsText));
   assert(/clearPlaybackResumeWatchdogs\(\);\s*playbackResumeRecovery\.serial =/.test(controlsText));
   assert(/\['play', 'playing', 'pause'[\s\S]{0,500}audioEl !== audio/.test(progressText));

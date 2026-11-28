@@ -19,17 +19,18 @@ function renderMyPodcastRadioItems(key, title, items) {
   var $pod = document.getElementById('podcast-list');
   if (!$pod) return;
   if (!items.length) {
-    $pod.innerHTML = '<div class="podcast-inline-head"><div class="pl-section-label">' + escHtml(title || '我的播客') + '</div><button class="fx-mini-btn ghost" data-podcast-back="1" style="height:24px;padding:0 9px;font-size:10.5px">返回</button></div>' +
-      '<div style="text-align:center;padding:14px 0;color:rgba(255,255,255,.28);font-size:11.5px">暂无内容</div>';
+    $pod.innerHTML = '<div class="podcast-inline-head"><div class="pl-section-label">' + escHtml(title || 'Podcast của tôi') + '</div><button class="fx-mini-btn ghost" data-podcast-back="1" style="height:24px;padding:0 9px;font-size:10.5px">Quay lại</button></div>' +
+      '<div style="text-align:center;padding:14px 0;color:rgba(255,255,255,.28);font-size:11.5px">Chưa có nội dung</div>';
     return;
   }
-  $pod.innerHTML = '<div class="podcast-inline-head"><div class="pl-section-label">' + escHtml(title || '我的播客') + '</div><button class="fx-mini-btn ghost" data-podcast-back="1" style="height:24px;padding:0 9px;font-size:10.5px">返回</button></div>' +
+  $pod.innerHTML = '<div class="podcast-inline-head"><div class="pl-section-label">' + escHtml(title || 'Podcast của tôi') + '</div><button class="fx-mini-btn ghost" data-podcast-back="1" style="height:24px;padding:0 9px;font-size:10.5px">Quay lại</button></div>' +
     items.map(function (r) {
       var thumb = r.cover ? coverUrlWithSize(r.cover, 88) : '';
-      var imgTag = thumb ? '<img src="' + thumb + '" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0.2">' : '<div style="width:44px;height:44px;border-radius:8px;background:rgba(0,245,212,.07);flex-shrink:0"></div>';
+      var safeThumb = thumb ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(thumb) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(thumb).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(thumb) : String(thumb)).replace(/"/g, '&quot;'))) : '';
+      var imgTag = safeThumb ? '<img src="' + safeThumb + '" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0.2">' : '<div style="width:44px;height:44px;border-radius:8px;background:rgba(0,245,212,.07);flex-shrink:0"></div>';
       return '<div class="pl-card podcast-card podcast-child" data-podcast-radio-id="' + escHtml(String(r.id || r.radioId || '')) + '" data-podcast-title="' + escHtml(r.name || '') + '">' +
         imgTag +
-        '<div style="flex:1;min-width:0"><div class="pl-name">' + escHtml(r.name || '') + '</div><div class="pl-sub">' + escHtml((r.djName || r.artist || 'Podcast') + (r.programCount ? (' · ' + r.programCount + ' 集') : '')) + '</div></div>' +
+        '<div style="flex:1;min-width:0"><div class="pl-name">' + escHtml(r.name || '') + '</div><div class="pl-sub">' + escHtml((r.djName || r.artist || 'Podcast') + (r.programCount ? (' · ' + r.programCount + ' tập') : '')) + '</div></div>' +
         '</div>';
     }).join('');
   animateVisiblePanelList($pod, '.pl-card', document.getElementById('playlist-panel'));
@@ -39,11 +40,11 @@ async function openMyPodcastCollection(key, title) {
   showLoading();
   try {
     var r = await apiJson('/api/podcast/my/items?key=' + encodeURIComponent(key) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE);
-    if (r && r.loggedIn === false) { showLoginModal(); return; }
+    if (r && r.loggedIn === false) { showToast('Không có bộ sưu tập Podcast khả dụng'); return; }
     var items = r.items || [];
     myPodcastItems[key] = items;
     if (!items.length) {
-      showToast('暂无内容: ' + (title || key));
+      showToast('Không có nội dung: ' + (title || key));
       renderMyPodcastRadioItems(key, title, []);
       return;
     }
@@ -55,13 +56,13 @@ async function openMyPodcastCollection(key, title) {
       safeShelfRebuild('podcast-collection-voice', true);
       forcePlaybackControlsInteractive();
       await playQueueAt(0);
-      showToast('载入: ' + (title || '喜欢的声音'));
+      showToast('Đã tải: ' + (title || 'Tập Podcast yêu thích'));
       return;
     }
     renderMyPodcastRadioItems(key, title, items);
   } catch (e) {
     console.warn(e);
-    showToast('播客加载失败');
+    showToast('Tải Podcast thất bại');
   } finally {
     hideLoading();
   }
@@ -71,8 +72,8 @@ async function loadPodcastRadioIntoQueue(id, autoplay, title) {
   showLoading();
   try {
     var r = await apiJson('/api/podcast/programs?id=' + encodeURIComponent(id) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE);
-    if (r.error) { showToast('播客加载失败: ' + r.error); return; }
-    if (!r.programs || !r.programs.length) { showToast('播客暂无可播放节目'); return; }
+    if (r.error) { showToast('Tải Podcast thất bại: ' + r.error); return; }
+    if (!r.programs || !r.programs.length) { showToast('Podcast chưa có tập nào phát được'); return; }
     playQueue = r.programs.map(cloneSong);
     currentIdx = 0;
     safeRenderQueuePanel('podcast-radio');
@@ -80,10 +81,10 @@ async function loadPodcastRadioIntoQueue(id, autoplay, title) {
     safeShelfRebuild('podcast-radio', true);
     forcePlaybackControlsInteractive();
     if (autoplay) await playQueueAt(0);
-    showToast('载入: ' + (title || '播客'));
+    showToast('Đã tải: ' + (title || 'Podcast'));
   } catch (e) {
     console.warn(e);
-    showToast('播客加载失败');
+    showToast('Tải Podcast thất bại');
   } finally {
     hideLoading();
   }
@@ -91,17 +92,15 @@ async function loadPodcastRadioIntoQueue(id, autoplay, title) {
 function playlistQueueSource(id) {
   var raw = String(id || '');
   if (raw.indexOf('mineradio:') === 0) return { provider: 'mineradio', id: raw.slice(10), requestId: raw };
-  if (raw.indexOf('qq:') === 0) return { provider: 'qq', id: raw.slice(3), requestId: raw };
-  if (raw.indexOf('kugou:') === 0) return { provider: 'kugou', id: raw.slice(6), requestId: raw };
-  if (raw.indexOf('qishui:') === 0) return { provider: 'qishui', id: raw.slice(7), requestId: raw };
+  if (raw.indexOf('ytmusic:') === 0) return { provider: 'ytmusic', id: raw.slice(8), requestId: raw };
+  if (raw.indexOf('soundcloud:') === 0) return { provider: 'soundcloud', id: raw.slice(11), requestId: raw };
+  if (raw.indexOf('nct:') === 0) return { provider: 'nct', id: raw.slice(4), requestId: raw };
   if (raw.indexOf('spotify:') === 0) return { provider: 'spotify', id: raw.slice(8), requestId: raw };
-  return { provider: 'netease', id: raw, requestId: raw };
+  return { provider: 'ytmusic', id: raw, requestId: raw };
 }
 function playlistQueuePageSize(provider, initial) {
-  if (initial) return provider === 'kugou' || provider === 'qishui' ? 50 : (provider === 'spotify' ? 96 : PLAYLIST_QUEUE_INITIAL_BATCH_SIZE);
-  if (provider === 'kugou' || provider === 'qishui') return 50;
+  if (initial) return provider === 'spotify' ? 96 : PLAYLIST_QUEUE_INITIAL_BATCH_SIZE;
   if (provider === 'spotify') return 100;
-  if (provider === 'qq') return 96;
   return PLAYLIST_QUEUE_BACKGROUND_BATCH_SIZE;
 }
 function playlistQueuePageUrl(source, offset, limit) {
@@ -236,13 +235,13 @@ async function loadPlaylistIntoQueueById(id, autoplay, title, opts) {
     }
   } catch (e) {
     console.warn('[PlaylistLoadFirstPage]', id, e);
-    showToast('歌单首批加载失败');
+    showToast('Tải phần đầu danh sách phát thất bại');
     hideLoading();
     return false;
   }
   try {
     if (!seedTracks.length) {
-      showToast(r && (r.message || r.error) || '歌单为空');
+      showToast(r && (r.message || r.error) || 'Danh sách phát trống');
       return false;
     }
     playQueue = seedTracks;
@@ -255,7 +254,7 @@ async function loadPlaylistIntoQueueById(id, autoplay, title, opts) {
     if (total > nextOffset) hasMore = true;
     var liked = isLikedPlaylistContext(id, title, r && r.playlist);
     if (liked) markSongsLiked(playQueue, true);
-    else if (source.provider === 'netease') syncLikeStatusForSongs(playQueue);
+    else syncLikeStatusForSongs(playQueue);
     queueHydrationState = {
       token: token,
       active: hasMore,
@@ -287,28 +286,28 @@ async function loadPlaylistIntoQueueById(id, autoplay, title, opts) {
         await playQueueAt(currentIdx, { preserveHomeState: !!opts.preserveHomeState });
       } catch (playErr) {
         console.warn('[PlaylistAutoplay]', id, playErr);
-        showToast('歌单已载入，播放启动失败');
+        showToast('Đã tải danh sách phát, không thể bắt đầu phát');
       }
     }
     forcePlaybackControlsInteractive();
     if (queueHydrationState.active) {
-      showToast('已开始播放，后续歌曲会按需流式加入队列');
+      showToast('Đã bắt đầu phát, các bài tiếp theo sẽ tự động tải vào hàng đợi');
       if (queueHydrationState.warmPagesRemaining > 0) {
         queueHydrationState.warmPagesRemaining -= 1;
         schedulePlaylistQueueHydration(180, 'initial-warm-page');
       }
     } else {
-      showToast('载入: ' + (title || ('歌单 ' + id)));
+      showToast('Đã tải: ' + (title || ('Danh sách phát ' + id)));
     }
     return true;
   } catch (e) {
     console.warn('[PlaylistLoadState]', id, e);
     forcePlaybackControlsInteractive();
-    showToast('歌单已载入，界面刷新失败');
+    showToast('Đã tải danh sách phát, làm mới giao diện thất bại');
     return false;
   } finally {
     hideLoading();
   }
 }
 
-// 进度条
+// Thanh tiến trình

@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="Mineradio Global Banner">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0d14"/>
+      <stop offset="52%" stop-color="#101524"/>
+      <stop offset="100%" stop-color="#141b2d"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan" cx="22%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0b0d14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-violet" cx="56%" cy="32%" r="46%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="#7c3aed" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0b0d14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-coral" cx="84%" cy="68%" r="42%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#f43f5e" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#0b0d14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="ring-grad-2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#c084fc" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="wave-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="glass-card" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="emblem-core" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="55%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <filter id="soft-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="glow-line" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Base Dark-Glass Canvas -->
+  <rect width="1280" height="360" rx="20" fill="url(#bg-grad)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#glow-cyan)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#glow-violet)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#glow-coral)"/>
+
+  <!-- Subtle Perspective Grid -->
+  <g stroke="#ffffff" stroke-opacity="0.035" stroke-width="1">
+    <line x1="0" y1="90" x2="1280" y2="90"/>
+    <line x1="0" y1="180" x2="1280" y2="180"/>
+    <line x1="0" y1="270" x2="1280" y2="270"/>
+    <line x1="256" y1="0" x2="256" y2="360"/>
+    <line x1="512" y1="0" x2="512" y2="360"/>
+    <line x1="768" y1="0" x2="768" y2="360"/>
+    <line x1="1024" y1="0" x2="1024" y2="360"/>
+  </g>
+
+  <!-- Background Audio Waveform Arcs -->
+  <path d="M 0 265 Q 160 215, 320 265 T 640 265 T 960 255 T 1280 260" fill="none" stroke="url(#wave-grad)" stroke-width="2.5" stroke-opacity="0.45" filter="url(#glow-line)"/>
+  <path d="M 0 280 Q 190 320, 380 272 T 760 282 T 1140 268 T 1280 278" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-opacity="0.32"/>
+  <path d="M 0 250 Q 210 288, 420 245 T 840 255 T 1280 242" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-opacity="0.28"/>
+
+  <!-- 3D Particle Rings (Right & Left Accent) -->
+  <g transform="translate(210, 180)">
+    <ellipse cx="0" cy="0" rx="138" ry="44" transform="rotate(-18)" fill="none" stroke="url(#ring-grad-2)" stroke-width="1.5" stroke-dasharray="5 7"/>
+    <ellipse cx="0" cy="0" rx="116" ry="38" transform="rotate(22)" fill="none" stroke="url(#ring-grad-1)" stroke-width="1.8" stroke-opacity="0.7"/>
+    <circle cx="-112" cy="-26" r="3.2" fill="#22d3ee" filter="url(#soft-blur)"/>
+    <circle cx="-112" cy="-26" r="2.2" fill="#67e8f9"/>
+    <circle cx="96" cy="36" r="3.5" fill="#fb7185" filter="url(#soft-blur)"/>
+    <circle cx="96" cy="36" r="2.2" fill="#fda4af"/>
+    <circle cx="48" cy="-54" r="2.5" fill="#a855f7"/>
+    <circle cx="-64" cy="52" r="2.4" fill="#38bdf8"/>
+  </g>
+
+  <!-- Right-side Spectral Equalizer & Orbital Particles -->
+  <g transform="translate(1065, 180)">
+    <ellipse cx="0" cy="0" rx="145" ry="52" transform="rotate(14)" fill="none" stroke="url(#ring-grad-2)" stroke-width="1.2" stroke-dasharray="3 8"/>
+    <ellipse cx="0" cy="0" rx="95" ry="95" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    <!-- Spectral Bars -->
+    <g fill="url(#wave-grad)" opacity="0.75">
+      <rect x="-56" y="-14" width="6" height="28" rx="3"/>
+      <rect x="-42" y="-32" width="6" height="64" rx="3"/>
+      <rect x="-28" y="-48" width="6" height="96" rx="3"/>
+      <rect x="-14" y="-24" width="6" height="48" rx="3"/>
+      <rect x="0" y="-56" width="6" height="112" rx="3"/>
+      <rect x="14" y="-38" width="6" height="76" rx="3"/>
+      <rect x="28" y="-22" width="6" height="44" rx="3"/>
+      <rect x="42" y="-42" width="6" height="84" rx="3"/>
+      <rect x="56" y="-18" width="6" height="36" rx="3"/>
+    </g>
+    <circle cx="-118" cy="-42" r="2.8" fill="#22d3ee"/>
+    <circle cx="110" cy="48" r="3" fill="#fb7185"/>
+    <circle cx="84" cy="-64" r="2.4" fill="#c084fc"/>
+  </g>
+
+  <!-- Scattered Ambient 3D Particles -->
+  <g>
+    <circle cx="370" cy="64" r="2" fill="#22d3ee" opacity="0.65"/>
+    <circle cx="445" cy="46" r="1.5" fill="#c084fc" opacity="0.55"/>
+    <circle cx="620" cy="42" r="2.2" fill="#38bdf8" opacity="0.5"/>
+    <circle cx="810" cy="58" r="1.8" fill="#fb7185" opacity="0.6"/>
+    <circle cx="910" cy="306" r="2" fill="#22d3ee" opacity="0.55"/>
+    <circle cx="520" cy="316" r="1.7" fill="#a855f7" opacity="0.6"/>
+    <circle cx="120" cy="300" r="2.2" fill="#fb7185" opacity="0.5"/>
+    <circle cx="1195" cy="72" r="2" fill="#22d3ee" opacity="0.6"/>
+  </g>
+
+  <!-- Sleek Dark-Glass Center Pill Frame -->
+  <rect x="108" y="64" width="1064" height="232" rx="24" fill="url(#glass-card)" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1.2"/>
+
+  <!-- Geometric Prism Emblem -->
+  <g transform="translate(210, 180)">
+    <polygon points="0,-54 47,-27 47,27 0,54 -47,27 -47,-27" fill="#0f172a" fill-opacity="0.88" stroke="url(#emblem-core)" stroke-width="2.6"/>
+    <polygon points="0,-40 34,-20 34,20 0,40 -34,20 -34,-20" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+    <!-- Stylized M + Pulse Inside Hexagon -->
+    <path d="M -22 14 L -22 -14 L -8 2 L 0 -10 L 8 2 L 22 -14 L 22 14" fill="none" stroke="url(#emblem-core)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow-line)"/>
+    <circle cx="0" cy="18" r="3" fill="#22d3ee"/>
+  </g>
+
+  <!-- Typography Block -->
+  <g transform="translate(310, 146)">
+    <rect x="0" y="-36" width="168" height="24" rx="12" fill="#22d3ee" fill-opacity="0.12" stroke="#22d3ee" stroke-opacity="0.38" stroke-width="1"/>
+    <text x="84" y="-20" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#67e8f9">V3.0.0 GLOBAL EDITION</text>
+
+    <text x="0" y="28" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif" font-size="54" font-weight="800" letter-spacing="-0.8" fill="#f8fafc">Mineradio <tspan fill="url(#wave-grad)">Global</tspan></text>
+
+    <text x="2" y="68" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="500" fill="#cbd5e1">Immersive 3D Windows Music &amp; Global Visual Radio Player • 6 Languages • 8+ Platforms</text>
+
+    <!-- Feature Mini-Tags -->
+    <g transform="translate(0, 92)" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">
+      <rect x="0" y="0" width="128" height="24" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="64" y="16" text-anchor="middle" fill="#a5f3fc">3D Particle Stage</text>
+
+      <rect x="138" y="0" width="136" height="24" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="206" y="16" text-anchor="middle" fill="#e9d5ff">30,000+ Live Radio</text>
+
+      <rect x="284" y="0" width="126" height="24" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="347" y="16" text-anchor="middle" fill="#fecdd3">120 FPS Tiered GPU</text>
+
+      <rect x="420" y="0" width="126" height="24" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="483" y="16" text-anchor="middle" fill="#cbd5e1">EN · VI · JA · KO · ZH · ES</text>
+    </g>
+  </g>
+
+  <!-- Outer Crisp Border -->
+  <rect x="1" y="1" width="1278" height="358" rx="19" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1"/>
+</svg>

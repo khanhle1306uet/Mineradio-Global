@@ -12,27 +12,10 @@ const uiSource = fs.readFileSync(path.join(root, 'public/js/modules/08-account/0
 const releaseUrl = 'https://example.invalid/releases/v2.2.0';
 const oldUrl = 'https://example.invalid/retired-download';
 const pages = [
-  { label: '新线路一', url: 'https://example.invalid/current-first' },
-  { label: '新线路二', url: 'https://example.invalid/current-second' },
+  { label: 'Liên kết mới 1', url: 'https://example.invalid/current-first' },
+  { label: 'Liên kết mới 2', url: 'https://example.invalid/current-second' },
 ];
-const notice = '本次更新已更换分发地址，请使用新版链接；旧分享入口不再维护。';
-
-function serverHarness() {
-  const context = vm.createContext({
-    URL, AbortController, setTimeout, clearTimeout,
-    APP_VERSION: '2.1.0', UPDATE_FALLBACK_NOTES: ['发现新版本'],
-    UPDATE_CONFIG: { configured: true, provider: 'github', owner: 'fixture', repo: 'fixture' },
-  });
-  const start = serverSource.indexOf('function normalizeVersion(');
-  const end = serverSource.indexOf('async function readUpdateManifest(', start);
-  assert(start >= 0 && end > start);
-  vm.runInContext(serverSource.slice(start, end), context);
-  const fetchStart = serverSource.indexOf('async function fetchLatestUpdateInfo(');
-  const fetchEnd = serverSource.indexOf('function readRequestBody(', fetchStart);
-  assert(fetchStart >= 0 && fetchEnd > fetchStart);
-  vm.runInContext(serverSource.slice(fetchStart, fetchEnd), context);
-  return context;
-}
+const notice = 'Bản cập nhật này đã thay đổi địa chỉ phân phối, vui lòng dùng liên kết mới; đường dẫn cũ không còn được bảo trì.';
 
 function rendererHarness() {
   const nodes = {
@@ -58,57 +41,47 @@ function rendererHarness() {
   return { context, nodes, opened };
 }
 
-test('the latest Release body supplies two new pages and the announcement without stale visible links', async () => {
-  const server = serverHarness();
-  const body = [
-    '## 更新内容',
-    '- ' + notice,
-    '- 修复音乐接口与播放稳定性。',
-    ...pages.map(page => '<!-- mineradio-download-page: ' + page.label + '|' + page.url + ' -->'),
-    '网盘：' + oldUrl,
-  ].join('\n');
-  server.fetch = async () => ({ ok: true, json: async () => ({ tag_name: 'v2.2.0', html_url: releaseUrl, body }) });
-  const result = await server.fetchLatestUpdateInfo();
-  assert.equal(result.updateAvailable, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.release.downloadPages)), pages);
-  assert.equal(result.release.externalUrl, pages[0].url);
-  assert.equal(result.release.summary, notice);
-  assert.equal(result.release.notes[0], notice);
-  assert.equal(result.release.notes.includes('更新内容'), false);
-  assert.equal(result.release.asset, null);
-  assert.equal(result.release.patch, null);
+test('renderer rejects non-HTTPS download pages while normalizing valid HTTPS pages', () => {
+  const { context } = rendererHarness();
+  const normalized = context.normalizeUpdateDownloadPages([
+    { label: 'An toàn 1', url: 'https://example.invalid/one' },
+    { label: 'Không an toàn', url: 'http://example.invalid/insecure' },
+    { label: 'Javascript', url: 'javascript:alert(1)' },
+    { label: 'Trùng lặp', url: 'https://example.invalid/one' },
+    { label: 'An toàn 2', url: 'https://example.invalid/two' },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(normalized)), [
+    { label: 'An toàn 1', url: 'https://example.invalid/one' },
+    { label: 'An toàn 2', url: 'https://example.invalid/two' },
+  ]);
 });
 
-test('explicit manifest pages replace legacy URL aliases instead of appending a retired third source', () => {
-  const server = serverHarness();
-  const result = server.normalizeManifestUpdateInfo({
-    latestVersion: '2.2.0', externalUrl: oldUrl,
-    release: { htmlUrl: releaseUrl, downloadPages: pages, externalUrl: oldUrl, downloadPageUrl: oldUrl },
-  });
-  assert.deepEqual(JSON.parse(JSON.stringify(result.release.downloadPages)), pages);
-  assert.equal(result.release.externalUrl, pages[0].url);
-  assert.equal(result.release.downloadPageUrl, pages[0].url);
-});
-
-test('an explicitly empty or unsafe list retires legacy sources while old single-page manifests remain compatible', () => {
-  const server = serverHarness();
+test('explicit empty or unsafe page list retires legacy sources while legacy single-page responses stay compatible', () => {
+  const { context } = rendererHarness();
   for (const downloadPages of [[], [{ url: 'http://example.invalid/unsafe' }]]) {
-    const result = server.normalizeManifestUpdateInfo({
-      latestVersion: '2.2.0', release: { htmlUrl: releaseUrl, downloadPages, externalUrl: oldUrl },
+    context.applyLatestUpdateInfo({
+      latestVersion: '2.2.0',
+      updateAvailable: true,
+      release: { htmlUrl: releaseUrl, downloadPages, externalUrl: oldUrl },
     });
-    assert.equal(result.release.downloadPages.length, 0);
-    assert.equal(result.release.externalUrl, '');
-    assert.equal(result.release.downloadPageUrl, releaseUrl);
+    assert.equal(context.currentUpdateDownloadPages().length, 0);
+    assert.equal(context.updatePreviewState.externalUrl, '');
+    assert.equal(context.updatePreviewState.downloadPageUrl, releaseUrl);
+    assert.equal(context.currentUpdatePageUrl(), releaseUrl);
   }
-  const legacy = server.normalizeManifestUpdateInfo({ latestVersion: '2.2.0', release: { externalUrl: oldUrl } });
-  assert.equal(legacy.release.downloadPages.length, 1);
-  assert.equal(legacy.release.downloadPageUrl, oldUrl);
+  context.applyLatestUpdateInfo({
+    latestVersion: '2.2.0',
+    updateAvailable: true,
+    release: { htmlUrl: releaseUrl, externalUrl: oldUrl },
+  });
+  assert.equal(context.currentUpdateDownloadPages().length, 1);
+  assert.equal(context.currentUpdatePageUrl(), oldUrl);
 });
 
 test('renderer replaces three old sources with two latest sources and opens only the selected new page', async () => {
   const { context, nodes, opened } = rendererHarness();
   context.applyLatestUpdateInfo({ updateAvailable: true, release: {
-    htmlUrl: releaseUrl, downloadPages: [0, 1, 2].map(index => ({ url: oldUrl + '/' + index })), notes: ['旧公告'],
+    htmlUrl: releaseUrl, downloadPages: [0, 1, 2].map(index => ({ url: oldUrl + '/' + index })), notes: ['Thông báo cũ'],
   } });
   context.updatePreviewState.selectedDownloadPageIndex = 2;
   context.applyLatestUpdateInfo({ latestVersion: '2.2.0', updateAvailable: true, release: {
@@ -122,16 +95,16 @@ test('renderer replaces three old sources with two latest sources and opens only
   assert.equal(context.updatePreviewState.externalUrl, pages[0].url);
   assert.equal(context.updatePreviewState.downloadPageUrl, pages[0].url);
   assert.equal(nodes['update-hero-main'].textContent, notice);
-  assert.match(nodes['update-list'].innerHTML, /本次更新已更换分发地址/);
-  assert.doesNotMatch(nodes['update-list'].innerHTML, /旧公告/);
-  assert.match(nodes['update-footnote'].textContent, /旧收藏链接可能不是最新版/);
+  assert.match(nodes['update-list'].innerHTML, /Bản cập nhật này đã thay đổi địa chỉ phân phối/);
+  assert.doesNotMatch(nodes['update-list'].innerHTML, /Thông báo cũ/);
+  assert.match(nodes['update-footnote'].textContent, /Ứng dụng không tự tải hoặc vá cục bộ/);
   await context.openUpdateDownloadSource(1);
   assert.deepEqual(opened, [pages[1].url]);
 });
 
 test('renderer clears retired sources and previous notes when the next payload omits the announcement', () => {
   const { context, nodes } = rendererHarness();
-  context.applyLatestUpdateInfo({ updateAvailable: true, release: { downloadPages: pages, notes: ['旧公告'] } });
+  context.applyLatestUpdateInfo({ updateAvailable: true, release: { downloadPages: pages, notes: ['Thông báo cũ'] } });
   context.applyLatestUpdateInfo({ updateAvailable: true, release: {
     htmlUrl: releaseUrl, downloadPages: [], externalUrl: oldUrl, downloadPageUrl: oldUrl,
   } });
@@ -139,12 +112,20 @@ test('renderer clears retired sources and previous notes when the next payload o
   assert.equal(context.currentUpdatePageUrl(), releaseUrl);
   assert.equal(context.updatePreviewState.externalUrl, '');
   assert.equal(context.updatePreviewState.notes.length, 0);
-  assert.doesNotMatch(nodes['update-list'].innerHTML, /旧公告/);
+  assert.doesNotMatch(nodes['update-list'].innerHTML, /Thông báo cũ/);
 });
 
-test('renderer preserves the legacy single-page response when no explicit list is supplied', () => {
+test('renderer honors disabled update metadata from the localized server', () => {
   const { context } = rendererHarness();
-  context.applyLatestUpdateInfo({ updateAvailable: true, release: { htmlUrl: releaseUrl, externalUrl: oldUrl } });
-  assert.equal(context.currentUpdateDownloadPages().length, 1);
-  assert.equal(context.currentUpdatePageUrl(), oldUrl);
+  context.applyLatestUpdateInfo({
+    currentVersion: '2.2.0',
+    latestVersion: '2.2.0',
+    updateAvailable: false,
+    disabled: true,
+    configured: false,
+    message: 'Chế độ tự động cập nhật từ repo gốc đã tắt.',
+  });
+  assert.equal(context.updatePreviewState.updateAvailable, false);
+  assert.equal(context.updatePreviewState.preview, false);
+  assert.match(serverSource, /disabled:\s*true/);
 });

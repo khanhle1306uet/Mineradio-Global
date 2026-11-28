@@ -77,15 +77,15 @@ document.addEventListener('keydown', function (e) {
   else if (e.code === 'KeyL') { if (!immersiveMode) toggleLyricsPanel(); }
   else if (e.code === 'KeyP') {
     if (!immersiveMode && diyPlayerMode) toggleFxPanel();
-    else if (!immersiveMode) showToast('开启 DIY 玩家模式后可打开视觉控制台');
+    else if (!immersiveMode) showToast('Bật chế độ DIY Player để mở bảng điều khiển hiệu ứng');
   }
   else if (e.code === 'KeyI') toggleImmersiveMode();
   else if (e.code === 'KeyF') toggleFullscreen();
 });
 
 // ============================================================
-//  UI 半隐藏 v8 — 三个面板的触发/隐藏体验完全统一
-//   - 搜索栏 (顶部): y < 80 进入, y > 96 离开
-//   - 控制台 (右侧): x > w-48 进入, x < w-380 离开
-//   - 歌单 (左侧): x < 48 进入, x > 380 离开
-//   - 进入立即显示, 离开延迟 500ms (统一)
+//  UI ẩn một nửa v8 — Trải nghiệm kích hoạt/ẩn thống nhất cho ba bảng
+//   - Thanh tìm kiếm (trên): vào khi y < 80, rời khi y > 96
+//   - Bảng điều khiển (phải): vào khi x > w-48, rời khi x < w-380
+//   - Playlist (trái): vào khi x < 48, rời khi x > 380
+//   - Hiện ngay khi vào, trễ 500ms khi rời (đồng nhất)

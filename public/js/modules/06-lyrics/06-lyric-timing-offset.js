@@ -64,11 +64,10 @@ function lyricTimingSongKey(song) {
   if (!song) return '';
   if (typeof queueItemKey === 'function') return queueItemKey(song);
   if (typeof songCustomCoverKey === 'function') return songCustomCoverKey(song);
-  if (song.provider === 'spotify' || song.source === 'spotify' || song.type === 'spotify' || song.spotifyId || song.spotifyUri) return 'spotify:' + (song.spotifyId || song.id || song.spotifyUri || song.uri || (song.name + '|' + song.artist));
-  if (song.provider === 'qq' || song.source === 'qq' || song.type === 'qq') return 'qq:' + (song.mid || song.songmid || song.id || (song.name + '|' + song.artist));
   if (song.type === 'podcast' && song.programId) return 'podcast:' + song.programId;
   if (song.localKey) return 'local:' + song.localKey;
-  if (song.id != null && song.id !== '') return 'song:' + song.id;
+  var provider = typeof songProviderKey === 'function' ? songProviderKey(song) : (song.provider || song.source || 'ytmusic');
+  if (song.id != null && song.id !== '') return provider + ':' + song.id;
   return String(song.name || '') + '|' + String(song.artist || '');
 }
 
@@ -95,8 +94,8 @@ function formatLyricTimingOffset(offset) {
 
 function lyricTimingToastText(offset) {
   offset = normalizeLyricTimingOffsetSeconds(offset);
-  if (!offset) return '歌词校准已重置';
-  return offset > 0 ? ('歌词提前 ' + Math.abs(offset).toFixed(1) + 's') : ('歌词延后 ' + Math.abs(offset).toFixed(1) + 's');
+  if (!offset) return 'Đã đặt lại độ trễ lời bài hát';
+  return offset > 0 ? ('Lời sớm hơn ' + Math.abs(offset).toFixed(1) + 's') : ('Lời trễ hơn ' + Math.abs(offset).toFixed(1) + 's');
 }
 
 function releaseLyricTimingPopoverFocus(root) {
@@ -157,7 +156,7 @@ function updateLyricTimingOffsetUi(songOverride) {
   var songEl = document.getElementById('lyric-timing-song');
   if (root) root.classList.toggle('has-offset', !!offset);
   if (value) value.textContent = formatLyricTimingOffset(offset);
-  if (songEl) songEl.textContent = song ? (song.name || song.title || '当前歌曲') : '未选择歌曲';
+  if (songEl) songEl.textContent = song ? (song.name || song.title || 'Bài hát hiện tại') : 'Chưa chọn bài hát';
   document.querySelectorAll('[data-lyric-offset-step],[data-lyric-offset-reset]').forEach(function (btn) {
     btn.disabled = !key;
   });
@@ -177,7 +176,7 @@ function setCurrentLyricTimingOffset(offset, opts) {
   var key = lyricTimingSongKey(song);
   if (!key || !song) {
     updateLyricTimingOffsetUi(song);
-    if (!opts.silent) showToast('请先播放歌曲');
+    if (!opts.silent) showToast('Vui lòng phát một bài hát trước');
     return 0;
   }
   offset = normalizeLyricTimingOffsetSeconds(offset);

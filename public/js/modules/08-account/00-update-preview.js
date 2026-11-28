@@ -20,10 +20,10 @@ function normalizeUpdateDownloadPages(values) {
     var item = value && typeof value === 'object' ? value : { url: value };
     var url = String(item.url || item.href || item.downloadPageUrl || item.externalUrl || '').trim();
     if (!isSafeUpdatePageUrl(url) || seen[url]) return;
-    var label = String(item.label || item.name || ('下载线路 ' + (index + 1)))
+    var label = String(item.label || item.name || ('Liên kết tải ' + (index + 1)))
       .replace(/[<>|]/g, '')
       .trim()
-      .slice(0, 24) || ('下载线路 ' + (index + 1));
+      .slice(0, 24) || ('Liên kết tải ' + (index + 1));
     seen[url] = true;
     pages.push({ label: label, url: url });
   });
@@ -84,7 +84,7 @@ async function checkLatestUpdate() {
   } catch (e) {
     updatePreviewState.preview = false;
     updatePreviewState.updateAvailable = false;
-    updatePreviewState.hero = '暂时无法检查更新。';
+    updatePreviewState.hero = 'Hiện chưa thể kiểm tra cập nhật.';
     updatePreviewState.message = (e && e.message) || 'UPDATE_CHECK_FAILED';
     renderUpdatePreviewPanel();
     setUpdatePreviewVisible(false);
@@ -94,11 +94,12 @@ async function checkLatestUpdate() {
 function applyLatestUpdateInfo(data) {
   data = data || {};
   var release = data.release || {};
+  var disabled = data.disabled === true;
   updatePreviewState.currentVersion = data.currentVersion || updatePreviewState.currentVersion;
   updatePreviewState.version = data.latestVersion || release.version || updatePreviewState.currentVersion;
   updatePreviewState.configured = !!data.configured;
-  updatePreviewState.preview = !!data.preview;
-  updatePreviewState.updateAvailable = !!data.updateAvailable;
+  updatePreviewState.preview = !disabled && !!data.preview;
+  updatePreviewState.updateAvailable = !disabled && !!data.updateAvailable;
   updatePreviewState.releaseUrl = release.htmlUrl || data.htmlUrl || '';
   var legacyExternalUrl = release.externalUrl || data.externalUrl || '';
   var explicitPages = Array.isArray(release.downloadPages)
@@ -110,7 +111,7 @@ function applyLatestUpdateInfo(data) {
     && isSafeUpdatePageUrl(legacyExternalUrl)
   ) {
     updatePreviewState.downloadPages.unshift({
-      label: '网盘下载',
+      label: 'Tải về',
       url: legacyExternalUrl
     });
   }
@@ -125,8 +126,11 @@ function applyLatestUpdateInfo(data) {
     : (release.downloadPageUrl || data.downloadPageUrl || updatePreviewState.externalUrl || updatePreviewState.releaseUrl || '');
   updatePreviewState.status = 'idle';
   updatePreviewState.errorReason = '';
+  updatePreviewState.message = data.message || '';
   updatePreviewState.hero = release.summary
-    || (updatePreviewState.updateAvailable ? '发现新版本，建议更新。' : '当前版本已是最新。');
+    || (disabled
+      ? (data.message || 'Tự động kiểm tra cập nhật đã tắt; vui lòng tải bản mới tại trang phát hành.')
+      : (updatePreviewState.updateAvailable ? 'Đã có phiên bản mới, khuyến nghị cập nhật.' : 'Phiên bản hiện tại đã là mới nhất.'));
   updatePreviewState.notes = Array.isArray(release.notes) ? release.notes.slice(0, 4) : [];
   renderUpdatePreviewPanel();
   setUpdatePreviewVisible(updatePreviewState.updateAvailable || updatePreviewState.preview);
@@ -164,11 +168,11 @@ function renderUpdatePreviewPanel() {
   var hero = document.getElementById('update-hero-main');
   var list = document.getElementById('update-list');
   if (version) version.textContent = 'v' + updatePreviewState.version;
-  if (hero) hero.textContent = updatePreviewState.hero || '当前版本已是最新。';
+  if (hero) hero.textContent = updatePreviewState.hero || 'Phiên bản hiện tại đã là mới nhất.';
   if (list) {
     var notes = Array.isArray(updatePreviewState.notes) && updatePreviewState.notes.length
       ? updatePreviewState.notes
-      : ['更新检测已就绪'];
+      : ['Trình kiểm tra cập nhật đã sẵn sàng'];
     list.innerHTML = notes.map(function (text, i) {
       return '<div class="update-item"><span class="update-item-dot" data-index="'
         + String(i + 1).padStart(2, '0')
@@ -195,7 +199,7 @@ function renderUpdateDownloadSources() {
     button.className = 'update-download-source';
     button.dataset.index = String(index);
     button.textContent = page.label;
-    button.title = '使用' + page.label + '下载';
+    button.title = 'Tải qua ' + page.label;
     button.onclick = function () {
       openUpdateDownloadSource(index);
     };
@@ -222,13 +226,13 @@ function syncUpdatePreviewStateClass() {
   }
   var label = document.getElementById('update-btn-label');
   if (label) {
-    if (isOpening) label.textContent = '正在打开下载页';
-    else if (isOpened) label.textContent = '下载页已打开';
-    else if (isError) label.textContent = '重试打开';
-    else if (!updatePreviewState.updateAvailable) label.textContent = '当前已是最新';
-    else if (selectedPage) label.textContent = '前往' + selectedPage.label;
-    else if (updatePreviewState.externalUrl) label.textContent = '前往网盘下载';
-    else label.textContent = '查看更新页面';
+    if (isOpening) label.textContent = 'Đang mở trang tải';
+    else if (isOpened) label.textContent = 'Đã mở trang tải';
+    else if (isError) label.textContent = 'Thử mở lại';
+    else if (!updatePreviewState.updateAvailable) label.textContent = 'Đang ở bản mới nhất';
+    else if (selectedPage) label.textContent = 'Mở ' + selectedPage.label;
+    else if (updatePreviewState.externalUrl) label.textContent = 'Tới trang tải';
+    else label.textContent = 'Xem trang cập nhật';
   }
   var btn = document.getElementById('update-primary-btn');
   if (btn) {
@@ -242,11 +246,11 @@ function syncUpdatePreviewStateClass() {
   });
   var foot = document.getElementById('update-footnote');
   if (foot) {
-    if (isOpening) foot.textContent = '正在调用系统浏览器。';
-    else if (isError) foot.textContent = '无法打开下载页：' + (updatePreviewState.errorReason || '请稍后重试');
-    else if (!updatePreviewState.updateAvailable) foot.textContent = '当前版本已是最新。';
-    else if (downloadPages.length || updatePreviewState.externalUrl) foot.textContent = '请使用本次公告中的最新网盘链接，旧收藏链接可能不是最新版。软件不会在本地下载或应用补丁。';
-    else foot.textContent = '将在浏览器打开 GitHub 更新页面；软件不会在本地下载或应用补丁。';
+    if (isOpening) foot.textContent = 'Đang mở trình duyệt hệ thống.';
+    else if (isError) foot.textContent = 'Không thể mở trang tải: ' + (updatePreviewState.errorReason || 'Vui lòng thử lại sau');
+    else if (!updatePreviewState.updateAvailable) foot.textContent = 'Phiên bản hiện tại đã là mới nhất.';
+    else if (downloadPages.length || updatePreviewState.externalUrl) foot.textContent = 'Vui lòng dùng liên kết mới nhất trong thông báo phát hành. Ứng dụng không tự tải hoặc vá cục bộ.';
+    else foot.textContent = 'Sẽ mở trang phát hành trong trình duyệt; ứng dụng không tự tải hoặc vá cục bộ.';
   }
 }
 
@@ -322,7 +326,7 @@ function openUpdateDownloadSource(index) {
 async function startUpdatePreviewDownload(preferredIndex) {
   if (updatePreviewState.status === 'opening') return;
   if (!updatePreviewState.updateAvailable) {
-    showToast('当前版本已是最新');
+    showToast('Phiên bản hiện tại đã là mới nhất');
     return;
   }
   if (Number.isInteger(preferredIndex)) {
@@ -330,7 +334,7 @@ async function startUpdatePreviewDownload(preferredIndex) {
   }
   var target = currentUpdatePageUrl(preferredIndex);
   if (!target) {
-    showToast('这个版本还没有可用下载页面');
+    showToast('Phiên bản này chưa có trang tải khả dụng');
     return;
   }
   updatePreviewState.status = 'opening';
@@ -347,7 +351,7 @@ async function startUpdatePreviewDownload(preferredIndex) {
     updatePreviewState.status = 'opened';
     syncUpdatePreviewStateClass();
     pulseUpdateReady();
-    showToast(updatePreviewState.externalUrl ? '已在浏览器打开网盘下载页' : '已在浏览器打开更新页面');
+    showToast(updatePreviewState.externalUrl ? 'Đã mở trang tải trong trình duyệt' : 'Đã mở trang cập nhật trong trình duyệt');
     setTimeout(function () {
       if (updatePreviewState.status === 'opened') {
         updatePreviewState.status = 'idle';
@@ -358,7 +362,7 @@ async function startUpdatePreviewDownload(preferredIndex) {
     updatePreviewState.status = 'error';
     updatePreviewState.errorReason = (e && e.message) || 'OPEN_UPDATE_PAGE_FAILED';
     syncUpdatePreviewStateClass();
-    showToast('无法打开更新页面');
+    showToast('Không thể mở trang cập nhật');
   }
 }
 

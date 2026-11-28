@@ -15,31 +15,25 @@ function lyricTranslationTextFromAliases(source) {
 }
 function lyricEndpointForSong(songOrId) {
   var song = (songOrId && typeof songOrId === 'object') ? songOrId : null;
-  var provider = song ? songProviderKey(song) : 'netease';
-  if (provider === 'qq') {
-    var mid = song.mid || song.songmid || song.id || '';
-    var qqId = song.qqId || (/^\d+$/.test(String(song.id || '')) ? song.id : '');
-    return '/api/qq/lyric?mid=' + encodeURIComponent(mid) + '&id=' + encodeURIComponent(qqId);
-  }
-  if (provider === 'kugou') {
-    return '/api/kugou/lyric?hash=' + encodeURIComponent(song.hash || song.fileHash || song.audioHash || song.id || '') +
-      '&albumAudioId=' + encodeURIComponent(song.albumAudioId || song.album_audio_id || song.mixSongId || '') +
-      '&duration=' + encodeURIComponent(playbackDurationFromSong(song) || '');
-  }
-  if (provider === 'qishui') {
-    return '/api/qishui/lyric?id=' + encodeURIComponent(song.id || song.providerSongId || '');
-  }
-  if (provider === 'spotify') {
-    return '/api/spotify/lyric?id=' + encodeURIComponent(song.id || song.providerSongId || song.spotifyId || '');
-  }
-  var songId = song ? song.id : songOrId;
-  return '/api/lyric?id=' + encodeURIComponent(songId);
+  var provider = song ? songProviderKey(song) : 'ytmusic';
+  var songId = song ? (song.id || song.providerSongId || song.spotifyId || '') : (songOrId || '');
+  var name = song ? (song.name || song.title || '') : '';
+  var artist = song ? (song.artist || '') : '';
+  var album = song ? (song.album || '') : '';
+  var rawDuration = song ? Number(song.duration || song.dt || 0) : 0;
+  var durationSec = rawDuration > 0 ? Math.round(rawDuration > 1000 ? rawDuration / 1000 : rawDuration) : 0;
+  return '/api/lyric?provider=' + encodeURIComponent(provider) +
+    '&id=' + encodeURIComponent(songId) +
+    '&name=' + encodeURIComponent(name) +
+    '&artist=' + encodeURIComponent(artist) +
+    '&album=' + encodeURIComponent(album) +
+    '&duration=' + encodeURIComponent(durationSec || 0);
 }
 
 function persistentLyricCacheKey(song) {
   song = song || {};
-  var provider = typeof songProviderKey === 'function' ? songProviderKey(song) : (song.source || song.provider || 'netease');
-  var id = song.id || song.mid || song.songmid || song.hash || '';
+  var provider = typeof songProviderKey === 'function' ? songProviderKey(song) : (song.source || song.provider || 'ytmusic');
+  var id = song.id || song.providerSongId || song.spotifyId || '';
   var artist = song.artist || song.singer || song.artists || '';
   return ['lyrics-v1', provider, id, song.name || song.title || '', artist].join('|');
 }
@@ -123,7 +117,6 @@ function applyFetchedLyricResponse(song, token, response, options) {
   var state = parseLyricResponseToOriginalState(song, mergedResponse);
   setOriginalLyricsState(state.lines, state.hasNativeKaraoke, state.timingSource, state.translationLines, state.translationSource);
   applyPreferredLyricsForCurrent(true);
-  scheduleNeteaseLyricTranslationFallback(song, token, state);
   if (state.usableLyric && options.persist !== false) writePersistentLyricCache(song, mergedResponse);
   return state;
 }
@@ -144,116 +137,6 @@ function mergeInlineLyricResponseForSong(song, response) {
   if (!response.yrc && (song.yrc || song.qrc)) response.yrc = song.yrc || song.qrc;
   if (!response.ytlrc && song.ytlrc) response.ytlrc = song.ytlrc;
   return response;
-}
-function lyricTranslationFallbackKey(song) {
-  song = song || {};
-  return [
-    simpleSearchNorm(song.name || song.title || ''),
-    simpleSearchNorm(song.artist || ''),
-    simpleSearchNorm(song.album || '')
-  ].join('|');
-}
-function shouldFetchNeteaseLyricTranslationFallback(song, state) {
-  if (!song || !state || !state.usableLyric) return false;
-  if (song.type === 'local' || song.source === 'local' || song.localUrl || song.type === 'podcast') return false;
-  if (songProviderKey(song) === 'netease') return false;
-  if (state.translationLines && state.translationLines.length) return false;
-  if (!String(song.name || song.title || '').trim()) return false;
-  var key = lyricTranslationFallbackKey(song);
-  var missedAt = lyricTranslationFallbackMissCache[key] || 0;
-  return !missedAt || Date.now() - missedAt > 10 * 60 * 1000;
-}
-function lyricNeteaseFallbackSearchQuery(song) {
-  song = song || {};
-  var artist = String(song.artist || '').split(/\s*\/\s*|\s*,\s*|\s*&\s*/)[0] || '';
-  return [song.name || song.title || '', artist].filter(Boolean).join(' ').trim();
-}
-async function findNeteaseLyricFallbackCandidate(song) {
-  var query = lyricNeteaseFallbackSearchQuery(song);
-  if (!query) return null;
-  var data = await apiJson('/api/search?keywords=' + encodeURIComponent(query) + '&limit=8', { timeoutMs: 4800 });
-  var list = data && (data.songs || data.result || []);
-  if (!Array.isArray(list) || !list.length) return null;
-  list = list.filter(function (candidate) {
-    return !(typeof sourceCandidateRejectReason === 'function' && sourceCandidateRejectReason(song, candidate, 'netease'));
-  });
-  if (!list.length) return null;
-  for (var i = 0; i < list.length; i++) {
-    if (typeof isSameTitleArtist === 'function' && isSameTitleArtist(song, list[i])) return list[i];
-  }
-  list = list.slice().sort(function (a, b) {
-    var sa = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(a, query, 0) : 0;
-    var sb = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(b, query, 0) : 0;
-    if (a && a.playable === false) sa -= 20;
-    if (b && b.playable === false) sb -= 20;
-    return sb - sa;
-  });
-  var best = list[0];
-  var bestScore = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(best, query, 0) : 0;
-  return best && best.id && bestScore >= 28 ? best : null;
-}
-function mergeNeteaseFallbackTranslationsIntoCurrent(song, token, payload, cacheKey) {
-  if (!payload || !payload.lines || !payload.lines.length) return false;
-  if (token !== trackSwitchToken) return false;
-  var currentSong = typeof currentLyricSong === 'function' ? currentLyricSong() : null;
-  if (lyricTranslationFallbackKey(currentSong) !== cacheKey) return false;
-  if (originalLyricsState && originalLyricsState.translationLines && originalLyricsState.translationLines.length) return false;
-  var mergedLines = attachLyricTranslations(originalLyricsState.lines || [], payload.lines);
-  var attached = mergedLines.some(function (line) { return line && line.translation; });
-  if (!attached) return false;
-  setOriginalLyricsState(
-    mergedLines,
-    originalLyricsState.hasNativeKaraoke,
-    originalLyricsState.timingSource,
-    payload.lines,
-    'netease-fallback+' + (payload.source || 'tlyric')
-  );
-  applyPreferredLyricsForCurrent(true);
-  return true;
-}
-async function fetchNeteaseLyricTranslationFallback(song, token, cacheKey) {
-  if (!song || token !== trackSwitchToken) return false;
-  var cached = lyricTranslationFallbackCache[cacheKey];
-  if (cached) return mergeNeteaseFallbackTranslationsIntoCurrent(song, token, cached, cacheKey);
-  try {
-    var candidate = await findNeteaseLyricFallbackCandidate(song);
-    if (token !== trackSwitchToken || !candidate || !candidate.id) return false;
-    var response = await apiJson('/api/lyric?id=' + encodeURIComponent(candidate.id), { timeoutMs: 5200 });
-    if (token !== trackSwitchToken) return false;
-    var translationPayload = buildLyricTranslationPayload(response || {});
-    if (!translationPayload.lines.length) {
-      lyricTranslationFallbackMissCache[cacheKey] = Date.now();
-      return false;
-    }
-    cached = {
-      lines: cloneLyricLines(translationPayload.lines),
-      source: translationPayload.source,
-      candidateId: candidate.id,
-      cachedAt: Date.now()
-    };
-    lyricTranslationFallbackCache[cacheKey] = cached;
-    return mergeNeteaseFallbackTranslationsIntoCurrent(song, token, cached, cacheKey);
-  } catch (err) {
-    lyricTranslationFallbackMissCache[cacheKey] = Date.now();
-    console.warn('[LyricTranslationFallback]', err);
-    return false;
-  }
-}
-function scheduleNeteaseLyricTranslationFallback(song, token, state) {
-  if (!shouldFetchNeteaseLyricTranslationFallback(song, state)) return;
-  var cacheKey = lyricTranslationFallbackKey(song);
-  var cached = lyricTranslationFallbackCache[cacheKey];
-  if (cached) {
-    setTimeout(function () { mergeNeteaseFallbackTranslationsIntoCurrent(song, token, cached, cacheKey); }, 0);
-    return;
-  }
-  var start = function () {
-    if (token === trackSwitchToken) fetchNeteaseLyricTranslationFallback(song, token, cacheKey);
-  };
-  setTimeout(function () {
-    if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1800 });
-    else start();
-  }, 420);
 }
 function lyricFallbackTextForSong(song) {
   song = song || {};
@@ -363,12 +246,14 @@ function currentLyricFallbackText() {
   return lyricFallbackTextForSong(currentLyricSong() || {});
 }
 function isNoLyricText(text) {
-  var compact = String(text || '').replace(/\s+/g, '').replace(/[，,。.!！?？、~～]/g, '');
+  var compact = String(text || '').toLowerCase().replace(/\s+/g, '').replace(/[,.\-!?;:~]/g, '');
   return !compact ||
-    compact === '纯音乐请欣赏' ||
-    compact === '暂无歌词' ||
-    compact === '暂无歌词敬请期待' ||
-    compact === '此歌曲为没有填词的纯音乐请您欣赏';
+    compact === 'instrumental' ||
+    compact === 'nhackhongloi' ||
+    compact === 'nhạckhônglời' ||
+    compact === 'chuacoloibaihat' ||
+    compact === 'chưacólờibàihát' ||
+    compact === 'nolyrics';
 }
 function withLyricFallback(lines) {
   return withLyricFallbackForSong(currentLyricSong(), lines);
@@ -657,7 +542,7 @@ function renderLyrics(options) {
   if (!fallbackTitleOnly && typeof scheduleStageLyricFullTrackWarmup === 'function') {
     scheduleStageLyricFullTrackWarmup(restoreWarmup ? 'track-ready-fast' : 'lyrics-ready-preload', restoreWarmup ? 120 : 24);
   }
-  // v8: 歌词渲染由 stageLyrics 在每帧 tickLyricsParticles 里推动
+  // v8: stageLyrics điều khiển hiển thị lời bài hát trong từng khung hình tickLyricsParticles
 }
 function toggleLyricsPanel(force) {
   if (force === false) fx.particleLyrics = false;
@@ -668,14 +553,14 @@ function toggleLyricsPanel(force) {
     if (typeof requestStageLyricWarmup === 'function') requestStageLyricWarmup('toggleLyricsPanel', 150);
     if (typeof scheduleStageLyricPrewarm === 'function') scheduleStageLyricPrewarm('toggleLyricsPanel', 48);
     if (typeof scheduleStageLyricFullTrackWarmup === 'function') scheduleStageLyricFullTrackWarmup('track-ready', 220);
-    showToast('歌词已开启');
+    showToast('Đã bật lời bài hát');
   } else {
     clearStageLyrics();
-    showToast('歌词已关闭');
+    showToast('Đã tắt lời bài hát');
   }
   lyricsVisible = fx.particleLyrics;
 }
-function updateLyricsHighlight() { /* v8: 由 tickLyricsParticles 接管 */ }
+function updateLyricsHighlight() { /* v8: tickLyricsParticles đảm nhiệm */ }
 
 // ============================================================
-//  播放列表面板
+//  Bảng danh sách phát

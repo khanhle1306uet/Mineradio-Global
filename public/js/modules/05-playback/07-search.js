@@ -5,7 +5,7 @@ var searchLastResultQuery = '';
 var searchProviderNotice = '';
 var SEARCH_HISTORY_STORE_KEY = 'mineradio-search-history';
 var SEARCH_HISTORY_STORE_VERSION = 3;
-var SEARCH_HISTORY_MODES = ['song', 'netease', 'qq', 'kugou', 'qishui', 'podcast'];
+var SEARCH_HISTORY_MODES = ['song', 'ytmusic', 'soundcloud', 'audius', 'deezer', 'jiosaavn', 'nct', 'radio', 'spotify', 'podcast'];
 var MUSIC_SEARCH_INITIAL_VISIBLE = 18;
 var MUSIC_SEARCH_APPEND_BATCH = 14;
 var MUSIC_SEARCH_MAX_RESULTS = 180;
@@ -138,7 +138,7 @@ function renderSearchHistory() {
   }
   $results.innerHTML =
     '<div class="search-history">' +
-    '<div class="search-history-head"><span>搜索历史</span><button class="search-history-clear" type="button" data-clear-history="1">清空</button></div>' +
+    '<div class="search-history-head"><span>Lịch sử tìm kiếm</span><button class="search-history-clear" type="button" data-clear-history="1">Xóa tất cả</button></div>' +
     '<div class="search-history-list">' +
     items.map(function (q) { return '<button class="search-history-chip" type="button" data-history-query="' + escHtml(q) + '">' + escHtml(q) + '</button>'; }).join('') +
     '</div>' +
@@ -161,46 +161,65 @@ function runSearchHistory(q) {
   $input.focus();
 }
 function updateSearchModeTabs() {
-  var songBtn = document.getElementById('search-mode-song');
-  var neteaseBtn = document.getElementById('search-mode-netease');
-  var qqBtn = document.getElementById('search-mode-qq');
-  var kugouBtn = document.getElementById('search-mode-kugou');
-  var qishuiBtn = document.getElementById('search-mode-qishui');
-  var podcastBtn = document.getElementById('search-mode-podcast');
-  if (songBtn) {
-    songBtn.classList.toggle('active', searchMode === 'song');
-    songBtn.setAttribute('aria-selected', searchMode === 'song' ? 'true' : 'false');
-  }
-  if (neteaseBtn) {
-    neteaseBtn.classList.toggle('active', searchMode === 'netease');
-    neteaseBtn.setAttribute('aria-selected', searchMode === 'netease' ? 'true' : 'false');
-  }
-  if (qqBtn) {
-    qqBtn.classList.toggle('active', searchMode === 'qq');
-    qqBtn.setAttribute('aria-selected', searchMode === 'qq' ? 'true' : 'false');
-  }
-  if (kugouBtn) {
-    kugouBtn.classList.toggle('active', searchMode === 'kugou');
-    kugouBtn.setAttribute('aria-selected', searchMode === 'kugou' ? 'true' : 'false');
-  }
-  if (qishuiBtn) {
-    qishuiBtn.classList.toggle('active', searchMode === 'qishui');
-    qishuiBtn.setAttribute('aria-selected', searchMode === 'qishui' ? 'true' : 'false');
-  }
-  if (podcastBtn) {
-    podcastBtn.classList.toggle('active', searchMode === 'podcast');
-    podcastBtn.setAttribute('aria-selected', searchMode === 'podcast' ? 'true' : 'false');
-  }
+  var modes = ['song', 'ytmusic', 'soundcloud', 'audius', 'deezer', 'jiosaavn', 'nct', 'radio', 'spotify', 'podcast'];
+  modes.forEach(function (mode) {
+    var btn = document.getElementById('search-mode-' + mode);
+    if (btn) {
+      btn.classList.toggle('active', searchMode === mode);
+      btn.setAttribute('aria-selected', searchMode === mode ? 'true' : 'false');
+    }
+  });
   if ($input) {
-    $input.placeholder = searchMode === 'podcast'
-      ? '搜索播客、电台...'
-      : (searchMode === 'kugou' ? '搜索酷狗音乐...' : (searchMode === 'qq' ? '搜索 QQ 音乐...' : (searchMode === 'netease' ? '搜索网易云音乐...' : '搜索歌曲、歌手...')));
+    var placeholders = {
+      podcast: 'Tìm kiếm Podcast, Radio...',
+      ytmusic: 'Tìm trên YouTube Music hoặc dán link playlist...',
+      soundcloud: 'Tìm trên SoundCloud hoặc dán link set...',
+      audius: 'Tìm trên Audius hoặc dán link playlist...',
+      deezer: 'Tìm trên Deezer hoặc dán link playlist...',
+      jiosaavn: 'Tìm trên JioSaavn hoặc dán link playlist...',
+      nct: 'Tìm trên NhacCuaTui hoặc dán link playlist...',
+      radio: 'Tìm đài Radio FM theo tên, thể loại hoặc quốc gia...',
+      spotify: 'Tìm kiếm danh mục Spotify...',
+      song: 'Tìm bài hát, nghệ sĩ hoặc dán link playlist...'
+    };
+    $input.placeholder = placeholders[searchMode] || placeholders.song;
   }
-  if ($input && searchMode === 'qishui') $input.placeholder = '搜索汽水音乐匹配源...';
   requestAnimationFrame(updateSearchPillGlassDisplacementMap);
 }
+async function loadTopRadioStations() {
+  var requestSeq = ++searchRequestSeq;
+  disconnectSearchLoadMoreObserver();
+  setSearchHistorySurface(false);
+  $results.innerHTML = '<div class="search-empty">Đang tải danh sách đài Radio FM toàn cầu...</div>';
+  $results.classList.add('show');
+  try {
+    var data = await apiJson('/api/radio/top?limit=24', { timeoutMs: 12000 });
+    if (requestSeq !== searchRequestSeq || searchMode !== 'radio') return;
+    var stations = Array.isArray(data && (data.stations || data.songs)) ? (data.stations || data.songs) : [];
+    if (!stations.length) {
+      $results.innerHTML = '<div class="search-empty">Hiện chưa tải được đài Radio FM, hãy thử nhập từ khóa tìm kiếm.</div>';
+      $results.classList.add('show');
+      return;
+    }
+    searchLastResultQuery = searchResultKey('', 'radio');
+    pendingSearchProviderPages = {
+      key: searchLastResultQuery,
+      query: '',
+      mode: 'radio',
+      providerPages: { radio: { offset: 0, limit: 24, nextOffset: stations.length, hasMore: false } },
+      hasMore: false
+    };
+    renderSongSearchResults(stations);
+  } catch (err) {
+    console.warn('[RadioTop]', err);
+    if (requestSeq === searchRequestSeq && searchMode === 'radio') {
+      $results.innerHTML = '<div class="search-empty">Không thể tải đài Radio FM lúc này.</div>';
+      $results.classList.add('show');
+    }
+  }
+}
 function setSearchMode(mode) {
-  mode = (mode === 'podcast' || mode === 'netease' || mode === 'qq' || mode === 'kugou' || mode === 'qishui') ? mode : 'song';
+  mode = /^(podcast|ytmusic|soundcloud|audius|deezer|jiosaavn|nct|radio|spotify)$/.test(String(mode || '')) ? mode : 'song';
   if (searchMode === mode) return;
   searchMode = mode;
   updateSearchModeTabs();
@@ -211,6 +230,9 @@ function setSearchMode(mode) {
   if (searchMode === 'podcast') {
     if (q) doSearch(q);
     else if (!renderSearchHistory()) loadPodcastHot();
+  } else if (searchMode === 'radio') {
+    if (q) doSearch(q);
+    else loadTopRadioStations();
   } else if (q) {
     doSearch(q);
   } else {
@@ -221,8 +243,8 @@ function podcastMetaText(item) {
   item = item || {};
   var bits = [];
   if (item.djName) bits.push(item.djName);
-  if (item.programCount) bits.push(item.programCount + ' episodes');
-  if (item.subCount) bits.push(Math.round(item.subCount / 1000) + 'k follows');
+  if (item.programCount) bits.push(item.programCount + ' tập');
+  if (item.subCount) bits.push(Math.round(item.subCount / 1000) + 'N theo dõi');
   return bits.join('  ·  ');
 }
 function formatProgramTime(sec) {
@@ -241,8 +263,16 @@ function programMetaText(item) {
   return bits.join('  ·  ');
 }
 function searchThumbHtml(src) {
-  return src
-    ? '<img src="' + coverUrlWithSize(src, 80) + '" alt="" loading="lazy" onerror="this.style.opacity=0.2">'
+  var raw = src ? coverUrlWithSize(src, 80) : '';
+  var safeSrc = raw
+    ? (typeof safeImgSrcAttr === 'function'
+      ? safeImgSrcAttr(raw)
+      : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(raw).trim())
+        ? ''
+        : (typeof escHtml === 'function' ? escHtml(raw) : String(raw)).replace(/"/g, '&quot;')))
+    : '';
+  return safeSrc
+    ? '<img src="' + safeSrc + '" alt="" loading="lazy" onerror="this.style.opacity=0.2">'
     : '<div style="width:40px;height:40px;border-radius:6px;background:rgba(255,255,255,0.06);flex-shrink:0"></div>';
 }
 function renderPodcastRadios(items, label) {
@@ -251,7 +281,7 @@ function renderPodcastRadios(items, label) {
   podcastPrograms = [];
   playlist = [];
   if (!podcastResults.length) {
-    $results.innerHTML = '<div class="search-empty">No podcast found</div>';
+    $results.innerHTML = '<div class="search-empty">Không tìm thấy Podcast phù hợp</div>';
     $results.classList.add('show');
     return;
   }
@@ -261,10 +291,10 @@ function renderPodcastRadios(items, label) {
       searchThumbHtml(p.cover) +
       '<div class="search-result-info">' +
       '<div class="search-result-title">' + escHtml(p.name || '') + '<span class="tag-podcast">Podcast</span></div>' +
-      '<div class="search-result-meta">' + escHtml(podcastMetaText(p) || label || 'NetEase Radio') + '</div>' +
+      '<div class="search-result-meta">' + escHtml(podcastMetaText(p) || label || 'Podcast') + '</div>' +
       '</div>' +
       '</div>' +
-      '<button class="add-btn" title="Open" onclick="event.stopPropagation();openPodcastPrograms(' + i + ')">›</button>' +
+      '<button class="add-btn" title="Mở" onclick="event.stopPropagation();openPodcastPrograms(' + i + ')">›</button>' +
       '</div>';
   }).join('');
   $results.classList.add('show');
@@ -273,15 +303,15 @@ function renderPodcastRadios(items, label) {
 async function loadPodcastHot() {
   var requestSeq = ++searchRequestSeq;
   setSearchHistorySurface(false);
-  $results.innerHTML = '<div class="search-empty">Loading podcasts...</div>';
+  $results.innerHTML = '<div class="search-empty">Đang tải danh sách Podcast...</div>';
   $results.classList.add('show');
   try {
     var data = await apiJson('/api/podcast/hot?limit=18');
     if (requestSeq !== searchRequestSeq || searchMode !== 'podcast') return;
-    renderPodcastRadios(data.podcasts || [], 'Hot podcasts');
+    renderPodcastRadios(data.podcasts || [], 'Podcast nổi bật');
   } catch (err) {
     console.error('Podcast hot:', err);
-    if (requestSeq === searchRequestSeq) $results.innerHTML = '<div class="search-empty">Podcast load failed</div>';
+    if (requestSeq === searchRequestSeq) $results.innerHTML = '<div class="search-empty">Tải Podcast thất bại</div>';
   }
 }
 async function doPodcastSearch(q) {
@@ -291,7 +321,7 @@ async function doPodcastSearch(q) {
     if (requestSeq !== searchRequestSeq || searchMode !== 'podcast' || $input.value.trim() !== q) return;
     var podcasts = data.podcasts || [];
     if (podcasts.length) rememberSearchQuery(q);
-    renderPodcastRadios(podcasts, 'Search results');
+    renderPodcastRadios(podcasts, 'Kết quả tìm kiếm');
   } catch (err) {
     console.error('Podcast search:', err);
   }
@@ -301,7 +331,7 @@ async function openPodcastPrograms(i) {
   var requestSeq = ++searchRequestSeq;
   setSearchHistorySurface(false);
   podcastCurrentRadio = radio;
-  $results.innerHTML = '<div class="search-empty">Loading episodes...</div>';
+  $results.innerHTML = '<div class="search-empty">Đang tải danh sách tập...</div>';
   $results.classList.add('show');
   try {
     var data = await apiJson('/api/podcast/programs?id=' + encodeURIComponent(radio.id) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE);
@@ -312,14 +342,14 @@ async function openPodcastPrograms(i) {
     renderPodcastPrograms();
   } catch (err) {
     console.error('Podcast programs:', err);
-    if (requestSeq === searchRequestSeq) $results.innerHTML = '<div class="search-empty">Episodes load failed</div>';
+    if (requestSeq === searchRequestSeq) $results.innerHTML = '<div class="search-empty">Tải danh sách tập thất bại</div>';
   }
 }
 function renderPodcastPrograms() {
   setSearchHistorySurface(false);
   var radio = podcastCurrentRadio || {};
   if (!podcastPrograms.length) {
-    $results.innerHTML = '<div class="podcast-result-head"><button class="podcast-back-btn" onclick="event.stopPropagation();renderPodcastRadios(podcastResults)">‹</button><div class="search-result-info"><div class="search-result-title">' + escHtml(radio.name || 'Podcast') + '</div><div class="search-result-meta">No playable episodes</div></div></div>';
+    $results.innerHTML = '<div class="podcast-result-head"><button class="podcast-back-btn" onclick="event.stopPropagation();renderPodcastRadios(podcastResults)">‹</button><div class="search-result-info"><div class="search-result-title">' + escHtml(radio.name || 'Podcast') + '</div><div class="search-result-meta">Chưa có tập nào phát được</div></div></div>';
     $results.classList.add('show');
     return;
   }
@@ -327,7 +357,7 @@ function renderPodcastPrograms() {
     '<div class="podcast-result-head">' +
     '<button class="podcast-back-btn" onclick="event.stopPropagation();renderPodcastRadios(podcastResults)">‹</button>' +
     searchThumbHtml(radio.cover) +
-    '<div class="search-result-info"><div class="search-result-title">' + escHtml(radio.name || 'Podcast') + '<span class="tag-podcast">Podcast</span></div><div class="search-result-meta">' + escHtml(radio.djName || (podcastPrograms.length + ' episodes')) + '</div></div>' +
+    '<div class="search-result-info"><div class="search-result-title">' + escHtml(radio.name || 'Podcast') + '<span class="tag-podcast">Podcast</span></div><div class="search-result-meta">' + escHtml(radio.djName || (podcastPrograms.length + ' tập')) + '</div></div>' +
     '</div>' +
     podcastPrograms.map(function (p, i) {
       return '<div class="search-result">' +
@@ -338,7 +368,7 @@ function renderPodcastPrograms() {
         '<div class="search-result-meta">' + escHtml(programMetaText(p)) + '</div>' +
         '</div>' +
         '</div>' +
-        '<button class="add-btn" title="下一首播放" onclick="event.stopPropagation();queuePodcastProgram(' + i + ')">+</button>' +
+        '<button class="add-btn" title="Phát tiếp theo" onclick="event.stopPropagation();queuePodcastProgram(' + i + ')">+</button>' +
         '</div>';
     }).join('');
   $results.classList.add('show');
@@ -347,7 +377,7 @@ function renderPodcastPrograms() {
 function queuePodcastProgram(i) {
   var item = podcastPrograms[i]; if (!item) return;
   queueSongNext(item);
-  showToast('已设为下一首: ' + item.name);
+  showToast('Sẽ phát tiếp theo: ' + item.name);
 }
 function playPodcastProgram(i) {
   var item = podcastPrograms[i]; if (!item) return;
@@ -367,7 +397,7 @@ $input.addEventListener('input', function () {
   }
   if (isMusicSearchMode(searchMode)) {
     setSearchHistorySurface(false);
-    $results.innerHTML = '<div class="search-empty">正在搜索 “' + escHtml(q) + '”…</div>';
+    $results.innerHTML = '<div class="search-empty">Đang tìm “' + escHtml(q) + '”…</div>';
     $results.classList.add('show');
   }
   searchTimer = setTimeout(function () { doSearch(q); }, 180);
@@ -437,42 +467,57 @@ document.addEventListener('click', function (e) {
 updateSearchModeTabs();
 
 function songProviderKey(song) {
-  if (song && (song.provider === 'spotify' || song.source === 'spotify' || song.type === 'spotify' || song.spotifyId || song.spotifyUri)) return 'spotify';
-  if (song && (song.provider === 'qq' || song.source === 'qq' || song.type === 'qq')) return 'qq';
-  if (song && (song.provider === 'qishui' || song.source === 'qishui' || song.type === 'qishui')) return 'qishui';
-  if (song && (song.provider === 'kugou' || song.source === 'kugou' || song.type === 'kugou' || song.hash || song.audioHash)) return 'kugou';
-  return 'netease';
+  if (!song) return 'ytmusic';
+  if (song.type === 'local' || song.source === 'local' || song.provider === 'local' || song.localKey || song.localUrl) return 'local';
+  var raw = String(song.provider || song.source || song.type || '').trim().toLowerCase();
+  if (raw === 'spotify' || song.spotifyId || song.spotifyUri) return 'spotify';
+  if (raw === 'radio' || raw === 'radiobrowser' || song.isLiveStream) return 'radio';
+  if (raw === 'audius' || raw === 'aud') return 'audius';
+  if (raw === 'deezer' || raw === 'dz') return 'deezer';
+  if (raw === 'jiosaavn' || raw === 'saavn' || raw === 'jio') return 'jiosaavn';
+  if (raw === 'soundcloud' || raw === 'sc') return 'soundcloud';
+  if (raw === 'nct' || raw === 'nhaccuatui') return 'nct';
+  if (raw === 'ytmusic' || raw === 'youtube' || raw === 'youtube-music') return 'ytmusic';
+  return 'ytmusic';
 }
 function songSourceTagHtml(song, opts) {
   opts = opts || {};
   var rawKey = song && (song.resolvedPlaybackProvider || song.playbackProvider || song.audioProvider || song.providerResolved || '');
-  var key = /^(netease|qq|kugou|qishui|spotify)$/.test(String(rawKey || '')) ? String(rawKey) : songProviderKey(song);
-  var label = key === 'qq' ? 'QQ' : (key === 'kugou' ? 'KG' : (key === 'qishui' ? 'QS' : (key === 'spotify' ? 'SP' : 'NE')));
+  var key = /^(ytmusic|soundcloud|audius|deezer|jiosaavn|radio|nct|spotify|local)$/.test(String(rawKey || '').toLowerCase())
+    ? String(rawKey).toLowerCase()
+    : songProviderKey(song);
+  var labelMap = { ytmusic: 'YT', soundcloud: 'SC', audius: 'AUD', deezer: 'DZ', jiosaavn: 'JIO', radio: 'FM', nct: 'NCT', spotify: 'SP', local: 'Local' };
+  var label = labelMap[key] || 'YT';
   if (opts.switcher) {
-    return '<button type="button" class="tag-source ' + key + ' control-source-chip" title="切换音源" aria-haspopup="true" onclick="toggleControlSourceSwitcher(event)">' + label + '</button>';
+    return '<button type="button" class="tag-source ' + key + ' control-source-chip" title="Đổi nguồn phát" aria-haspopup="true" onclick="toggleControlSourceSwitcher(event)">' + label + '</button>';
   }
-  return '<span class="tag-source ' + key + '">' + label + '</span>';
+  var liveTag = (song && (song.isLiveStream || key === 'radio')) ? '<span class="tag-live">LIVE</span>' : '';
+  return '<span class="tag-source ' + key + '">' + label + '</span>' + liveTag;
 }
 var controlSourceSwitcherState = { open: false, loading: false, requestId: 0, anchor: null };
 function controlSourceProviders() {
   return [
-    { key: 'netease', label: 'NE', title: '网易云' },
-    { key: 'qq', label: 'QQ', title: 'QQ音乐' },
-    { key: 'kugou', label: 'KG', title: '酷狗' },
-    { key: 'qishui', label: 'QS', title: '汽水' },
+    { key: 'ytmusic', label: 'YT', title: 'YouTube Music' },
+    { key: 'soundcloud', label: 'SC', title: 'SoundCloud' },
+    { key: 'audius', label: 'AUD', title: 'Audius' },
+    { key: 'deezer', label: 'DZ', title: 'Deezer' },
+    { key: 'jiosaavn', label: 'JIO', title: 'JioSaavn' },
+    { key: 'nct', label: 'NCT', title: 'NhacCuaTui' },
     { key: 'spotify', label: 'SP', title: 'Spotify' }
   ];
 }
 function controlSourceProviderTitle(provider) {
   var item = controlSourceProviders().filter(function (p) { return p.key === provider; })[0];
-  return item ? item.title : provider;
+  return item ? item.title : (provider === 'radio' ? 'Radio FM' : provider);
 }
 function controlSourceSearchUrl(provider, query) {
-  if (provider === 'qq') return '/api/qq/search?keywords=' + encodeURIComponent(query) + '&limit=8';
-  if (provider === 'kugou') return '/api/kugou/search?keywords=' + encodeURIComponent(query) + '&limit=8';
-  if (provider === 'qishui') return '/api/qishui/search?keywords=' + encodeURIComponent(query) + '&limit=8';
+  if (provider === 'soundcloud') return '/api/soundcloud/search?keywords=' + encodeURIComponent(query) + '&limit=8';
+  if (provider === 'audius') return '/api/audius/search?keywords=' + encodeURIComponent(query) + '&limit=8';
+  if (provider === 'deezer') return '/api/deezer/search?keywords=' + encodeURIComponent(query) + '&limit=8';
+  if (provider === 'jiosaavn') return '/api/jiosaavn/search?keywords=' + encodeURIComponent(query) + '&limit=8';
+  if (provider === 'nct') return '/api/nct/search?keywords=' + encodeURIComponent(query) + '&limit=8';
   if (provider === 'spotify') return '/api/spotify/search?keywords=' + encodeURIComponent(query) + '&limit=8';
-  return '/api/search?keywords=' + encodeURIComponent(query) + '&limit=10';
+  return '/api/ytmusic/search?keywords=' + encodeURIComponent(query) + '&limit=10';
 }
 function ensureControlSourceSwitcher() {
   var el = document.getElementById('control-source-switcher');
@@ -526,7 +571,7 @@ function renderControlSourceSwitcher(matches) {
   matches = matches || {};
   el.classList.toggle('loading', !!controlSourceSwitcherState.loading);
   el.innerHTML =
-    '<div class="control-source-switcher-head"><span>切换音源</span><small>' + (controlSourceSwitcherState.loading ? '正在匹配' : '保留当前进度') + '</small></div>' +
+    '<div class="control-source-switcher-head"><span>Đổi nguồn phát</span><small>' + (controlSourceSwitcherState.loading ? 'Đang tìm khớp' : 'Giữ nguyên vị trí phát') + '</small></div>' +
     '<div class="control-source-options">' +
     controlSourceProviders().map(function (provider) {
       var entry = matches[provider.key];
@@ -535,9 +580,8 @@ function renderControlSourceSwitcher(matches) {
       var active = provider.key === current;
       var ready = active || !!match;
       var providerLimited = !!(match && provider.key === 'spotify' && match.playable === false);
-      var cleanStatus = active ? '当前' : (providerLimited ? '匹配源' : (match ? '可切换' : (controlSourceSwitcherState.loading ? '检测中' : controlSourceIssueLabel(issue))));
-      var title = active ? '当前音源' : (providerLimited ? (provider.title + ': 播放将自动换源') : (match ? ('切换到 ' + provider.title) : (provider.title + ': ' + controlSourceIssueLabel(issue))));
-      var status = active ? '当前' : (providerLimited ? '匹配源' : (match ? '可切换' : (controlSourceSwitcherState.loading ? '检测中' : '无匹配')));
+      var cleanStatus = active ? 'Đang phát' : (providerLimited ? 'Nguồn khớp' : (match ? 'Có thể đổi' : (controlSourceSwitcherState.loading ? 'Đang kiểm tra' : controlSourceIssueLabel(issue))));
+      var title = active ? 'Nguồn hiện tại' : (providerLimited ? (provider.title + ': Tự động khớp luồng phát') : (match ? ('Chuyển sang ' + provider.title) : (provider.title + ': ' + controlSourceIssueLabel(issue))));
       return '<button type="button" class="control-source-option' + (active ? ' active' : '') + (!ready ? ' disabled' : '') + '" data-source-provider="' + provider.key + '" title="' + escHtml(title) + '" ' + (!ready ? 'disabled ' : '') + 'onclick="switchCurrentSongSource(\'' + provider.key + '\')">' +
         '<span class="tag-source ' + provider.key + '">' + provider.label + '</span>' +
         '<span class="control-source-option-title">' + provider.title + '</span>' +
@@ -603,8 +647,8 @@ function toggleControlSourceSwitcher(e) {
     e.stopPropagation();
   }
   var song = currentControlSong();
-  if (!song || song.type === 'local' || song.source === 'local' || song.localUrl || song.type === 'podcast') {
-    showToast('当前歌曲不支持切换音源');
+  if (!song || song.type === 'local' || song.source === 'local' || song.localUrl || song.type === 'podcast' || song.isLiveStream || songProviderKey(song) === 'radio') {
+    showToast('Bài hát hiện tại không hỗ trợ đổi nguồn phát');
     return;
   }
   var anchor = e && e.currentTarget ? e.currentTarget : null;
@@ -648,8 +692,7 @@ async function switchCurrentSongSource(provider) {
     }
     if (requestId !== controlSourceSwitcherState.requestId) return;
     if (!match) {
-      showSourceFallbackNotice('未找到可切换音源', controlSourceProviderTitle(provider) + ' 暂时没有匹配到同名同歌手版本。');
-      showSourceFallbackNotice('该平台无正版音源', controlSourceProviderTitle(provider) + ': ' + controlSourceIssueLabel(issue));
+      showSourceFallbackNotice('Không tìm thấy nguồn thay thế', controlSourceProviderTitle(provider) + ': ' + controlSourceIssueLabel(issue));
       controlSourceSwitcherState.loading = false;
       renderControlSourceSwitcher(controlSourceSwitcherState.matches || {});
       return;
@@ -660,7 +703,7 @@ async function switchCurrentSongSource(provider) {
     closeControlSourceSwitcher();
     safeRenderQueuePanel('manual-source-switch', { scrollCurrent: miniQueueOpen });
     updateControlTrackInfo(playQueue[currentIdx]);
-    showSourceFallbackNotice('正在切换音源', (song.name || '当前歌曲') + ' -> ' + controlSourceProviderTitle(provider));
+    showSourceFallbackNotice('Đang chuyển nguồn phát', (song.name || 'Bài hát hiện tại') + ' -> ' + controlSourceProviderTitle(provider));
     await playQueueAt(currentIdx, {
       manual: true,
       resumeAt: currentResumeSeconds(0),
@@ -674,7 +717,7 @@ async function switchCurrentSongSource(provider) {
       safeRenderQueuePanel('manual-source-switch-restore', { scrollCurrent: miniQueueOpen });
       updateControlTrackInfo(playQueue[currentIdx]);
     }
-    showSourceFallbackNotice('音源切换失败', '已保留当前播放队列，请稍后再试。');
+    showSourceFallbackNotice('Đổi nguồn phát thất bại', 'Đã giữ nguyên hàng đợi hiện tại, vui lòng thử lại sau.');
   } finally {
     controlSourceSwitcherState.loading = false;
     forcePlaybackControlsInteractive();
@@ -717,10 +760,7 @@ function searchResultMetaText(song) {
   var bits = [];
   if (song.artist) bits.push(song.artist);
   if (song.album) bits.push(song.album);
-  if (songProviderKey(song) === 'qq' && !song.playable) bits.push('QQ 播放需会话/授权');
-  if (songProviderKey(song) === 'kugou' && !song.playable) bits.push('酷狗播放需会话/授权');
-  if (songProviderKey(song) === 'qishui' && !song.playable) bits.push('汽水匹配源，播放会自动换源');
-  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push('Spotify 匹配源，播放会自动换源');
+  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push('Spotify · Tự động khớp luồng phát');
   return bits.join('  ·  ') || songSourceLabel(song);
 }
 function searchResultMetaHtml(song, index) {
@@ -728,10 +768,7 @@ function searchResultMetaHtml(song, index) {
   var artist = String(song.artist || '').trim();
   var bits = [];
   if (song.album) bits.push(song.album);
-  if (songProviderKey(song) === 'qq' && !song.playable) bits.push('QQ 播放需会话/授权');
-  if (songProviderKey(song) === 'kugou' && !song.playable) bits.push('酷狗播放需会话/授权');
-  if (songProviderKey(song) === 'qishui' && !song.playable) bits.push('汽水匹配源，播放会自动换源');
-  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push('Spotify 匹配源，播放会自动换源');
+  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push('Spotify · Tự động khớp luồng phát');
   var tail = bits.length ? (' · ' + escHtml(bits.join('  ·  '))) : '';
   if (!artist) return escHtml(searchResultMetaText(song));
   return '<button class="search-artist-link" type="button" onclick="event.stopPropagation();openSearchResultArtist(' + index + ')">' + escHtml(artist) + '</button>' + tail;
@@ -741,18 +778,11 @@ function openSearchResultArtist(index) {
   if (!song) return;
   openArtistDetailForSong(song);
 }
-function searchIntentPrefersQQ(q) {
-  q = String(q || '').toLowerCase();
-  return /(^|\s)qq($|\s)|qq音乐|qq音樂/.test(q);
-}
-var MUSIC_SEARCH_PROVIDER_ORDER = ['netease', 'qq', 'kugou', 'qishui'];
+var MUSIC_SEARCH_PROVIDER_ORDER = ['ytmusic', 'soundcloud', 'nct'];
 function searchProviderStatus(provider) {
   if (typeof platformStatus === 'function') return platformStatus(provider);
   if (provider === 'spotify') return spotifyLoginStatus;
-  if (provider === 'qishui') return qishuiLoginStatus;
-  if (provider === 'kugou') return kugouLoginStatus;
-  if (provider === 'qq') return qqLoginStatus;
-  return loginStatus;
+  return { loggedIn: true, searchReady: true, publicCatalog: true };
 }
 function searchProviderIsLoggedIn(provider) {
   var st = searchProviderStatus(provider);
@@ -761,40 +791,61 @@ function searchProviderIsLoggedIn(provider) {
 function searchProviderCanSearch(provider) {
   var st = searchProviderStatus(provider) || {};
   var capabilities = st.capabilities || {};
-  if (st.searchReady === true || st.publicCatalog === true || capabilities.search === true) return true;
   if (provider === 'spotify') return !!(st.loggedIn && !st.reauthRequired);
-  // These providers expose public catalogue metadata search. Login still controls
-  // private recommendations, collections and playback rights, not discovery.
-  return provider === 'netease' || provider === 'qq' || provider === 'kugou' || provider === 'qishui';
+  if (st.searchReady === true || st.publicCatalog === true || capabilities.search === true) return true;
+  return /^(ytmusic|soundcloud|audius|deezer|jiosaavn|radio|nct)$/.test(provider);
 }
 function searchModeProvider(mode) {
-  return mode === 'netease' || mode === 'qq' || mode === 'kugou' || mode === 'qishui' ? mode : '';
+  return /^(ytmusic|soundcloud|audius|deezer|jiosaavn|radio|nct|spotify)$/.test(String(mode || '')) ? mode : '';
 }
 function activeSearchProvidersForMode(mode) {
   var specific = searchModeProvider(mode);
   if (specific) return searchProviderCanSearch(specific) ? [specific] : [];
-  return MUSIC_SEARCH_PROVIDER_ORDER.filter(searchProviderCanSearch);
+  return ['all'];
 }
 function searchProviderLoginNotice(mode) {
   var specific = searchModeProvider(mode);
+  if (specific === 'spotify') {
+    return 'Cần kết nối tài khoản Spotify để tìm kiếm trong danh mục Spotify.';
+  }
   if (specific) {
     var meta = typeof platformMeta === 'function' ? platformMeta(specific) : { label: specific };
-    return (meta.label || specific) + ' 搜索能力暂未就绪，请先完成该平台连接';
+    return (meta.label || specific) + ' hiện chưa sẵn sàng để tìm kiếm.';
   }
-  return '当前没有可用的音乐目录搜索源';
+  return 'Hiện không có nguồn tìm kiếm nào khả dụng';
 }
 function searchProviderUrl(provider, q, limit, offset) {
   var suffix = '&limit=' + limit + '&offset=' + Math.max(0, Number(offset) || 0);
-  if (provider === 'qq') return '/api/qq/search?keywords=' + encodeURIComponent(q) + suffix;
-  if (provider === 'kugou') return '/api/kugou/search?keywords=' + encodeURIComponent(q) + suffix;
-  if (provider === 'qishui') return '/api/qishui/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'ytmusic') return '/api/ytmusic/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'soundcloud') return '/api/soundcloud/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'audius') return '/api/audius/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'deezer') return '/api/deezer/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'jiosaavn') return '/api/jiosaavn/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'radio') return '/api/radio/search?keywords=' + encodeURIComponent(q) + suffix;
+  if (provider === 'nct') return '/api/nct/search?keywords=' + encodeURIComponent(q) + suffix;
   if (provider === 'spotify') return '/api/spotify/search?keywords=' + encodeURIComponent(q) + suffix;
-  return '/api/search?keywords=' + encodeURIComponent(q) + suffix;
+  return '/api/search?provider=all&keywords=' + encodeURIComponent(q) + suffix;
+}
+function stripSearchMediaSuffixes(text) {
+  return String(text || '')
+    .replace(/[\(\[（【][^)\]）】]*(?:official\s*(?:music\s*)?(?:video|audio|mv|lyric(?:s)?)|lyric\s*video|music\s*video|hd|4k)[^)\]）】]*[\)\]）】]/gi, ' ')
+    .replace(/(?:\s*[-–—|•·]\s*|\s+)(?:official\s*(?:music\s*)?(?:video|audio|mv|lyric(?:s)?)|lyric\s*video|music\s*video|hd|4k)\s*$/gi, ' ');
+}
+function foldVietnameseSearchText(text) {
+  var s = String(text || '');
+  if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return s.replace(/[\u0110\u0111]/g, function (ch) { return ch === '\u0110' ? 'D' : 'd'; });
+}
+function simpleSearchNormTokens(text) {
+  return foldVietnameseSearchText(stripSearchMediaSuffixes(text)).toLowerCase()
+    .replace(/[（(【\[].*?[）)】\]]/g, ' ')
+    .replace(/[\s·・,，。.!！?？'"“”‘’|\-_/]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
 }
 function simpleSearchNorm(text) {
-  return String(text || '').toLowerCase()
-    .replace(/[（(【\[].*?[）)】\]]/g, '')
-    .replace(/[\s·・,，。.!！?？'"“”‘’|\-_/]+/g, '');
+  return simpleSearchNormTokens(text).join('');
 }
 function searchQueryTokens(text) {
   var source = String(text || '');
@@ -802,7 +853,7 @@ function searchQueryTokens(text) {
   return raw.split(/[\s·・，。,.!?！？"“”‘’()（）【】\[\]\-_/]+/).map(function (token) {
     return simpleSearchNorm(token);
   }).filter(function (token, index, all) {
-    if (!token || /^(qq|网易云|网易云音乐|酷狗|酷狗音乐|汽水|汽水音乐|spotify)$/.test(token)) return false;
+    if (!token || /^(ytmusic|youtube|soundcloud|audius|deezer|jiosaavn|radio|nct|nhaccuatui|spotify)$/.test(token)) return false;
     return all.indexOf(token) === index;
   });
 }
@@ -811,14 +862,14 @@ function searchVersionSignature(text) {
   var raw = source.normalize ? source.normalize('NFKC').toLowerCase() : source.toLowerCase();
   var signatures = [];
   [
-    ['live', /\blive\b|现场|演唱会/],
-    ['remix', /\bremix\b|\bmix\b|混音|重混|dj版|dj\s+version/],
-    ['acoustic', /\bacoustic\b|不插电|木吉他版/],
-    ['instrumental', /\binstrumental\b|伴奏|纯音乐/],
-    ['cover', /\bcover\b|翻唱|致敬版/],
-    ['demo', /\bdemo\b|试听版/],
-    ['sped', /sped\s*up|加速版|变速版/],
-    ['slowed', /slowed|慢速版/]
+    ['live', /\blive\b|trực tiếp|sân khấu/],
+    ['remix', /\bremix\b|\bmix\b|\bdj\b/],
+    ['acoustic', /\bacoustic\b|unplugged/],
+    ['instrumental', /\binstrumental\b|karaoke|beat/],
+    ['cover', /\bcover\b|tribute/],
+    ['demo', /\bdemo\b/],
+    ['sped', /sped\s*up|nightcore/],
+    ['slowed', /slowed|reverb/]
   ].forEach(function (entry) {
     if (entry[1].test(raw)) signatures.push(entry[0]);
   });
@@ -842,21 +893,17 @@ function searchTokenCoverage(tokens, song) {
   return { total: (tokens || []).length, matched: matched, titleMatched: titleMatched, artistMatched: artistMatched };
 }
 function searchMentionsKnownArtist(q, artist) {
-  var rawQ = String(q || '').toLowerCase();
   var rawArtist = String(artist || '').toLowerCase();
   if (!rawArtist) return false;
-  if (/周杰伦|周杰倫|jay\s*chou/.test(rawQ) && /周杰伦|周杰倫|jay\s*chou/.test(rawArtist)) return true;
   var nq = simpleSearchNorm(q);
   var na = simpleSearchNorm(artist);
   return !!(na && na.length >= 2 && nq.indexOf(na) >= 0);
 }
 function searchLooksLikeDerivative(text) {
-  return /(翻唱|cover|伴奏|instrumental|remix|片段|demo|女声|男声|karaoke|完整版\s*cover|抖音版|dj版|合唱版|改编版|赵露思版|超燃|硬曲|剪辑|二创|氛围|浴室|节奏版|进行曲|加速版|慢速版|变速|串烧|tribute|made\s*famous\s*by)/i.test(String(text || ''));
+  return /(cover|instrumental|remix|demo|karaoke|tribute|made\s*famous\s*by|sped\s*up|slowed)/i.test(String(text || ''));
 }
 var SOURCE_SWITCH_BLOCKED_ARTIST_TOKENS = ['asablue'];
-var SOURCE_SWITCH_STRICT_ARTIST_ALIASES = [
-  ['周杰伦', 'jaychou', 'zhoujielun']
-];
+var SOURCE_SWITCH_STRICT_ARTIST_ALIASES = [];
 function sourceSwitchArtistParts(song) {
   if (typeof artistNameParts === 'function') return artistNameParts(song);
   var parts = [];
@@ -871,7 +918,9 @@ function sourceSwitchArtistParts(song) {
   return parts.map(simpleSearchNorm).filter(Boolean);
 }
 function sourceSwitchPartMatches(a, b) {
-  return !!(a && b && (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0));
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return Math.min(a.length, b.length) >= 4 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0);
 }
 function sourceSwitchPartsOverlap(sourceParts, candidateParts) {
   return sourceParts.some(function (sourcePart) {
@@ -900,14 +949,32 @@ function sourceSwitchCandidateHasUnexpectedArtist(sourceParts, candidateParts) {
     return !sourceParts.some(function (sourcePart) { return sourceSwitchPartMatches(sourcePart, candidatePart); });
   });
 }
+function sourceCandidateTitleMatches(sourceRawTitle, candidateRawTitle) {
+  var toksA = simpleSearchNormTokens(sourceRawTitle);
+  var toksB = simpleSearchNormTokens(candidateRawTitle);
+  if (!toksA.length || !toksB.length) return false;
+  var strA = toksA.join('');
+  var strB = toksB.join('');
+  if (strA === strB) return true;
+  var shorter = strA.length <= strB.length ? toksA : toksB;
+  var longer = strA.length <= strB.length ? toksB : toksA;
+  var shorterStr = shorter.join('');
+  var longerStr = longer.join('');
+  if (shorterStr.length < 6) return false;
+  if ((shorterStr.length / Math.max(1, longerStr.length)) < 0.55) return false;
+  return shorter.every(function (tok) { return longer.indexOf(tok) >= 0; });
+}
 function sourceCandidateRejectReason(source, candidate, provider) {
   if (!source || !candidate) return 'no_source';
-  var sourceTitle = simpleSearchNorm(source.name || source.title || '');
-  var candidateTitle = simpleSearchNorm(candidate.name || candidate.title || '');
-  if (!sourceTitle || !candidateTitle || sourceTitle !== candidateTitle) return 'title_mismatch';
+  if (!sourceCandidateTitleMatches(source.name || source.title || '', candidate.name || candidate.title || '')) return 'title_mismatch';
   if (sourceSwitchSongHasBlockedArtist(candidate)) return 'blocked_artist';
+  var sourceRaw = String(((source && source.name) || '') + ' ' + ((source && source.album) || '')).toLowerCase();
   var raw = String(((candidate && candidate.name) || '') + ' ' + ((candidate && candidate.artist) || '') + ' ' + ((candidate && candidate.album) || '')).toLowerCase();
-  if (searchLooksLikeDerivative(raw)) return 'derivative';
+  var sourceSig = searchVersionSignature(sourceRaw);
+  var candSig = searchVersionSignature(String((candidate && candidate.name) || '') + ' ' + String((candidate && candidate.album) || ''));
+  if ((!sourceSig && (candSig || searchLooksLikeDerivative(raw))) || (sourceSig && candSig && candSig !== sourceSig) || /mashup|nightcore|\b8d\b/i.test(raw) && !/mashup|nightcore|\b8d\b/i.test(sourceRaw)) {
+    return 'derivative';
+  }
   var sourceParts = sourceSwitchArtistParts(source);
   var candidateParts = sourceSwitchArtistParts(candidate);
   if (!sourceParts.length || !candidateParts.length || !sourceSwitchPartsOverlap(sourceParts, candidateParts)) return 'artist_mismatch';
@@ -915,12 +982,11 @@ function sourceCandidateRejectReason(source, candidate, provider) {
   return '';
 }
 function controlSourceIssueLabel(issue) {
-  if (issue === 'blocked_artist' || issue === 'derivative') return '翻唱禁用';
-  if (issue === 'artist_mismatch' || issue === 'artist_extra') return '非原唱版本';
-  return '无正版音源';
+  if (issue === 'blocked_artist' || issue === 'derivative') return 'Bản cover bị lọc';
+  if (issue === 'artist_mismatch' || issue === 'artist_extra') return 'Khác nghệ sĩ gốc';
+  return 'Chưa có nguồn phát';
 }
 var SEARCH_ORIGINAL_ARTIST_HINTS = [
-  { titles: ['日落大道'], artists: ['梁博'] },
   { titles: ['beautyandabeat', 'beauty and a beat'], artists: ['justin bieber', 'nicki minaj'] }
 ];
 function canonicalOriginalArtistsForSearch(q, song) {
@@ -1010,13 +1076,13 @@ function scoreSongSearchResult(song, q, sourceIndex) {
   if (song && song.playable === false) score -= 6;
   return score;
 }
-function mergeSongSearchResults(neteaseSongs, qqSongs, kugouSongs, qishuiSongs, spotifySongs, limit, q) {
+function mergeSongSearchResults(groups, limit, q) {
   var out = [];
   var providerSeen = {};
   var canonicalSeen = {};
   function push(song, sourceIndex) {
     if (!song || !song.name) return;
-    var key = songProviderKey(song) + ':' + (song.mid || song.id || (song.name + '|' + song.artist));
+    var key = songProviderKey(song) + ':' + (song.id || (song.name + '|' + song.artist));
     if (providerSeen[key]) return;
     providerSeen[key] = true;
     song._searchScore = scoreSongSearchResult(song, q, sourceIndex);
@@ -1029,11 +1095,9 @@ function mergeSongSearchResults(neteaseSongs, qqSongs, kugouSongs, qishuiSongs, 
     if (canonicalKey) canonicalSeen[canonicalKey] = out.length;
     out.push(song);
   }
-  (neteaseSongs || []).forEach(function (song, i) { push(song, i); });
-  (qqSongs || []).forEach(function (song, i) { push(song, i); });
-  (kugouSongs || []).forEach(function (song, i) { push(song, i); });
-  (qishuiSongs || []).forEach(function (song, i) { push(song, i); });
-  (spotifySongs || []).forEach(function (song, i) { push(song, i); });
+  (groups || []).forEach(function (list) {
+    (list || []).forEach(function (song, i) { push(song, i); });
+  });
   out.sort(function (a, b) { return (b._searchScore || 0) - (a._searchScore || 0); });
   return out.slice(0, limit);
 }
@@ -1048,7 +1112,7 @@ function mergeUniqueSearchSongPools(existing, incoming) {
   var canonicalSeen = {};
   function push(song) {
     if (!song || !song.name || out.length >= MUSIC_SEARCH_MAX_RESULTS) return;
-    var providerKey = songProviderKey(song) + ':' + (song.mid || song.id || (song.name + '|' + song.artist));
+    var providerKey = songProviderKey(song) + ':' + (song.id || (song.name + '|' + song.artist));
     var canonicalKey = searchCanonicalSongKey(song);
     if (providerSeen[providerKey] || (canonicalKey && canonicalSeen[canonicalKey])) return;
     providerSeen[providerKey] = true;
@@ -1064,26 +1128,26 @@ async function fetchMusicSearchResults(q, mode, previousPages) {
   var providers = activeSearchProvidersForMode(mode);
   if (!providers.length) {
     searchProviderNotice = searchProviderLoginNotice(mode);
-    return { songs: [], providerPages: {}, hasMore: false };
+    return { songs: [], providerPages: {}, hasMore: false, needsSpotifyLogin: mode === 'spotify' };
   }
   previousPages = previousPages && typeof previousPages === 'object' ? previousPages : null;
   var providerPages = {};
   Object.keys(previousPages || {}).forEach(function (provider) {
     providerPages[provider] = Object.assign({}, previousPages[provider]);
   });
-  var pageLimitByProvider = { netease: 18, qq: 12, kugou: 12, qishui: 12, spotify: 10 };
+  var pageLimitByProvider = { all: 24, ytmusic: 20, soundcloud: 16, audius: 16, deezer: 16, jiosaavn: 16, radio: 20, nct: 16, spotify: 12 };
   var fetchProviders = providers.filter(function (provider) {
     return !previousPages || !previousPages[provider] || previousPages[provider].hasMore;
   });
   var result = await Promise.allSettled(fetchProviders.map(function (provider) {
     var previous = previousPages && previousPages[provider];
     var offset = previous ? Math.max(0, Number(previous.nextOffset) || 0) : 0;
-    var limit = pageLimitByProvider[provider] || 12;
+    var limit = pageLimitByProvider[provider] || 16;
     return apiJson(searchProviderUrl(provider, q, limit, offset)).then(function (value) {
       return { provider: provider, offset: offset, requestedLimit: limit, value: value || {} };
     });
   }));
-  var songsByProvider = { netease: [], qq: [], kugou: [], qishui: [], spotify: [] };
+  var groups = [];
   fetchProviders.forEach(function (provider, index) {
     var entry = result[index];
     if (!entry || entry.status !== 'fulfilled') {
@@ -1109,27 +1173,26 @@ async function fetchMusicSearchResults(q, mode, previousPages) {
       total: Number(value.total) || 0,
       failed: false
     };
-    songsByProvider[provider] = songs;
+    groups.push(songs);
     if (value.message && !songs.length && !searchProviderNotice) searchProviderNotice = value.message;
   });
-  var songs = mergeSongSearchResults(
-    songsByProvider.netease,
-    songsByProvider.qq,
-    songsByProvider.kugou,
-    songsByProvider.qishui,
-    songsByProvider.spotify,
-    MUSIC_SEARCH_MAX_RESULTS,
-    q
-  );
-  return { songs: songs, providerPages: providerPages, hasMore: searchProviderPagesHaveMore(providerPages) };
+  var songs = mergeSongSearchResults(groups, MUSIC_SEARCH_MAX_RESULTS, q);
+  return { songs: songs, providerPages: providerPages, hasMore: searchProviderPagesHaveMore(providerPages), needsSpotifyLogin: false };
 }
 function searchSongResultHtml(s, i) {
     var vipTag = songVipTagHtml(s);
     var sourceTag = songSourceTagHtml(s);
     var sourceClass = songProviderKey(s) + '-source';
     var thumb = songCoverSrc(s, 80);
-    var imgTag = thumb
-      ? '<img src="' + thumb + '" alt="" loading="lazy" onerror="this.style.opacity=0.2">'
+    var safeThumb = thumb
+      ? (typeof safeImgSrcAttr === 'function'
+        ? safeImgSrcAttr(thumb)
+        : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(thumb).trim())
+          ? ''
+          : (typeof escHtml === 'function' ? escHtml(thumb) : String(thumb)).replace(/"/g, '&quot;')))
+      : '';
+    var imgTag = safeThumb
+      ? '<img src="' + safeThumb + '" alt="" loading="lazy" onerror="this.style.opacity=0.2">'
       : '<div style="width:40px;height:40px;border-radius:6px;background:rgba(255,255,255,0.06);flex-shrink:0"></div>';
     return '<div class="search-result ' + sourceClass + '">' +
       '<div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0" onclick="playSearchResult(' + i + ')">' +
@@ -1139,17 +1202,17 @@ function searchSongResultHtml(s, i) {
       '<div class="search-result-meta">' + searchResultMetaHtml(s, i) + '</div>' +
       '</div>' +
       '</div>' +
-      '<button class="song-action-btn' + (isSongLiked(s) ? ' liked' : '') + '" data-like-index="' + i + '" title="' + (isSongLiked(s) ? '取消红心' : '红心喜欢') + '" onclick="event.stopPropagation();toggleLikeSearchResult(' + i + ')">' + heartIconSvg() + '</button>' +
-      '<button class="song-action-btn" title="收藏到歌单" onclick="event.stopPropagation();collectSearchResult(' + i + ')">' + playlistPlusIconSvg() + '</button>' +
-      '<button class="add-btn" title="下一首播放" onclick="event.stopPropagation();queueSearchResult(' + i + ')">+</button>' +
+      '<button class="song-action-btn' + (isSongLiked(s) ? ' liked' : '') + '" data-like-index="' + i + '" title="' + (isSongLiked(s) ? 'Bỏ yêu thích' : 'Yêu thích') + '" onclick="event.stopPropagation();toggleLikeSearchResult(' + i + ')">' + heartIconSvg() + '</button>' +
+      '<button class="song-action-btn" title="Lưu vào danh sách phát" onclick="event.stopPropagation();collectSearchResult(' + i + ')">' + playlistPlusIconSvg() + '</button>' +
+      '<button class="add-btn" title="Phát tiếp theo" onclick="event.stopPropagation();queueSearchResult(' + i + ')">+</button>' +
       '</div>';
 }
 function searchLoadMoreSentinelHtml() {
   var remaining = Math.max(0, searchMusicRenderState.songs.length - searchMusicRenderState.visibleCount);
   if (!remaining && !searchMusicRenderState.remoteHasMore && !searchMusicRenderState.loadingMore) return '';
   var label = searchMusicRenderState.loadingMore
-    ? '正在加载更多歌曲…'
-    : (remaining ? ('继续滚动加载 · 当前还有 ' + remaining + ' 首') : '继续滚动加载更多歌曲');
+    ? 'Đang tải thêm bài hát…'
+    : (remaining ? ('Cuộn tiếp để tải · Còn ' + remaining + ' bài') : 'Cuộn tiếp để tải thêm kết quả');
   return '<div class="search-empty search-load-more" data-search-load-more="1" role="status">' + label + '</div>';
 }
 function refreshSearchLoadMoreSentinel() {
@@ -1261,11 +1324,31 @@ function renderSongSearchResults(songs) {
   observeSearchLoadMoreSentinel();
 }
 
+function isDirectPlaylistImportUrl(q) {
+  q = String(q || '').trim();
+  if (!/^https?:\/\//i.test(q)) return false;
+  return /^https?:\/\/(?:(?:[^/?#]+\.)?(?:youtube\.com|music\.youtube\.com|youtu\.be)\/(?:[^#]*[?&]list=|playlist(?:\/|$|[?#]))|(?:[^/?#]+\.)?soundcloud\.com(?:\/|$|[?#])|(?:[^/?#]+\.)?nhaccuatui\.com\/(?:[^?#]*\/)?(?:playlist|album)\/|(?:[^/?#]+\.)?deezer\.com\/(?:[^?#]*\/)?playlist\/\d+|(?:[^/?#]+\.)?audius\.co\/(?:[^?#]*\/)?(?:playlist|playlists|album)\/|(?:[^/?#]+\.)?(?:jiosaavn|saavn)\.com\/(?:[^?#]*\/)?(?:featured|s\/playlist|playlist)\/)/i.test(q);
+}
 async function doSearch(q, opts) {
   opts = opts || {};
   q = String(q || '').trim();
   if (!q) {
+    if (searchMode === 'radio') {
+      loadTopRadioStations();
+      return;
+    }
     if (!renderSearchHistory() && searchMode === 'podcast') loadPodcastHot();
+    return;
+  }
+  if (isDirectPlaylistImportUrl(q) && typeof importPublicPlaylistFromUrl === 'function') {
+    setSearchHistorySurface(false);
+    $results.innerHTML = '<div class="search-empty">Đang nhập danh sách phát từ liên kết...</div>';
+    $results.classList.add('show');
+    var imported = await importPublicPlaylistFromUrl(q);
+    if (imported) {
+      $results.classList.remove('show');
+      if ($input) $input.value = '';
+    }
     return;
   }
   if (searchMode === 'podcast') {
@@ -1284,7 +1367,11 @@ async function doSearch(q, opts) {
       resetSearchMusicRenderState();
       playlist = [];
       searchLastResultQuery = '';
-      $results.innerHTML = '<div class="search-empty">' + escHtml(searchProviderNotice || '没有找到相关歌曲') + '</div>';
+      if (searchData && searchData.needsSpotifyLogin) {
+        $results.innerHTML = '<div class="search-empty"><div>' + escHtml(searchProviderNotice) + '</div><button class="modal-btn primary" type="button" style="margin-top:10px" onclick="showLoginModal({ provider: \'spotify\', source: \'search-spotify\' })">Kết nối Spotify</button></div>';
+      } else {
+        $results.innerHTML = '<div class="search-empty">' + escHtml(searchProviderNotice || 'Không tìm thấy bài hát phù hợp') + '</div>';
+      }
       $results.classList.add('show');
       return;
     }
@@ -1305,11 +1392,11 @@ async function doSearch(q, opts) {
       resetSearchMusicRenderState();
       playlist = [];
       searchLastResultQuery = '';
-      $results.innerHTML = '<div class="search-empty">搜索暂时失败，请稍后重试</div>';
+      $results.innerHTML = '<div class="search-empty">Tìm kiếm tạm thời thất bại, vui lòng thử lại sau</div>';
       $results.classList.add('show');
     }
   }
 }
 
 // ============================================================
-//  音频上下文 & 频谱分析
+//  Ngữ cảnh âm thanh & Phân tích phổ tần

@@ -1,0 +1,96 @@
+name: Bug Report
+description: Report a bug, crash, playback failure, or visual glitch in Mineradio Global
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report an issue! Please check existing issues first and **never attach `.cookie`, `.spotify-*.json`, tokens, or private local paths**.
+
+  - type: input
+    id: version
+    attributes:
+      label: Mineradio Global Version
+      description: Version shown in Settings or the installer filename.
+      placeholder: "e.g. v3.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: OS & GPU Environment
+      description: Windows version, CPU, and GPU (integrated or discrete).
+      placeholder: "e.g. Windows 11 24H2 x64, Intel Core i5-1334U, Intel UHD Graphics"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: Active UI Language
+      options:
+        - English (en)
+        - Tiếng Việt (vi)
+        - 日本語 (ja)
+        - 한국어 (ko)
+        - 中文 (zh)
+        - Español (es)
+        - Auto-detect
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Audio Playback / Provider
+        - Global Live Radio (Radio Browser)
+        - 3D Particle Stage / Cinema Camera
+        - 3D / Desktop Lyrics
+        - Wallpaper Engine / Full Desktop Mode (WorkerW)
+        - Visual FX Console / 3D Playlist Shelf
+        - Performance / GPU Tiering / Ultra-Lite 2D
+        - Localization (i18n)
+        - Installer / Startup
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug.
+      placeholder: Describe what went wrong and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to trigger the issue.
+      value: |
+        1. Launch Mineradio Global
+        2. Go to '...'
+        3. Click on '...'
+        4. Observe error
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Console / App Logs (Redacted)
+      description: Paste any sanitized error messages or screenshots. Ensure no tokens or cookies are included.
+      render: text
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy & Hygiene Confirmation
+      options:
+        - label: I confirm I have removed all cookies, OAuth tokens, credentials, and private paths from logs/screenshots.
+          required: true

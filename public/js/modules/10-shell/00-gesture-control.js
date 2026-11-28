@@ -1,17 +1,17 @@
 // ============================================================
-function startHeadTracking() { }     // stub: 兼容旧调用
+function startHeadTracking() { }     // stub: tương thích lệnh gọi cũ
 function stopHeadTracking() { }      // stub
 
 var gestureVideo = null, gestureCamera = null, gestureHands = null;
 var gestureActive = false;
-// 21 个关键点的平滑缓存 (EMA): [{x,y}, ...]
+// Bộ đệm làm mượt 21 điểm mốc (EMA): [{x,y}, ...]
 var handLmSmooth = null;
 var handLmLastSeen = 0;
-// 捏合状态
+// Trạng thái chụm ngón
 var pinchState = { active: false, lastX: 0, lastY: 0, lastT: 0 };
-// 物理旋转: 给 particles 一个角速度, 每帧衰减
+// Xoay vật lý: cấp vận tốc góc cho particles, suy giảm mỗi khung hình
 var particleSpin = { vx: 0, vy: 0, damping: 0.90 };
-// 手势驱动的总旋转 (累计角度), 输出到 particles
+// Tổng góc xoay điều khiển bởi cử chỉ (góc tích lũy), xuất ra particles
 var gestureRotation = { x: 0, y: 0 };
 var gestureGrip = { value: 0, target: 0, openness: 1, lastState: 'open', pulse: 0 };
 var gestureActionState = {
@@ -88,9 +88,9 @@ function rebaseParticleRotationIfNeeded() {
   rebaseParticleRotationAxis('x');
   rebaseParticleRotationAxis('y');
 }
-// 手骨架 canvas
+// Canvas khung xương bàn tay
 var handCanvas = null, handCanvasCtx = null;
-// 平滑系数 (越小越平滑, 但反应越慢)
+// Hệ số làm mượt (càng nhỏ càng mượt, nhưng phản hồi càng chậm)
 var HAND_SMOOTH_ALPHA = 0.35;
 
 function normalizeGestureSensitivity(value) {
@@ -162,7 +162,7 @@ function setGestureCandidate(candidate, now, holdMs, label, detail) {
     gestureActionState.fired = false;
   }
   var progress = Math.max(0, Math.min(1, (now - gestureActionState.since) / Math.max(1, holdMs)));
-  showGestureHUD(label, progress, gestureActionState.fired ? '已执行，松手后可再次触发' : detail);
+  showGestureHUD(label, progress, gestureActionState.fired ? 'Đã thực hiện, thả tay để kích hoạt lại' : detail);
   return progress;
 }
 
@@ -174,22 +174,22 @@ function executeGesturePlayerAction(action, now, cooldownMs) {
   try {
     if (action === 'play') {
       Promise.resolve(togglePlay()).catch(function () { });
-      showToast('手势: 播放 / 暂停');
+      showToast('Cử chỉ: Phát / Tạm dừng');
     } else if (action === 'like') {
       if (typeof toggleLikeCurrent === 'function') toggleLikeCurrent();
-      showToast('手势: 喜欢当前歌曲');
+      showToast('Cử chỉ: Thích bài hiện tại');
     } else if (action === 'lyrics') {
       if (typeof setParticleLyricsSilently === 'function') {
         setParticleLyricsSilently(!fx.particleLyrics);
         saveLyricLayout({ user: true, reason: 'gesture-lyrics' });
-        showToast(fx.particleLyrics ? '手势: 已显示歌词' : '手势: 已隐藏歌词');
+        showToast(fx.particleLyrics ? 'Cử chỉ: Đã hiện lời bài hát' : 'Cử chỉ: Đã ẩn lời bài hát');
       }
     } else if (action === 'next') {
       nextTrack(true);
-      showToast('手势: 下一首');
+      showToast('Cử chỉ: Bài tiếp theo');
     } else if (action === 'previous') {
       prevTrack(true);
-      showToast('手势: 上一首');
+      showToast('Cử chỉ: Bài trước');
     }
     return true;
   } catch (e) {
@@ -217,7 +217,7 @@ function updateGestureSwipeAction(palm, openness, now, profile) {
   gestureActionState.fired = false;
   gestureActionState.swipeAnchor = null;
   executeGesturePlayerAction(action, now, profile.cooldown);
-  showGestureHUD(dx < 0 ? '左滑 · 下一首' : '右滑 · 上一首', 1, '已执行，回到中央后可继续');
+  showGestureHUD(dx < 0 ? 'Vuốt trái · Bài tiếp' : 'Vuốt phải · Bài trước', 1, 'Đã thực hiện, đưa tay về giữa để tiếp tục');
   return true;
 }
 
@@ -246,7 +246,7 @@ function updateGesturePlayerActions(lm, palm, openness, pinchDist, isPinch, isFi
     return false;
   }
   if (pose === 'volume') {
-    var volumeProgress = setGestureCandidate('volume', now, profile.volumeHold, '食指音量', '保持后上下移动调节音量');
+    var volumeProgress = setGestureCandidate('volume', now, profile.volumeHold, 'Ngón trỏ âm lượng', 'Giữ rồi di chuyển lên/xuống để chỉnh âm lượng');
     if (volumeProgress >= 1 && !gestureActionState.volumeArmed) {
       gestureActionState.volumeArmed = true;
       gestureActionState.volumeBaseY = palm.y;
@@ -259,15 +259,15 @@ function updateGesturePlayerActions(lm, palm, openness, pinchDist, isPinch, isFi
         gestureActionState.volumeLastApply = now;
         if (typeof setVolume === 'function') setVolume(nextVolume, true);
       }
-      showGestureHUD('音量 ' + Math.round(nextVolume * 100) + '%', nextVolume, '食指向上增加 · 向下降低');
+      showGestureHUD('Âm lượng ' + Math.round(nextVolume * 100) + '%', nextVolume, 'Đưa ngón trỏ lên để tăng · xuống để giảm');
     }
     return true;
   }
 
   var labels = {
-    play: ['V 手势 · 播放', '保持以播放 / 暂停'],
-    like: ['拇指向上 · 喜欢', '保持以收藏 / 取消收藏'],
-    lyrics: ['三指 · 歌词', '保持以显示 / 隐藏歌词']
+    play: ['Chữ V · Phát nhạc', 'Giữ để phát / tạm dừng'],
+    like: ['Ngón cái lên · Thích', 'Giữ để thích / bỏ thích'],
+    lyrics: ['Ba ngón · Lời bài hát', 'Giữ để hiện / ẩn lời bài hát']
   };
   var progress = setGestureCandidate(pose, now, profile.hold, labels[pose][0], labels[pose][1]);
   if (progress >= 1) executeGesturePlayerAction(pose, now, profile.cooldown);
@@ -292,7 +292,7 @@ function toggleGesturePlayerActions() {
   resetGesturePlayerActionState(true);
   applyGestureSettingsUi();
   saveLyricLayout({ user: true, reason: 'gesturePlayerActions' });
-  showToast(fx.gesturePlayerActions ? '播放器手势已开启' : '仅保留粒子视觉手势');
+  showToast(fx.gesturePlayerActions ? 'Đã bật cử chỉ điều khiển phát' : 'Chỉ giữ cử chỉ tương tác hạt');
 }
 
 function toggleGestureHandOverlay() {
@@ -300,7 +300,7 @@ function toggleGestureHandOverlay() {
   applyGestureSettingsUi();
   if (!fx.gestureHandOverlay && handCanvasCtx) handCanvasCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
   saveLyricLayout({ user: true, reason: 'gestureHandOverlay' });
-  showToast(fx.gestureHandOverlay ? '手部光迹已显示' : '手部光迹已隐藏，识别继续运行');
+  showToast(fx.gestureHandOverlay ? 'Đã hiện vệt sáng bàn tay' : 'Đã ẩn vệt sáng bàn tay, nhận diện vẫn chạy');
 }
 
 function setGestureSensitivity(mode) {
@@ -318,15 +318,15 @@ function gestureInferenceIntervalMs() {
 }
 
 function gestureModelComplexity() {
-  // 手势是显式开启的交互能力，识别可靠性优先于模型降档。
-  // 帧率仍按性能档限流，低配机不会因此把推理频率拉高。
+  // Cử chỉ là tính năng tương tác bật chủ động, ưu tiên độ tin cậy nhận diện hơn là hạ cấp mô hình.
+  // Tốc độ khung hình vẫn giới hạn theo mức hiệu năng, máy cấu hình thấp sẽ không bị đẩy tần suất suy luận lên cao.
   return 1;
 }
 
 function gestureHostVisible() {
   if (typeof desktopRuntimeState === 'object' && desktopRuntimeState && desktopRuntimeState.desktop) {
-    // 完整桌面模式会把同一个 Mineradio HWND 嵌入桌面；此时 Electron
-    // 的 isVisible/isMinimized 可能不代表用户肉眼看到的桌面宿主。
+    // Chế độ desktop đầy đủ nhúng cùng một HWND Mineradio vào màn hình nền; lúc này
+    // isVisible/isMinimized của Electron có thể không phản ánh đúng trạng thái hiển thị trước mắt người dùng.
     if (desktopRuntimeState.embedded === true || desktopRuntimeState.interactive === true) return true;
     return desktopRuntimeState.minimized !== true && desktopRuntimeState.visible !== false;
   }
@@ -416,7 +416,7 @@ async function startGestureControl() {
 }
 
 async function startGestureControlInternal(epoch) {
-  showToast('正在加载手势识别…');
+  showToast('Đang tải nhận diện cử chỉ…');
   try {
     var desktopApi = typeof getDesktopWindowApi === 'function' ? getDesktopWindowApi() : window.desktopWindow;
     if (desktopApi && typeof desktopApi.requestGestureCameraPermission === 'function') {
@@ -433,7 +433,7 @@ async function startGestureControlInternal(epoch) {
     gestureVideo.style.display = 'none';
     document.body.appendChild(gestureVideo);
     gestureHands = new Hands({ locateFile: function (f) { return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f; } });
-    // modelComplexity:1 比 0 更稳定, 但仍流畅. 提高 confidence 减少误检
+    // modelComplexity:1 ổn định hơn 0 mà vẫn mượt. Tăng confidence để giảm nhận nhầm
     gestureHands.setOptions({ maxNumHands: 1, modelComplexity: gestureModelComplexity(), minDetectionConfidence: 0.58, minTrackingConfidence: 0.55 });
     gestureHands.onResults(function (res) {
       if (!gestureActive) return;
@@ -450,8 +450,8 @@ async function startGestureControlInternal(epoch) {
       try {
         await gestureHands.send({ image: gestureVideo });
       } catch (error) {
-        // camera_utils 只会在 onFrame Promise resolve 后排下一帧；这里若把
-        // 单帧错误继续抛出，整条摄像头 RAF 会永久停止。
+        // camera_utils chỉ lên lịch khung hình tiếp theo sau khi onFrame Promise resolve; nếu ném tiếp lỗi từng khung hình ở đây,
+        // toàn bộ vòng RAF của camera sẽ dừng vĩnh viễn.
         gestureInferenceErrorCount++;
         if (now - gestureLastInferenceErrorAt > 5000) {
           gestureLastInferenceErrorAt = now;
@@ -468,14 +468,14 @@ async function startGestureControlInternal(epoch) {
     }
     gestureActive = true;
     setGestureLifecycleState('active');
-    // 准备 hand canvas
+    // Chuẩn bị hand canvas
     handCanvas = document.getElementById('hand-canvas');
     handCanvasCtx = handCanvas.getContext('2d');
     resizeHandCanvas();
     handCanvas.classList.toggle('show', fx.gestureHandOverlay !== false);
     applyGestureSettingsUi();
-    showToast('手势已开启: 粒子交互 + 播放控制');
-    showGestureHUD('待命', 0, '把手放进视野');
+    showToast('Đã bật cử chỉ: tương tác hạt + điều khiển phát');
+    showGestureHUD('Chờ lệnh', 0, 'Đưa tay vào khung hình');
     return true;
   } catch (e) {
     if (epoch !== gestureStartEpoch || !fx || fx.cam !== 'gesture') {
@@ -485,7 +485,7 @@ async function startGestureControlInternal(epoch) {
     console.warn('Gesture failed:', e);
     cleanupGestureControlRuntime('error');
     var denied = /NotAllowed|Permission|permission|GESTURE_CAMERA/i.test(String(e && (e.name + ' ' + e.message) || e || ''));
-    showToast(denied ? '摄像头权限未开启，请在 Windows 隐私设置中允许桌面应用访问摄像头' : '手势启动失败，请检查摄像头是否被其他程序占用');
+    showToast(denied ? 'Chưa bật quyền camera, vui lòng cho phép ứng dụng desktop truy cập camera trong Cài đặt quyền riêng tư Windows' : 'Khởi động cử chỉ thất bại, hãy kiểm tra camera có đang bị ứng dụng khác chiếm dụng không');
     persistGestureCameraDisabled(e && (e.message || e.name) || e || 'startup-failed');
     return false;
   }
@@ -538,7 +538,7 @@ function resizeHandCanvas() {
 window.addEventListener('resize', resizeHandCanvas);
 
 function onHandLost() {
-  // 平滑淡出, 不立即清零 — 给一点缓冲
+  // Làm mờ mượt, không xóa về 0 ngay — chừa một khoảng đệm
   if (pinchState.active) pinchState.active = false;
   gestureGrip.target = 0;
   resetGesturePlayerActionState(true);
@@ -547,11 +547,11 @@ function onHandLost() {
   if (performance.now() - handLmLastSeen > 600) {
     handLmSmooth = null;
     if (handCanvasCtx) handCanvasCtx.clearRect(0, 0, innerWidth, innerHeight);
-    showGestureHUD('待命', 0, '把手放进视野');
+    showGestureHUD('Chờ lệnh', 0, 'Đưa tay vào khung hình');
   }
 }
 
-// 把单帧 21 个 landmark 平滑到 handLmSmooth, 镜像 X (摄像头是反的)
+// Làm mượt 21 landmark của một khung hình vào handLmSmooth, lật gương trục X (camera bị ngược)
 function smoothLandmarks(lm) {
   if (!handLmSmooth) {
     handLmSmooth = lm.map(function (p) { return { x: 1 - p.x, y: p.y, z: p.z || 0 }; });
@@ -567,7 +567,7 @@ function smoothLandmarks(lm) {
   return handLmSmooth;
 }
 
-// 手掌中心 ≈ wrist(0) 和 mcp 平均 (5,9,13,17 是各指根)
+// Tâm lòng bàn tay ≈ trung bình wrist(0) và các khớp mcp (5,9,13,17 là gốc các ngón)
 function palmCenter(lm) {
   var px = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
   var py = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5;
@@ -588,7 +588,7 @@ function processHandFrame(rawLm) {
   handLmLastSeen = performance.now();
   var lm = smoothLandmarks(rawLm);
 
-  // 推开粒子位置: 手掌中心 (而非单一食指)
+  // Vị trí đẩy hạt: tâm lòng bàn tay (không chỉ một ngón trỏ đơn lẻ)
   var palm = palmCenter(lm);
   var openness = handOpenness(lm, palm);
   gestureGrip.openness += (openness - gestureGrip.openness) * 0.28;
@@ -599,7 +599,7 @@ function processHandFrame(rawLm) {
   var handLocalX = ndcX * PLANE_SIZE * 0.62;
   var handLocalY = ndcY * PLANE_SIZE * 0.62;
   if (particleLocalPointFromNdc(ndcX, ndcY, particlePointerLocalHit)) {
-    // 平滑推动 (避免 uHandXY 跳变)
+    // Đẩy mượt (tránh uHandXY bị giật)
     handLocalX = particlePointerLocalHit.x;
     handLocalY = particlePointerLocalHit.y;
   }
@@ -609,7 +609,7 @@ function processHandFrame(rawLm) {
   var tgtActive = 0.44 + openness * 0.56;
   uniforms.uHandActive.value += (tgtActive - uniforms.uHandActive.value) * 0.26;
 
-  // 捏合检测 (拇指 4 与食指 8)
+  // Phát hiện chụm ngón (ngón cái 4 và ngón trỏ 8)
   var pinchDist = Math.hypot(lm[8].x - lm[4].x, lm[8].y - lm[4].y);
   var isPinch = pinchDist < 0.075 && openness > 0.28;
   var isFist = !isPinch && gripTarget > 0.68;
@@ -623,14 +623,14 @@ function processHandFrame(rawLm) {
     pinchState.lastT = performance.now();
     particleSpin.vx = particleSpin.vy = 0;
     gestureGrip.target = Math.min(0.34, gestureGrip.target);
-    if (!playerActionVisible) showGestureHUD('捏合拖动', 1, '移动手掌 -> 旋转封面');
+    if (!playerActionVisible) showGestureHUD('Chụm kéo', 1, 'Di chuyển tay -> Xoay ảnh bìa');
   } else if (isPinch && pinchState.active) {
     unlockCenteredView();
     var dx = palm.x - pinchState.lastX;
     var dy = palm.y - pinchState.lastY;
     var nowPinch = performance.now();
     var pinchDt = Math.max(1 / 120, Math.min(0.08, (nowPinch - pinchState.lastT) / 1000 || 1 / 60));
-    // v8: 方向修正 - 上下手与封面旋转同向
+    // v8: Chỉnh hướng - tay lên/xuống xoay cùng chiều với bìa
     var spinY = dx * PARTICLE_HAND_SPIN_Y;
     var spinX = dy * PARTICLE_HAND_SPIN_X;
     gestureRotation.y += spinY;
@@ -641,38 +641,38 @@ function processHandFrame(rawLm) {
     pinchState.lastY = palm.y;
     pinchState.lastT = nowPinch;
     gestureGrip.target = Math.min(0.34, gestureGrip.target);
-    if (!playerActionVisible) showGestureHUD('拖动中', 1, '松手后保留惯性');
+    if (!playerActionVisible) showGestureHUD('Đang kéo', 1, 'Thả tay sẽ giữ lại quán tính');
   } else if (!isPinch && pinchState.active) {
     pinchState.active = false;
-    if (!playerActionVisible) showGestureHUD('松开', 0.4, '可继续触碰或捏合');
+    if (!playerActionVisible) showGestureHUD('Thả ra', 0.4, 'Có thể tiếp tục chạm hoặc chụm ngón');
   } else if (isFist) {
     if (gestureGrip.lastState !== 'fist') {
       gestureGrip.pulse = 1;
       uniforms.uBurstAmt.value = Math.max(uniforms.uBurstAmt.value, 0.26);
     }
     gestureGrip.lastState = 'fist';
-    if (!playerActionVisible) showGestureHUD('握拳收束', Math.max(0.55, gripTarget), '粒子向中心收缩');
+    if (!playerActionVisible) showGestureHUD('Nắm tay thu tụ', Math.max(0.55, gripTarget), 'Hạt thu gọn về trung tâm');
   } else {
     if (gestureGrip.lastState === 'fist' && openness > 0.58) {
       uniforms.uBurstAmt.value = Math.max(uniforms.uBurstAmt.value, 0.18);
     }
     gestureGrip.lastState = openness > 0.62 ? 'open' : 'hover';
-    if (!playerActionVisible) showGestureHUD(openness > 0.62 ? '张开恢复' : '悬停', 0.30 + openness * 0.34, openness > 0.72 ? '快速左右滑动可切歌' : '手掌推开粒子 / 捏合旋转 / 握拳收束');
+    if (!playerActionVisible) showGestureHUD(openness > 0.62 ? 'Mở tay khôi phục' : 'Lơ lửng', 0.30 + openness * 0.34, openness > 0.72 ? 'Vuốt nhanh trái/phải để đổi bài' : 'Lòng bàn tay đẩy hạt / Chụm xoay / Nắm thu tụ');
   }
 
   if (fx.gestureHandOverlay !== false) drawHandSkeleton(lm, isPinch, openness, isFist);
   else if (handCanvasCtx) handCanvasCtx.clearRect(0, 0, innerWidth, innerHeight);
 }
 
-// 画手掌骨架: 连线 + 关节圆点
-//   骨架连接表 (MediaPipe 标准)
+// Vẽ khung xương bàn tay: đường nối + chấm khớp
+//   Bảng nối xương (chuẩn MediaPipe)
 var HAND_BONES = [
-  [0, 1], [1, 2], [2, 3], [3, 4],        // 拇指
-  [0, 5], [5, 6], [6, 7], [7, 8],        // 食指
-  [0, 9], [9, 10], [10, 11], [11, 12],   // 中指
-  [0, 13], [13, 14], [14, 15], [15, 16], // 无名指
-  [0, 17], [17, 18], [18, 19], [19, 20], // 小指
-  [5, 9], [9, 13], [13, 17],           // 掌横连
+  [0, 1], [1, 2], [2, 3], [3, 4],        // Ngón cái
+  [0, 5], [5, 6], [6, 7], [7, 8],        // Ngón trỏ
+  [0, 9], [9, 10], [10, 11], [11, 12],   // Ngón giữa
+  [0, 13], [13, 14], [14, 15], [15, 16], // Ngón áp út
+  [0, 17], [17, 18], [18, 19], [19, 20], // Ngón út
+  [5, 9], [9, 13], [13, 17],           // Đường ngang lòng bàn tay
 ];
 function drawHandSkeleton(lm, isPinch, openness, isFist) {
   if (!handCanvasCtx) return;
@@ -755,7 +755,7 @@ function drawHandSkeleton(lm, isPinch, openness, isFist) {
   ctx.restore();
 }
 
-// 每帧调用 — 应用惯性旋转 + handActive 衰减
+// Gọi mỗi khung hình — áp dụng xoay theo quán tính + suy giảm handActive
 function tickGestureRotation(dt) {
   if (Math.abs(particleSpin.vx) > 0.0001 || Math.abs(particleSpin.vy) > 0.0001) {
     var rx = particleSpin.vx * dt;
@@ -771,7 +771,7 @@ function tickGestureRotation(dt) {
   gestureGrip.value += (gestureGrip.target - gestureGrip.value) * (gestureGrip.target > gestureGrip.value ? 0.18 : 0.10);
   gestureGrip.pulse *= Math.pow(0.84, dt * 60);
   if (uniforms.uGestureGrip) uniforms.uGestureGrip.value = clampRange(gestureGrip.value + gestureGrip.pulse * 0.16, 0, 1);
-  // hand active 自然衰减 (无手时)
+  // hand active tự suy giảm dần (khi không có tay)
   if (gestureActive && handLmSmooth && performance.now() - handLmLastSeen > 200) {
     uniforms.uHandActive.value *= 0.94;
     gestureGrip.target *= 0.92;
@@ -782,8 +782,8 @@ function tickGestureRotation(dt) {
 function showGestureHUD(label, progress, detail) {
   var hud = document.getElementById('gesture-hud');
   if (!hud) return;
-  var safeLabel = label || '待命';
-  var safeDetail = detail || '将手放进摄像头视野';
+  var safeLabel = label || 'Chờ lệnh';
+  var safeDetail = detail || 'Đưa tay vào khung hình camera';
   var safeProgress = Math.max(0, Math.min(100, (progress || 0) * 100));
   var signature = safeLabel + '|' + safeDetail + '|' + Math.round(safeProgress / 2);
   var now = performance.now();
@@ -796,9 +796,9 @@ function showGestureHUD(label, progress, detail) {
   if (fill) fill.style.width = safeProgress + '%';
   hud.classList.add('show');
 }
-function showGestureCursor() { }  // stub: 兼容旧调用
-function hideGestureCursor() { }  // stub: 兼容旧调用
+function showGestureCursor() { }  // stub: tương thích lệnh gọi cũ
+function hideGestureCursor() { }  // stub: tương thích lệnh gọi cũ
 
 
 // ============================================================
-//  Resize / 快捷键
+//  Resize / Phím tắt

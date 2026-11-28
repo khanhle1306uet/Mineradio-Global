@@ -18,13 +18,11 @@ const { BuiltInPlaylistLibrary } = require('./built-in-playlist-library');
 const { WallpaperEngineRuntime } = require('./wallpaper-engine-runtime');
 const { FullDesktopModeRuntime } = require('./full-desktop-mode-runtime');
 const {
-  LoginEasterEggGate,
-  LOGIN_EASTER_EGG_GATE_VERSION,
-  LOGIN_EASTER_EGG_STATE_FILE,
-} = require('./login-easter-egg-gate');
-const { extractKugouAuth } = require('../kugou-api');
-const { qishuiCookieHasLogin } = require('../qishui-api');
-const { clearSpotifyToken } = require('../spotify-api');
+  getSpotifyOAuthConfig,
+  buildSpotifyOAuthAuthorizeUrl,
+  exchangeSpotifyOAuthCode,
+  clearSpotifyToken,
+} = require('../spotify-api');
 
 registerWallpaperEngineScheme(protocol);
 registerLocalMusicScheme(protocol);
@@ -47,6 +45,7 @@ let windowFullscreenActive = false;
 let windowFullscreenDisplayId = null;
 let mainWindowStateTimer = null;
 let appMemoryTrimTimer = null;
+let startupIdleMemoryTrimTimer = null;
 let appMemoryTrimInFlight = false;
 let lastAppMemoryTrimAt = 0;
 let lastAppMemoryTrimReason = '';
@@ -100,8 +99,8 @@ const APP_PACKAGE_INFO = (() => {
   }
 })();
 const APP_METADATA = APP_PACKAGE_INFO.mineradio || {};
-const APP_NAME = process.env.MINERADIO_RUNTIME_NAME || APP_METADATA.runtimeName || APP_PACKAGE_INFO.productName || 'Mineradio';
-const APP_USER_MODEL_ID = process.env.MINERADIO_APP_USER_MODEL_ID || APP_METADATA.appUserModelId || (APP_PACKAGE_INFO.build && APP_PACKAGE_INFO.build.appId) || 'com.mineradio.desktop';
+const APP_NAME = process.env.MINERADIO_RUNTIME_NAME || APP_METADATA.runtimeName || APP_PACKAGE_INFO.productName || 'Mineradio Global';
+const APP_USER_MODEL_ID = process.env.MINERADIO_APP_USER_MODEL_ID || APP_METADATA.appUserModelId || (APP_PACKAGE_INFO.build && APP_PACKAGE_INFO.build.appId) || 'com.khanhle1306uet.mineradio.global';
 const APP_ICON_ICO = path.join(__dirname, '..', 'build', 'icon.ico');
 const CURRENT_FX_AUTOSAVE_FILE = 'current-fx-autosave.json';
 const CURRENT_FX_AUTOSAVE_MAX_BYTES = 12 * 1024 * 1024;
@@ -124,14 +123,6 @@ const CACHE_SETTINGS_FILE = 'cache-settings.json';
 const LYRIC_CACHE_VERSION = 1;
 const LYRIC_CACHE_MAX_BYTES = 96 * 1024 * 1024;
 const LYRIC_CACHE_ENTRY_MAX_BYTES = 1024 * 1024;
-const NETEASE_LOGIN_PARTITION = 'persist:mineradio-netease-login';
-const NETEASE_LOGIN_URL = 'https://music.163.com/#/login';
-const QQ_LOGIN_PARTITION = 'persist:mineradio-qqmusic-login';
-const QQ_LOGIN_URL = 'https://y.qq.com/n/ryqq/profile';
-const QQ_LOGIN_FALLBACK_URL = 'https://y.qq.com/';
-const KUGOU_LOGIN_PARTITION = 'persist:mineradio-kugou-login';
-const KUGOU_LOGIN_URL = 'https://www.kugou.com/';
-const KUGOU_LOGIN_WARMUP_URL = 'https://www.kugou.com/newuc/user/uc/type=edit';
 const SPOTIFY_LOGIN_PARTITION = 'persist:mineradio-spotify-login';
 const SPOTIFY_OAUTH_TIMEOUT_MS = 3 * 60 * 1000;
 
@@ -148,14 +139,6 @@ const STABLE_USER_DATA_PATH = STARTUP_QA_USER_DATA_PATH || path.join(app.getPath
 fs.mkdirSync(STABLE_USER_DATA_PATH, { recursive: true });
 app.setPath('userData', STABLE_USER_DATA_PATH);
 const INITIAL_CACHE_SETTINGS = ensureCacheDirectories(readCacheSettings());
-const loginEasterEggGate = new LoginEasterEggGate({
-  userDataPath: STABLE_USER_DATA_PATH,
-  credentialRoots: () => [
-    chromiumSessionDataPath(cacheSettings || INITIAL_CACHE_SETTINGS),
-    (() => { try { return app.getPath('sessionData'); } catch (_) { return ''; } })(),
-    path.join(__dirname, '..'),
-  ],
-});
 const NATIVE_HELPER_TEMP_PATH = INITIAL_CACHE_SETTINGS.nativePath;
 fs.mkdirSync(NATIVE_HELPER_TEMP_PATH, { recursive: true });
 process.env.MINERADIO_NATIVE_TEMP_DIR = NATIVE_HELPER_TEMP_PATH;
@@ -482,6 +465,9 @@ const CHROMIUM_SAFE_PERFORMANCE_SWITCHES = [
   ['enable-zero-copy'],
   ['enable-accelerated-2d-canvas'],
   ['use-angle', 'd3d11'],
+  ['js-flags', '--max-old-space-size=256'],
+  ['disk-cache-size', '52428800'],
+  ['media-cache-size', '52428800'],
 ];
 const CHROMIUM_OPT_IN_PERFORMANCE_SWITCHES = [
   ['ignore-gpu-blocklist', null, 'MINERADIO_IGNORE_GPU_BLOCKLIST'],
@@ -500,51 +486,6 @@ for (const [name, value, envName] of CHROMIUM_OPT_IN_PERFORMANCE_SWITCHES) {
 }
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
-const QQ_LOGIN_COOKIE_PRIORITY = [
-  'uin',
-  'qqmusic_uin',
-  'wxuin',
-  'login_type',
-  'qm_keyst',
-  'qqmusic_key',
-  'p_skey',
-  'skey',
-  'psrf_qqopenid',
-  'psrf_qqunionid',
-  'psrf_qqaccess_token',
-  'psrf_qqrefresh_token',
-  'wxopenid',
-  'wxunionid',
-  'wxrefresh_token',
-  'wxskey',
-  'p_uin',
-  'ptcz',
-  'RK',
-];
-const NETEASE_LOGIN_COOKIE_PRIORITY = [
-  'MUSIC_U',
-  '__csrf',
-  'NMTID',
-  'MUSIC_A',
-  '__remember_me',
-  '_ntes_nuid',
-  '_ntes_nnid',
-  'WEVNSM',
-  'WNMCID',
-  'JSESSIONID-WYYY',
-];
-const KUGOU_LOGIN_COOKIE_PRIORITY = [
-  'KuGoo',
-  'token',
-  'userid',
-  'KugooID',
-  'kugouID',
-  'UserId',
-  'kg_mid',
-  'kg_dfid',
-  'Kugou',
-  'NickName',
-];
 function findOpenPort(startPort) {
   return new Promise((resolve, reject) => {
     function tryPort(port) {
@@ -762,6 +703,19 @@ function isTrustedMainWindowIpc(event) {
     if (event.senderFrame && event.senderFrame.parent) return false;
     const sourceUrl = event.senderFrame && event.senderFrame.url || event.sender.getURL();
     return isTrustedMainDocumentUrl(sourceUrl);
+  } catch (_) {
+    return false;
+  }
+}
+
+function isTrustedDesktopLyricsWindowIpc(event) {
+  try {
+    if (!event || !event.sender || !desktopLyricsWindow || desktopLyricsWindow.isDestroyed()) return false;
+    if (event.sender !== desktopLyricsWindow.webContents || event.sender.isDestroyed()) return false;
+    if (event.senderFrame && event.senderFrame.parent) return false;
+    const sourceUrl = event.senderFrame && event.senderFrame.url || event.sender.getURL();
+    const u = new URL(String(sourceUrl || ''));
+    return isLocalAppUrl(u.href) && path.posix.normalize(u.pathname || '/') === '/desktop-lyrics.html';
   } catch (_) {
     return false;
   }
@@ -1803,9 +1757,9 @@ function configureMineradioGlobalHotkeys(bindings = []) {
         accelerator,
         ok: false,
         conflict: {
-          sourceName: '系统 / 其他软件',
+          sourceName: 'Hệ thống / Phần mềm khác',
           sourceIcon: 'warning',
-          reason: '该组合键已被占用或被系统保留',
+          reason: 'Tổ hợp phím này đang được sử dụng hoặc thuộc quyền giữ của hệ thống',
         },
       });
     }
@@ -1970,7 +1924,8 @@ async function trimAppMemoryNow(reason) {
     return { ok: false, skipped: true, reason: 'in-flight' };
   }
   const trimReason = String(reason || 'manual');
-  if (isMainWindowForegroundVisible() && trimReason !== 'manual-force') {
+  const allowForeground = trimReason === 'manual-force' || trimReason === 'startup-idle';
+  if (isMainWindowForegroundVisible() && !allowForeground) {
     return { ok: false, skipped: true, reason: 'foreground-visible' };
   }
   appMemoryTrimInFlight = true;
@@ -1986,6 +1941,30 @@ async function trimAppMemoryNow(reason) {
   } finally {
     appMemoryTrimInFlight = false;
   }
+}
+
+function clearStartupIdleMemoryTrimTimer() {
+  if (startupIdleMemoryTrimTimer) {
+    clearTimeout(startupIdleMemoryTrimTimer);
+    startupIdleMemoryTrimTimer = null;
+  }
+}
+
+function scheduleStartupIdleMemoryTrim(delayMs = 10000) {
+  if (process.platform !== 'win32') return null;
+  if (memoryAutoState.appTrimEnabled === false || appQuitting) return null;
+  clearStartupIdleMemoryTrimTimer();
+  startupIdleMemoryTrimTimer = setTimeout(() => {
+    startupIdleMemoryTrimTimer = null;
+    if (!startupCompleted || appQuitting || appMemoryTrimInFlight) return;
+    if (memoryAutoState.appTrimEnabled === false) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    trimAppMemoryNow('startup-idle').catch(() => {});
+  }, Math.max(1000, Number(delayMs) || 10000));
+  if (typeof startupIdleMemoryTrimTimer.unref === 'function') {
+    startupIdleMemoryTrimTimer.unref();
+  }
+  return startupIdleMemoryTrimTimer;
 }
 
 function scheduleAppMemoryTrim(reason, delay = 9000) {
@@ -2122,9 +2101,9 @@ function createOrUpdateTray() {
   }
   const desktopMode = fullDesktopModeRuntime.getStatus('tray-menu');
   const menu = Menu.buildFromTemplate([
-    { label: `显示 ${APP_NAME}`, click: () => focusMainWindow() },
+    { label: `Hiển thị ${APP_NAME}`, click: () => focusMainWindow() },
     {
-      label: '退出完整桌面模式',
+      label: 'Thoát chế độ Desktop đầy đủ',
       visible: desktopMode.enabled === true,
       click: () => disableFullDesktopMode('tray-exit-desktop-mode').catch((error) => {
         console.warn('[FullDesktopMode] tray exit failed:', error && error.message || error);
@@ -2132,7 +2111,7 @@ function createOrUpdateTray() {
     },
     { type: 'separator' },
     {
-      label: '退出',
+      label: 'Thoát',
       click: () => {
         appQuitting = true;
         app.quit();
@@ -2173,7 +2152,7 @@ function startupErrorText(error) {
 
 function resolveStartupErrorCode(context, error) {
   const text = `${context || ''}\n${startupErrorText(error)}`;
-  if (/EADDRINUSE|address already in use|listen EADDRINUSE|端口/i.test(text)) return 'MR-BOOT-SERVER-PORT';
+  if (/EADDRINUSE|address already in use|listen EADDRINUSE|port/i.test(text)) return 'MR-BOOT-SERVER-PORT';
   if (/waitForServer|server|ECONNREFUSED|ERR_CONNECTION_REFUSED/i.test(text)) return 'MR-BOOT-SERVER-START';
   if (/loadURL|ERR_FAILED|ERR_ABORTED|navigation|did-fail-load/i.test(text)) return 'MR-BOOT-WINDOW-LOAD';
   if (/ReferenceError|TypeError|is not defined|Cannot read/i.test(text)) return 'MR-BOOT-MAIN-RUNTIME';
@@ -2250,26 +2229,26 @@ function writeStartupErrorLog(context, code, error) {
 
 function startupStageLabel(context) {
   const value = String(context || '').toLowerCase();
-  if (value.includes('second')) return '重复启动/唤醒已有窗口';
-  if (value.includes('activate')) return '系统激活/恢复窗口';
-  if (value.includes('server')) return '本地服务启动';
-  if (value.includes('load')) return '主窗口加载';
-  return '主窗口创建';
+  if (value.includes('second')) return 'Khởi chạy trùng lặp / đánh thức cửa sổ đang mở';
+  if (value.includes('activate')) return 'Kích hoạt hệ thống / khôi phục cửa sổ';
+  if (value.includes('server')) return 'Khởi động dịch vụ cục bộ';
+  if (value.includes('load')) return 'Tải cửa sổ chính';
+  return 'Tạo cửa sổ chính';
 }
 
 function buildStartupErrorMessage(context, code, logInfo, error) {
   const detail = startupErrorText(error);
-  const reason = String((error && error.message) || error || '未知错误').split(/\r?\n/)[0].slice(0, 360);
+  const reason = String((error && error.message) || error || 'Không rõ lỗi').split(/\r?\n/)[0].slice(0, 360);
   return [
-    `错误代码：${code}`,
-    `报告编号：${logInfo.reportId}`,
-    `启动阶段：${startupStageLabel(context)}`,
-    `简短原因：${reason || '未知错误'}`,
+    `Mã lỗi: ${code}`,
+    `Mã báo cáo: ${logInfo.reportId}`,
+    `Giai đoạn khởi động: ${startupStageLabel(context)}`,
+    `Nguyên nhân ngắn: ${reason || 'Không rõ lỗi'}`,
     '',
-    '请把错误代码和报告编号发给开发者。',
-    `日志文件：${logInfo.file}`,
+    'Vui lòng gửi mã lỗi và mã báo cáo cho nhà phát triển.',
+    `Tệp nhật ký: ${logInfo.file}`,
     '',
-    '详细信息：',
+    'Chi tiết:',
     detail.slice(0, 1400),
   ].join('\n');
 }
@@ -2283,8 +2262,8 @@ function reportWindowCreationFailure(context, error) {
     startupErrorReported = true;
     try {
       // Keep this literal visible for startup dialog regression checks:
-      // dialog.showErrorBox('Mineradio 启动失败'
-      dialog.showErrorBox(`Mineradio 启动失败 (${code})`, buildStartupErrorMessage(context, code, logInfo, error));
+      // dialog.showErrorBox('Mineradio khởi động thất bại'
+      dialog.showErrorBox(`Mineradio khởi động thất bại (${code})`, buildStartupErrorMessage(context, code, logInfo, error));
     } catch (_) {}
   }
   if (!startupCompleted) {
@@ -2333,7 +2312,7 @@ function ensureDesktopShortcut() {
       target,
       cwd: path.dirname(target),
       args: '',
-      description: `${APP_NAME} desktop music player`,
+      description: `Trình phát nhạc desktop ${APP_NAME}`,
       icon: fs.existsSync(APP_ICON_ICO) ? APP_ICON_ICO : target,
       iconIndex: 0,
       appUserModelId: APP_USER_MODEL_ID,
@@ -2355,654 +2334,6 @@ function ensureDesktopShortcut() {
     console.warn('Desktop shortcut creation skipped:', e.message);
     return { ok: false, error: e.message || 'DESKTOP_SHORTCUT_FAILED' };
   }
-}
-
-function parseCookieHeader(cookieText) {
-  const out = {};
-  String(cookieText || '').split(';').forEach((part) => {
-    const raw = String(part || '').trim();
-    if (!raw) return;
-    const idx = raw.indexOf('=');
-    if (idx <= 0) return;
-    out[raw.slice(0, idx).trim()] = raw.slice(idx + 1).trim();
-  });
-  return out;
-}
-
-function qqCookieHasLogin(cookieText) {
-  const obj = parseCookieHeader(cookieText);
-  const isWechat = !!obj.wxopenid || Number(obj.login_type) === 2;
-  const rawUin = isWechat
-    ? (obj.wxuin || obj.uin || obj.p_uin || '')
-    : (obj.uin || obj.qqmusic_uin || obj.wxuin || obj.p_uin || '');
-  const uin = String(rawUin).replace(/\D/g, '');
-  const musicKey = obj.qm_keyst || obj.qqmusic_key || obj.music_key || obj.p_skey || obj.skey ||
-    obj.psrf_qqaccess_token || obj.psrf_qqrefresh_token || obj.wxrefresh_token || obj.wxskey || '';
-  return !!(uin && musicKey);
-}
-
-function qqCookieHasPlaybackLogin(cookieText) {
-  const obj = parseCookieHeader(cookieText);
-  const isWechat = !!obj.wxopenid || Number(obj.login_type) === 2;
-  const rawUin = isWechat
-    ? (obj.wxuin || obj.uin || obj.p_uin || '')
-    : (obj.uin || obj.qqmusic_uin || obj.wxuin || obj.p_uin || '');
-  const uin = String(rawUin).replace(/\D/g, '');
-  const playbackKey = obj.qm_keyst || obj.qqmusic_key || obj.music_key || obj.wxskey || '';
-  return !!(uin && playbackKey);
-}
-
-function isTrustedQQLoginUrl(targetUrl) {
-  try {
-    const parsed = new URL(String(targetUrl || ''));
-    if (parsed.protocol !== 'https:') return false;
-    const hostname = parsed.hostname.toLowerCase();
-    return [
-      'qq.com',
-      'tencent.com',
-      'qqmusic.com',
-      'gtimg.com',
-      'qpic.cn',
-      'weixin.qq.com',
-    ].some(domain => hostname === domain || hostname.endsWith('.' + domain));
-  } catch (_) {
-    return false;
-  }
-}
-
-function qqLoginCompletionFromCookie(cookieText) {
-  if (qqCookieHasPlaybackLogin(cookieText)) {
-    return { ok: true, cookie: cookieText };
-  }
-  if (qqCookieHasLogin(cookieText)) {
-    return {
-      ok: false,
-      partial: true,
-      error: 'QQ_PLAYBACK_AUTH_INCOMPLETE',
-      message: 'QQ 账号验证已完成，但 QQ 音乐播放授权尚未生成，请在官方登录窗口完成授权后再关闭',
-    };
-  }
-  return { ok: false, cancelled: true, message: 'QQ 登录窗口已关闭' };
-}
-
-function neteaseCookieHasLogin(cookieText) {
-  const obj = parseCookieHeader(cookieText);
-  return !!obj.MUSIC_U;
-}
-
-function isQQCookieDomain(domain) {
-  const normalized = String(domain || '').replace(/^\./, '').toLowerCase();
-  return normalized === 'qq.com' || normalized.endsWith('.qq.com') || normalized.endsWith('qqmusic.qq.com');
-}
-
-function isNeteaseCookieDomain(domain) {
-  const normalized = String(domain || '').replace(/^\./, '').toLowerCase();
-  return normalized === '163.com' || normalized.endsWith('.163.com') ||
-    normalized === 'music.163.com' || normalized.endsWith('.music.163.com') ||
-    normalized === 'netease.com' || normalized.endsWith('.netease.com');
-}
-
-function isKugouCookieDomain(domain) {
-  const normalized = String(domain || '').replace(/^\./, '').toLowerCase();
-  return normalized === 'kugou.com' || normalized.endsWith('.kugou.com');
-}
-
-function kugouCookieHasLogin(cookieText) {
-  return extractKugouAuth(cookieText).loggedIn;
-}
-
-function kugouCookieHasPlayback(cookieText) {
-  return extractKugouAuth(cookieText).playbackReady;
-}
-
-function cookieIsExpired(cookie, nowSeconds) {
-  const expires = Number(cookie && cookie.expirationDate);
-  return Number.isFinite(expires) && expires > 0 && expires <= nowSeconds;
-}
-
-function qqLoginCookieCandidateScore(cookie) {
-  const domain = String(cookie && cookie.domain || '').replace(/^\./, '').toLowerCase();
-  const pathName = String(cookie && cookie.path || '/');
-  let score = 0;
-  if (domain === 'y.qq.com' || domain.endsWith('.y.qq.com')) score += 400;
-  else if (domain === 'qqmusic.qq.com' || domain.endsWith('.qqmusic.qq.com')) score += 360;
-  else if (domain === 'qq.com') score += 240;
-  else if (domain.endsWith('.qq.com')) score += 160;
-  if (pathName === '/') score += 40;
-  if (cookie && cookie.secure) score += 10;
-  if (cookie && cookie.hostOnly) score += 5;
-  const expires = Number(cookie && cookie.expirationDate);
-  if (Number.isFinite(expires) && expires > Date.now() / 1000) score += Math.min(20, Math.floor((expires - Date.now() / 1000) / 86400));
-  return score;
-}
-
-function buildCookieHeaderFor(cookies, isAllowedDomain, priority, candidateScore) {
-  const picked = new Map();
-  const nowSeconds = Date.now() / 1000;
-  (cookies || []).forEach((cookie) => {
-    if (!cookie || !cookie.name || !isAllowedDomain(cookie.domain) || cookieIsExpired(cookie, nowSeconds)) return;
-    const score = typeof candidateScore === 'function' ? Number(candidateScore(cookie)) || 0 : 0;
-    const previous = picked.get(cookie.name);
-    const expirationDate = Number(cookie.expirationDate) || 0;
-    const tieKey = [cookie.domain || '', cookie.path || '', cookie.value || ''].join('\n');
-    if (
-      !previous ||
-      score > previous.score ||
-      (score === previous.score && expirationDate > previous.expirationDate) ||
-      (score === previous.score && expirationDate === previous.expirationDate && tieKey > previous.tieKey)
-    ) {
-      picked.set(cookie.name, { value: cookie.value || '', score, expirationDate, tieKey });
-    }
-  });
-
-  const ordered = [];
-  (priority || []).forEach((name) => {
-    if (picked.has(name)) {
-      ordered.push([name, picked.get(name).value]);
-      picked.delete(name);
-    }
-  });
-  picked.forEach((entry, name) => ordered.push([name, entry.value]));
-
-  return ordered
-    .filter(([name, value]) => name && value != null && String(value) !== '')
-    .map(([name, value]) => `${name}=${value}`)
-    .join('; ');
-}
-
-function buildCookieHeader(cookies) {
-  return buildCookieHeaderFor(cookies, isQQCookieDomain, QQ_LOGIN_COOKIE_PRIORITY, qqLoginCookieCandidateScore);
-}
-
-async function readQQLoginCookieHeader(cookieSession) {
-  const cookies = await cookieSession.cookies.get({});
-  return buildCookieHeader(cookies);
-}
-
-async function readNeteaseLoginCookieHeader(cookieSession) {
-  const cookies = await cookieSession.cookies.get({});
-  return buildCookieHeaderFor(cookies, isNeteaseCookieDomain, NETEASE_LOGIN_COOKIE_PRIORITY);
-}
-
-async function readKugouLoginCookieHeader(cookieSession) {
-  const cookies = await cookieSession.cookies.get({});
-  return buildCookieHeaderFor(cookies, isKugouCookieDomain, KUGOU_LOGIN_COOKIE_PRIORITY);
-}
-
-async function openNeteaseMusicLoginWindow(owner) {
-  const cookieSession = session.fromPartition(NETEASE_LOGIN_PARTITION);
-  const initialCookie = await readNeteaseLoginCookieHeader(cookieSession);
-  if (neteaseCookieHasLogin(initialCookie)) return { ok: true, cookie: initialCookie, reused: true };
-
-  return new Promise((resolve) => {
-    let settled = false;
-    let pollTimer = null;
-
-    const loginWindow = new BrowserWindow({
-      width: 940,
-      height: 760,
-      minWidth: 780,
-      minHeight: 580,
-      parent: owner && !owner.isDestroyed() ? owner : undefined,
-      modal: false,
-      show: false,
-      autoHideMenuBar: true,
-      title: '网易云音乐登录',
-      backgroundColor: '#111111',
-      icon: APP_ICON_ICO,
-      webPreferences: {
-        partition: NETEASE_LOGIN_PARTITION,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-
-    const finish = async (result) => {
-      if (settled) return;
-      settled = true;
-      if (pollTimer) clearInterval(pollTimer);
-      if (loginWindow && !loginWindow.isDestroyed()) {
-        loginWindow.close();
-      }
-      resolve(result);
-    };
-
-    const checkCookies = async () => {
-      try {
-        const cookie = await readNeteaseLoginCookieHeader(cookieSession);
-        if (neteaseCookieHasLogin(cookie)) {
-          finish({ ok: true, cookie });
-        }
-      } catch (e) {
-        console.warn('Netease login cookie check failed:', e.message);
-      }
-    };
-
-    loginWindow.webContents.setWindowOpenHandler(({ url }) => {
-      if (/^https?:\/\/([^/]+\.)?(163|music\.163|netease)\.com/i.test(url)) {
-        loginWindow.loadURL(url).catch((e) => console.warn('Netease login popup navigation failed:', e.message));
-      } else if (/^https?:\/\//i.test(url)) {
-        shell.openExternal(url).catch(() => {});
-      }
-      return { action: 'deny' };
-    });
-
-    loginWindow.webContents.on('did-finish-load', () => {
-      checkCookies();
-      loginWindow.webContents.executeJavaScript(`
-        setTimeout(() => {
-          const docs = [document];
-          document.querySelectorAll('iframe').forEach((frame) => {
-            try { if (frame.contentDocument) docs.push(frame.contentDocument); } catch (_) {}
-          });
-          for (const doc of docs) {
-            const nodes = Array.from(doc.querySelectorAll('a, button, span, div'));
-            const loginNode = nodes.find((node) => {
-              const text = (node.textContent || '').trim();
-              if (!/登录|立即登录/.test(text)) return false;
-              const rect = node.getBoundingClientRect();
-              return rect.width > 0 && rect.height > 0;
-            });
-            if (loginNode) { loginNode.click(); return true; }
-          }
-          return false;
-        }, 900);
-      `, true).catch(() => {});
-    });
-
-    loginWindow.on('ready-to-show', () => loginWindow.show());
-    loginWindow.on('closed', async () => {
-      if (settled) return;
-      if (pollTimer) clearInterval(pollTimer);
-      try {
-        const cookie = await readNeteaseLoginCookieHeader(cookieSession);
-        resolve(neteaseCookieHasLogin(cookie)
-          ? { ok: true, cookie }
-          : { ok: false, cancelled: true, message: '网易云登录窗口已关闭' });
-      } catch (e) {
-        resolve({ ok: false, error: e.message || '网易云登录窗口已关闭' });
-      }
-    });
-
-    pollTimer = setInterval(checkCookies, 1200);
-    loginWindow.loadURL(NETEASE_LOGIN_URL).catch((e) => finish({ ok: false, error: e.message }));
-  });
-}
-
-async function openQQMusicLoginWindow(owner, options) {
-  options = options || {};
-  const cookieSession = session.fromPartition(QQ_LOGIN_PARTITION);
-  const initialCookie = await readQQLoginCookieHeader(cookieSession);
-  if (qqCookieHasPlaybackLogin(initialCookie)) {
-    return { ok: true, cookie: initialCookie, reused: true, recovered: !!options.forceReauth };
-  }
-  if (options.forceReauth) {
-    await cookieSession.clearStorageData({
-      storages: ['cookies', 'localstorage', 'indexdb', 'cachestorage'],
-    });
-  }
-
-  return new Promise((resolve) => {
-    let settled = false;
-    let pollTimer = null;
-    let warmupTimer = null;
-    let warmupWindow = null;
-    let playbackFinalizePending = false;
-    let showWatchdog = null;
-    const popupWindows = new Set();
-
-    const loginWindow = new BrowserWindow({
-      width: 900,
-      height: 720,
-      minWidth: 760,
-      minHeight: 560,
-      parent: owner && !owner.isDestroyed() ? owner : undefined,
-      modal: false,
-      show: false,
-      autoHideMenuBar: true,
-      title: 'QQ 音乐登录',
-      backgroundColor: '#111111',
-      icon: APP_ICON_ICO,
-      webPreferences: {
-        partition: QQ_LOGIN_PARTITION,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-
-    const closeAuxiliaryWindows = () => {
-      if (showWatchdog) {
-        clearTimeout(showWatchdog);
-        showWatchdog = null;
-      }
-      if (warmupTimer) {
-        clearTimeout(warmupTimer);
-        warmupTimer = null;
-      }
-      const windows = Array.from(popupWindows);
-      popupWindows.clear();
-      if (warmupWindow) windows.push(warmupWindow);
-      warmupWindow = null;
-      windows.forEach((win) => {
-        try {
-          if (win && !win.isDestroyed()) win.close();
-        } catch (_) {}
-      });
-    };
-
-    const finish = async (result) => {
-      if (settled) return;
-      settled = true;
-      if (pollTimer) clearInterval(pollTimer);
-      closeAuxiliaryWindows();
-      try { await cookieSession.flushStorageData(); } catch (_) {}
-      if (loginWindow && !loginWindow.isDestroyed()) {
-        loginWindow.close();
-      }
-      resolve(result);
-    };
-
-    const showLoginWindow = () => {
-      if (settled || !loginWindow || loginWindow.isDestroyed() || loginWindow.isVisible()) return;
-      loginWindow.show();
-      loginWindow.focus();
-    };
-
-    const loadQQOfficialLoginEntry = async () => {
-      try {
-        await loginWindow.loadURL(QQ_LOGIN_URL);
-      } catch (firstError) {
-        const message = String(firstError && firstError.message || firstError || '');
-        if (/HTTP2|PROTOCOL_ERROR|ERR_FAILED/i.test(message)) {
-          try { await cookieSession.clearCache(); } catch (_) {}
-        }
-        console.warn('QQ profile login entry failed, retrying official homepage:', message);
-        await loginWindow.loadURL(QQ_LOGIN_FALLBACK_URL);
-      }
-    };
-
-    const schedulePlaybackWarmup = () => {
-      if (settled || warmupTimer || warmupWindow) return;
-      // Give the official OAuth callback enough time to exchange the generic
-      // QQ web session for qm_keyst/qqmusic_key. The fallback player page runs
-      // in a separate hidden WebContents so it can never replace that callback.
-      warmupTimer = setTimeout(() => {
-        warmupTimer = null;
-        if (settled || !loginWindow || loginWindow.isDestroyed()) return;
-        warmupWindow = new BrowserWindow({
-          width: 720,
-          height: 520,
-          parent: loginWindow,
-          modal: false,
-          show: false,
-          autoHideMenuBar: true,
-          backgroundColor: '#111111',
-          icon: APP_ICON_ICO,
-          webPreferences: {
-            partition: QQ_LOGIN_PARTITION,
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true,
-          },
-        });
-        warmupWindow.on('closed', () => {
-          warmupWindow = null;
-        });
-        warmupWindow.webContents.on('did-finish-load', checkCookies);
-        warmupWindow.loadURL('https://y.qq.com/n/ryqq/player')
-          .catch((e) => console.warn('QQ login warmup navigation failed:', e.message));
-      }, 5000);
-    };
-
-    const checkCookies = async () => {
-      try {
-        const cookie = await readQQLoginCookieHeader(cookieSession);
-        if (qqCookieHasPlaybackLogin(cookie)) {
-          if (playbackFinalizePending) return;
-          playbackFinalizePending = true;
-          // QQ writes the playback ticket and profile/refresh cookies in a
-          // short burst. Keep the official callback alive for one final read.
-          await new Promise((resolveDelay) => setTimeout(resolveDelay, 450));
-          const finalizedCookie = await readQQLoginCookieHeader(cookieSession);
-          await finish({
-            ok: true,
-            cookie: qqCookieHasPlaybackLogin(finalizedCookie) ? finalizedCookie : cookie,
-          });
-        } else if (qqCookieHasLogin(cookie)) {
-          schedulePlaybackWarmup();
-        }
-      } catch (e) {
-        if (!settled) playbackFinalizePending = false;
-        console.warn('QQ login cookie check failed:', e.message);
-      }
-    };
-
-    const installQQLoginWindowHandlers = (win, isRoot) => {
-      if (!win || win.isDestroyed()) return;
-      win.webContents.setWindowOpenHandler(({ url }) => {
-        if (isTrustedQQLoginUrl(url)) {
-          return {
-            action: 'allow',
-            overrideBrowserWindowOptions: {
-              width: 760,
-              height: 640,
-              parent: loginWindow,
-              modal: false,
-              show: true,
-              autoHideMenuBar: true,
-              backgroundColor: '#111111',
-              icon: APP_ICON_ICO,
-              webPreferences: {
-                partition: QQ_LOGIN_PARTITION,
-                contextIsolation: true,
-                nodeIntegration: false,
-                sandbox: true,
-              },
-            },
-          };
-        }
-        if (/^https?:\/\//i.test(String(url || ''))) {
-          shell.openExternal(url).catch(() => {});
-        }
-        return { action: 'deny' };
-      });
-      win.webContents.on('did-create-window', (child) => {
-        popupWindows.add(child);
-        child.on('closed', () => popupWindows.delete(child));
-        installQQLoginWindowHandlers(child, false);
-      });
-      if (!isRoot) win.webContents.on('did-finish-load', checkCookies);
-    };
-    installQQLoginWindowHandlers(loginWindow, true);
-
-    loginWindow.webContents.on('did-finish-load', () => {
-      checkCookies();
-      showLoginWindow();
-      loginWindow.webContents.executeJavaScript(`
-        setTimeout(() => {
-          const nodes = Array.from(document.querySelectorAll('a, button, span, div'));
-          const loginNode = nodes.find((node) => {
-            const text = (node.textContent || '').trim();
-            if (!/登录|登陆/.test(text)) return false;
-            const rect = node.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-          });
-          if (loginNode) loginNode.click();
-        }, 700);
-      `, true).catch(() => {});
-    });
-
-    loginWindow.on('ready-to-show', showLoginWindow);
-    loginWindow.on('closed', async () => {
-      if (settled) return;
-      settled = true;
-      if (pollTimer) clearInterval(pollTimer);
-      closeAuxiliaryWindows();
-      try {
-        const cookie = await readQQLoginCookieHeader(cookieSession);
-        try { await cookieSession.flushStorageData(); } catch (_) {}
-        resolve(qqLoginCompletionFromCookie(cookie));
-      } catch (e) {
-        resolve({ ok: false, error: e.message || 'QQ 登录窗口已关闭' });
-      }
-    });
-
-    pollTimer = setInterval(checkCookies, 1200);
-    showWatchdog = setTimeout(showLoginWindow, 2500);
-    loadQQOfficialLoginEntry().catch((e) => finish({ ok: false, error: e.message }));
-  });
-}
-
-async function clearQQMusicLoginSession() {
-  const cookieSession = session.fromPartition(QQ_LOGIN_PARTITION);
-  await cookieSession.clearStorageData({
-    storages: ['cookies', 'localstorage', 'indexdb', 'cachestorage'],
-  });
-  return { ok: true };
-}
-
-async function openKugouMusicLoginWindow(owner, options) {
-  options = options && typeof options === 'object' ? options : {};
-  const cookieSession = session.fromPartition(KUGOU_LOGIN_PARTITION);
-  // Explicit re-login must discard the revoked session before considering reuse.
-  // Cookie presence alone cannot establish whether the server still accepts it.
-  if (options.forceReauth === true) {
-    await cookieSession.clearStorageData({
-      storages: ['cookies', 'localstorage', 'indexdb', 'cachestorage'],
-    });
-  }
-  const initialCookie = await readKugouLoginCookieHeader(cookieSession);
-  if (kugouCookieHasPlayback(initialCookie)) return { ok: true, cookie: initialCookie, reused: true };
-
-  return new Promise((resolve) => {
-    let settled = false;
-    let pollTimer = null;
-    let warmupStarted = false;
-
-    const loginWindow = new BrowserWindow({
-      width: 900,
-      height: 720,
-      minWidth: 760,
-      minHeight: 560,
-      parent: owner && !owner.isDestroyed() ? owner : undefined,
-      modal: false,
-      show: false,
-      autoHideMenuBar: true,
-      title: '酷狗音乐登录',
-      backgroundColor: '#111111',
-      icon: APP_ICON_ICO,
-      webPreferences: {
-        partition: KUGOU_LOGIN_PARTITION,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-
-    const finish = async (result) => {
-      if (settled) return;
-      settled = true;
-      if (pollTimer) clearInterval(pollTimer);
-      if (loginWindow && !loginWindow.isDestroyed()) loginWindow.close();
-      resolve(result);
-    };
-
-    const checkCookies = async () => {
-      try {
-        const cookie = await readKugouLoginCookieHeader(cookieSession);
-        if (kugouCookieHasPlayback(cookie)) {
-          finish({ ok: true, cookie });
-        } else if (kugouCookieHasLogin(cookie) && !warmupStarted) {
-          warmupStarted = true;
-          setTimeout(() => {
-            if (!settled && loginWindow && !loginWindow.isDestroyed()) {
-              loginWindow.loadURL(KUGOU_LOGIN_WARMUP_URL).catch((e) => console.warn('Kugou login warmup navigation failed:', e.message));
-            }
-          }, 900);
-        }
-      } catch (e) {
-        console.warn('Kugou login cookie check failed:', e.message);
-      }
-    };
-
-    loginWindow.webContents.setWindowOpenHandler(({ url }) => {
-      if (/^https?:\/\//i.test(url)) {
-        loginWindow.loadURL(url).catch((e) => console.warn('Kugou login popup navigation failed:', e.message));
-      } else {
-        shell.openExternal(url).catch(() => {});
-      }
-      return { action: 'deny' };
-    });
-
-    loginWindow.webContents.on('did-finish-load', () => {
-      checkCookies();
-      loginWindow.webContents.executeJavaScript(`
-        setTimeout(() => {
-          const nodes = Array.from(document.querySelectorAll('a, button, span, div'));
-          const loginNode = nodes.find((node) => {
-            const text = (node.textContent || '').trim();
-            if (!/登录|登陆/.test(text)) return false;
-            const rect = node.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-          });
-          if (loginNode) loginNode.click();
-        }, 700);
-      `, true).catch(() => {});
-    });
-
-    loginWindow.on('ready-to-show', () => loginWindow.show());
-    loginWindow.on('closed', async () => {
-      if (settled) return;
-      if (pollTimer) clearInterval(pollTimer);
-      try {
-        const cookie = await readKugouLoginCookieHeader(cookieSession);
-        resolve(kugouCookieHasPlayback(cookie)
-          ? { ok: true, cookie }
-          : (kugouCookieHasLogin(cookie)
-            ? { ok: true, cookie, partial: true, message: '酷狗账号已登录，但播放 token 不完整，请稍后在播放器内重试登录' }
-            : { ok: false, cancelled: true, message: '酷狗登录窗口已关闭' }));
-      } catch (e) {
-        resolve({ ok: false, error: e.message || '酷狗登录窗口已关闭' });
-      }
-    });
-
-    pollTimer = setInterval(checkCookies, 1200);
-    loginWindow.loadURL(KUGOU_LOGIN_URL).catch((e) => finish({ ok: false, error: e.message }));
-  });
-}
-
-async function clearKugouMusicLoginSession() {
-  const cookieSession = session.fromPartition(KUGOU_LOGIN_PARTITION);
-  await cookieSession.clearStorageData({
-    storages: ['cookies', 'localstorage', 'indexdb', 'cachestorage'],
-  });
-  return { ok: true };
-}
-
-async function clearNeteaseMusicLoginSession() {
-  const cookieSession = session.fromPartition(NETEASE_LOGIN_PARTITION);
-  await cookieSession.clearStorageData({
-    storages: ['cookies', 'localstorage', 'indexdb', 'cachestorage'],
-  });
-  return { ok: true };
-}
-
-async function clearQishuiMusicLoginSession() {
-  const qishuiQrLogin = require('../qishui-qr-login');
-  await qishuiQrLogin.clear();
-  for (const filePath of [process.env.QISHUI_COOKIE_FILE, process.env.QISHUI_TOKEN_FILE]) {
-    if (!filePath) continue;
-    try {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, '', 'utf8');
-    } catch (error) {
-      console.warn('[QishuiQrLogin] credential file clear failed:', error && error.message || error);
-      throw error;
-    }
-  }
-  return { ok: true };
 }
 
 function base64Url(buffer) {
@@ -3035,17 +2366,17 @@ function spotifyOAuthRedirectMatches(targetUrl, redirectUri) {
 function spotifyOAuthResultHtml(ok, message) {
   const escaped = String(message || '').replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
   return [
-    '<!doctype html><meta charset="utf-8">',
-    '<title>Spotify Login</title>',
+    '<!doctype html><html lang="vi"><meta charset="utf-8">',
+    '<title>Đăng nhập Spotify</title>',
     '<style>',
-    'html,body{margin:0;height:100%;background:#101414;color:#f3fff6;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}',
+    'html,body{margin:0;height:100%;background:#101414;color:#f3fff6;font-family:"Be Vietnam Pro","Inter","Segoe UI",sans-serif;}',
     'body{display:grid;place-items:center;}',
     'main{max-width:520px;padding:30px;text-align:center;}',
     '.brand{font-size:12px;letter-spacing:.24em;color:#1ed760;font-weight:900;margin-bottom:14px;}',
     'h1{font-size:26px;margin:0 0 12px;font-weight:850;}',
     'p{margin:0 auto;color:rgba(243,255,246,.72);line-height:1.7;font-size:14px;}',
     '</style>',
-    '<main><div class="brand">SPOTIFY</div><h1>' + (ok ? '授权完成' : '授权失败') + '</h1><p>' + escaped + '</p></main>',
+    '<main><div class="brand">SPOTIFY</div><h1>' + (ok ? 'Đã hoàn tất ủy quyền' : 'Ủy quyền thất bại') + '</h1><p>' + escaped + '</p></main></html>',
   ].join('');
 }
 
@@ -3073,19 +2404,19 @@ function startSpotifyOAuthCallbackServer(redirectUri, onCallback) {
         current = new URL(req.url || '/', redirect.origin);
       } catch (e) {
         res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Bad callback URL');
+        res.end('URL callback không hợp lệ');
         return;
       }
       if (normalizePath(current.pathname) !== expectedPath) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Not Found');
+        res.end('Không tìm thấy');
         return;
       }
       try {
         const result = await onCallback(current);
         const ok = !!(result && result.ok);
         res.writeHead(ok ? 200 : 500, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(spotifyOAuthResultHtml(ok, (result && (result.message || result.error)) || (ok ? '可以回到 Mineradio。' : '请回到 Mineradio 重新尝试。')));
+        res.end(spotifyOAuthResultHtml(ok, (result && (result.message || result.error)) || (ok ? 'Bạn có thể quay lại Mineradio.' : 'Vui lòng quay lại Mineradio và thử lại.')));
       } catch (e) {
         res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(spotifyOAuthResultHtml(false, e && e.message || 'SPOTIFY_OAUTH_CALLBACK_FAILED'));
@@ -3116,8 +2447,8 @@ async function verifySpotifyOAuthCallbackEndpoint() {
       missing: config.missing || [],
       redirectUri: config.redirectUri,
       message: !config.clientIdValid
-        ? 'Client ID 格式不正确，请重新复制。'
-        : '请先保存 Spotify Client ID。',
+        ? 'Định dạng Client ID không hợp lệ, vui lòng sao chép lại.'
+        : 'Vui lòng lưu Spotify Client ID trước.',
     };
   }
   let callbackServer = null;
@@ -3125,14 +2456,14 @@ async function verifySpotifyOAuthCallbackEndpoint() {
     callbackServer = await startSpotifyOAuthCallbackServer(config.redirectUri, async () => ({
       ok: false,
       error: 'SPOTIFY_PREFLIGHT_ONLY',
-      message: '当前仅执行本机回调检测。',
+      message: 'Hiện chỉ thực hiện kiểm tra callback cục bộ.',
     }));
     return {
       ok: true,
       provider: 'spotify',
       redirectUri: config.redirectUri,
       callbackReady: true,
-      message: '本机回调端口可用。请确认 Spotify Dashboard 中保存了完全相同的地址。',
+      message: 'Cổng callback cục bộ khả dụng. Vui lòng xác nhận trong Spotify Dashboard đã lưu địa chỉ giống hệt.',
     };
   } catch (error) {
     const code = error && (error.code || error.message) || 'SPOTIFY_CALLBACK_SERVER_FAILED';
@@ -3143,8 +2474,8 @@ async function verifySpotifyOAuthCallbackEndpoint() {
       redirectUri: config.redirectUri,
       callbackReady: false,
       message: code === 'SPOTIFY_CALLBACK_PORT_BUSY'
-        ? '本机 43879 端口被其他程序占用，请关闭占用程序后重试。'
-        : '本机回调检测失败：' + code,
+        ? 'Cổng cục bộ 43879 đang bị chương trình khác chiếm dụng, vui lòng đóng chương trình đó rồi thử lại.'
+        : 'Kiểm tra callback cục bộ thất bại: ' + code,
     };
   } finally {
     if (callbackServer && typeof callbackServer.close === 'function') callbackServer.close();
@@ -3160,7 +2491,7 @@ async function openSpotifyMusicLoginWindow(owner) {
       error: 'SPOTIFY_OAUTH_NOT_CONFIGURED',
       missing: config.missing,
       redirectUri: config.redirectUri,
-      message: 'Spotify 登录需要先配置 SPOTIFY_CLIENT_ID，并在 Spotify Developer Dashboard 登记本地回调地址 ' + config.redirectUri,
+      message: 'Đăng nhập Spotify cần cấu hình SPOTIFY_CLIENT_ID trước và đăng ký địa chỉ callback cục bộ trong Spotify Developer Dashboard: ' + config.redirectUri,
     };
   }
 
@@ -3180,7 +2511,7 @@ async function openSpotifyMusicLoginWindow(owner) {
       provider: 'spotify',
       error: e.code || e.message,
       missing: e.missing || config.missing,
-      message: e.message || 'Spotify 授权地址生成失败',
+      message: e.message || 'Tạo liên kết ủy quyền Spotify thất bại',
     };
   }
 
@@ -3201,7 +2532,7 @@ async function openSpotifyMusicLoginWindow(owner) {
 
     const exchangeFromRedirect = async (targetUrl, event) => {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      if (exchangeStarted) return { ok: true, provider: 'spotify', message: 'Spotify 授权正在处理。' };
+      if (exchangeStarted) return { ok: true, provider: 'spotify', message: 'Đang xử lý ủy quyền Spotify.' };
       exchangeStarted = true;
       let parsed = null;
       try {
@@ -3211,7 +2542,7 @@ async function openSpotifyMusicLoginWindow(owner) {
       }
       const returnedState = parsed.searchParams.get('state') || '';
       if (returnedState !== oauthState) {
-        return finish({ ok: false, provider: 'spotify', error: 'SPOTIFY_OAUTH_STATE_MISMATCH', message: 'Spotify 授权状态校验失败，请重新登录。' });
+        return finish({ ok: false, provider: 'spotify', error: 'SPOTIFY_OAUTH_STATE_MISMATCH', message: 'Xác thực trạng thái ủy quyền Spotify thất bại, vui lòng đăng nhập lại.' });
       }
       const oauthError = parsed.searchParams.get('error') || '';
       if (oauthError) {
@@ -3219,12 +2550,12 @@ async function openSpotifyMusicLoginWindow(owner) {
           ok: false,
           provider: 'spotify',
           error: oauthError,
-          message: parsed.searchParams.get('error_description') || 'Spotify 授权已取消或失败。',
+          message: parsed.searchParams.get('error_description') || 'Ủy quyền Spotify đã bị hủy hoặc thất bại.',
         });
       }
       const code = parsed.searchParams.get('code') || '';
       if (!code) {
-        return finish({ ok: false, provider: 'spotify', error: 'SPOTIFY_OAUTH_CODE_MISSING', message: 'Spotify 回调没有返回 code。' });
+        return finish({ ok: false, provider: 'spotify', error: 'SPOTIFY_OAUTH_CODE_MISSING', message: 'Callback Spotify không trả về mã code.' });
       }
       try {
         const info = await exchangeSpotifyOAuthCode({
@@ -3234,14 +2565,14 @@ async function openSpotifyMusicLoginWindow(owner) {
         });
         return finish(Object.assign({ ok: true, provider: 'spotify', opened: true }, info || {}, {
           redirectUri: config.redirectUri,
-          message: 'Spotify 登录成功，会员状态、歌单和 Liked Songs 已可同步。',
+          message: 'Đăng nhập Spotify thành công, trạng thái gói, danh sách phát và Liked Songs đã sẵn sàng đồng bộ.',
         }));
       } catch (e) {
         return finish({
           ok: false,
           provider: 'spotify',
           error: e.code || e.message || 'SPOTIFY_OAUTH_EXCHANGE_FAILED',
-          message: e.message || 'Spotify token 换取失败。',
+          message: e.message || 'Đổi token Spotify thất bại.',
           missing: e.missing || [],
         });
       }
@@ -3256,8 +2587,8 @@ async function openSpotifyMusicLoginWindow(owner) {
         error: e.code || e.message || 'SPOTIFY_CALLBACK_SERVER_FAILED',
         redirectUri: config.redirectUri,
         message: (e.code || e.message) === 'SPOTIFY_CALLBACK_PORT_BUSY'
-          ? 'Spotify 本地回调端口被占用，请关闭占用 43879 端口的程序后重试。'
-          : 'Spotify 本地回调端口启动失败：' + (e.message || e.code || ''),
+          ? 'Cổng callback cục bộ Spotify đang bị chiếm dụng, vui lòng đóng chương trình đang dùng cổng 43879 rồi thử lại.'
+          : 'Khởi động cổng callback cục bộ Spotify thất bại: ' + (e.message || e.code || ''),
       });
       return;
     }
@@ -3268,7 +2599,7 @@ async function openSpotifyMusicLoginWindow(owner) {
         provider: 'spotify',
         error: 'SPOTIFY_OAUTH_TIMEOUT',
         redirectUri: config.redirectUri,
-        message: '三分钟内没有收到 Spotify 回调。请确认 Dashboard 回调地址完全一致、App 所有者为 Premium，且当前账号已加入 Users Management。',
+        message: 'Không nhận được callback từ Spotify trong vòng 3 phút. Vui lòng kiểm tra địa chỉ callback trong Dashboard khớp hoàn toàn, chủ sở hữu App có tài khoản Premium và tài khoản hiện tại đã được thêm vào Users Management.',
       });
     }, SPOTIFY_OAUTH_TIMEOUT_MS);
 
@@ -3280,7 +2611,7 @@ async function openSpotifyMusicLoginWindow(owner) {
         provider: 'spotify',
         error: error && error.message || 'SPOTIFY_AUTH_BROWSER_OPEN_FAILED',
         redirectUri: config.redirectUri,
-        message: '无法打开系统浏览器，请检查 Windows 默认浏览器设置。',
+        message: 'Không thể mở trình duyệt hệ thống, vui lòng kiểm tra cài đặt trình duyệt mặc định của Windows.',
       });
     }
   });
@@ -3293,46 +2624,6 @@ async function clearSpotifyMusicLoginSession() {
   });
   clearSpotifyToken();
   return { ok: true, provider: 'spotify' };
-}
-
-function loginEasterEggLockedResult() {
-  return {
-    ok: false,
-    unlocked: false,
-    error: 'LOGIN_EASTER_EGG_LOCKED',
-    message: '请先完成登录彩蛋解锁。',
-  };
-}
-
-async function initializeLoginEasterEggGate() {
-  const status = await loginEasterEggGate.initialize(() => clearAllProviderLoginState('startup-gate'));
-  if (status.resetPerformed) {
-    console.log('[LoginEasterEgg] first-run login credentials reset', {
-      gateVersion: LOGIN_EASTER_EGG_GATE_VERSION,
-      ok: status.resetComplete,
-      error: status.error || '',
-    });
-  }
-  return status;
-}
-
-async function clearAllProviderLoginState(reason) {
-  if (localServer && typeof localServer.clearAllLoginCredentials === 'function') {
-    const result = localServer.clearAllLoginCredentials(reason || 'login-reset');
-    if (!result || result.ok !== true) {
-      throw new Error(result && result.error || 'LOCAL_SERVER_LOGIN_STATE_CLEAR_FAILED');
-    }
-  }
-  const results = await Promise.allSettled([
-    clearNeteaseMusicLoginSession(),
-    clearQQMusicLoginSession(),
-    clearKugouMusicLoginSession(),
-    clearQishuiMusicLoginSession(),
-    clearSpotifyMusicLoginSession(),
-  ]);
-  const failed = results.find((result) => result.status === 'rejected');
-  if (failed) throw failed.reason;
-  return { ok: true };
 }
 
 function getWindowDisplay(win) {
@@ -3926,16 +3217,16 @@ function closeOverlayWindows(reason = 'overlay-close') {
 }
 
 ipcMain.handle('desktop-window-minimize', async (event) => {
-  const win = getSenderWindow(event);
-  if (win === mainWindow && fullDesktopModeRuntime.getStatus('window-minimize').enabled === true) {
-    return setFullDesktopModeInteractive(false, 'window-minimize');
-  }
-  if (win === mainWindow) armMainWindowMinimizeIntent(win, 'renderer-window-control');
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  const win = mainWindow;
+  if (fullDesktopModeRuntime.getStatus('window-minimize').enabled === true) return setFullDesktopModeInteractive(false, 'window-minimize');
+  armMainWindowMinimizeIntent(win, 'renderer-window-control');
   win?.minimize();
   return getWindowState(win);
 });
 
 ipcMain.handle('desktop-window-restore', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const win = getSenderWindow(event);
   if (!win || win.isDestroyed()) return null;
   if (win === mainWindow) clearMainWindowMinimizeIntent(win);
@@ -3952,6 +3243,7 @@ ipcMain.handle('desktop-window-restore', async (event) => {
 });
 
 ipcMain.handle('desktop-window-toggle-maximize', (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const win = getSenderWindow(event);
   if (win === mainWindow && fullDesktopModeRuntime.getStatus('window-toggle-maximize').enabled === true) {
     return getWindowState(win);
@@ -3961,6 +3253,7 @@ ipcMain.handle('desktop-window-toggle-maximize', (event) => {
 });
 
 ipcMain.handle('desktop-window-toggle-fullscreen', (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const win = getSenderWindow(event);
   if (win === mainWindow && fullDesktopModeRuntime.getStatus('window-toggle-fullscreen').enabled === true) {
     return getWindowState(win);
@@ -3970,6 +3263,7 @@ ipcMain.handle('desktop-window-toggle-fullscreen', (event) => {
 });
 
 ipcMain.handle('desktop-window-exit-fullscreen-windowed', (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const win = getSenderWindow(event);
   if (win === mainWindow && fullDesktopModeRuntime.getStatus('window-exit-fullscreen').enabled === true) {
     return getWindowState(win);
@@ -3979,6 +3273,7 @@ ipcMain.handle('desktop-window-exit-fullscreen-windowed', (event) => {
 });
 
 ipcMain.handle('desktop-window-get-state', (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   return getWindowState(getSenderWindow(event));
 });
 
@@ -4057,11 +3352,13 @@ ipcMain.on('mineradio-full-desktop-pointer-route', (event, payload = {}) => {
   }, 'renderer-pointer-route');
 });
 
-ipcMain.handle('mineradio-get-gpu-diagnostics', () => {
+ipcMain.handle('mineradio-get-gpu-diagnostics', (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   return getGpuDiagnostics();
 });
 
-ipcMain.handle('mineradio-memory-get-snapshot', async () => {
+ipcMain.handle('mineradio-memory-get-snapshot', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     return {
       ok: true,
@@ -4079,7 +3376,8 @@ ipcMain.handle('mineradio-memory-get-snapshot', async () => {
   }
 });
 
-ipcMain.handle('mineradio-memory-configure-auto', async (_event, payload = {}) => {
+ipcMain.handle('mineradio-memory-configure-auto', async (event, payload = {}) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   memoryAutoState = normalizeMemoryAutoState(payload);
   syncMemoryAutoTimer();
   if (memoryAutoState.enabled && payload.runNow === true && !isMainWindowForegroundVisible()) {
@@ -4093,11 +3391,13 @@ ipcMain.handle('mineradio-memory-configure-auto', async (_event, payload = {}) =
   };
 });
 
-ipcMain.handle('mineradio-memory-trim-app', async (_event, payload = {}) => {
+ipcMain.handle('mineradio-memory-trim-app', async (event, payload = {}) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   return trimAppMemoryNow(payload.reason || 'renderer');
 });
 
-ipcMain.handle('mineradio-memory-purge-system', async (_event, payload = {}) => {
+ipcMain.handle('mineradio-memory-purge-system', async (event, payload = {}) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const mask = systemMemory.normalizeMask(payload && payload.mask);
   const autoElevate = payload && payload.autoElevate === true;
   try {
@@ -4133,7 +3433,8 @@ ipcMain.handle('mineradio-memory-purge-system', async (_event, payload = {}) => 
   }
 });
 
-ipcMain.handle('mineradio-cache-get-settings', async () => {
+ipcMain.handle('mineradio-cache-get-settings', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     return await cacheSettingsSnapshot();
   } catch (error) {
@@ -4141,9 +3442,10 @@ ipcMain.handle('mineradio-cache-get-settings', async () => {
   }
 });
 
-ipcMain.handle('mineradio-cache-choose-directory', async () => {
+ipcMain.handle('mineradio-cache-choose-directory', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const result = await dialog.showOpenDialog({
-    title: '选择 Mineradio 缓存目录',
+    title: 'Chọn thư mục bộ nhớ đệm Mineradio',
     defaultPath: cacheSettings.rootPath,
     properties: ['openDirectory', 'createDirectory'],
   });
@@ -4151,7 +3453,8 @@ ipcMain.handle('mineradio-cache-choose-directory', async () => {
   return { ok: true, canceled: false, rootPath: normalizeCacheRootPath(result.filePaths[0]) };
 });
 
-ipcMain.handle('mineradio-cache-set-settings', async (_event, payload = {}) => {
+ipcMain.handle('mineradio-cache-set-settings', async (event, payload = {}) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     const nextRoot = normalizeCacheRootPath(payload.rootPath);
     fs.mkdirSync(nextRoot, { recursive: true });
@@ -4221,8 +3524,8 @@ ipcMain.handle('mineradio-wallpaper-engine-choose-directory', async (event) => {
   try {
     if (!isTrustedWallpaperEngineIpc(event)) return { ok: false, canceled: false, projects: [], count: 0, error: 'WALLPAPER_ENGINE_UNTRUSTED_CALLER' };
     const options = {
-      title: '识别并导入 Wallpaper Engine 项目',
-      buttonLabel: '识别此目录',
+      title: 'Nhận diện và nhập dự án Wallpaper Engine',
+      buttonLabel: 'Nhận diện thư mục này',
       properties: ['openDirectory'],
     };
     const result = mainWindow && !mainWindow.isDestroyed()
@@ -4241,11 +3544,11 @@ ipcMain.handle('mineradio-wallpaper-engine-choose-project-file', async (event) =
   try {
     if (!isTrustedWallpaperEngineIpc(event)) return { ok: false, canceled: false, projects: [], count: 0, error: 'WALLPAPER_ENGINE_UNTRUSTED_CALLER' };
     const options = {
-      title: '选择 Wallpaper Engine 的 project.json 或场景包（.pkg/.pak）',
-      buttonLabel: '导入此项目',
+      title: 'Chọn project.json hoặc gói cảnh Wallpaper Engine (.pkg/.pak)',
+      buttonLabel: 'Nhập dự án này',
       properties: ['openFile'],
       filters: [
-        { name: 'Wallpaper Engine 项目', extensions: ['pkg', 'pak', 'json'] },
+        { name: 'Dự án Wallpaper Engine', extensions: ['pkg', 'pak', 'json'] },
       ],
     };
     const result = mainWindow && !mainWindow.isDestroyed()
@@ -4684,7 +3987,8 @@ ipcMain.handle('mineradio-local-library-import', async (event, payload = {}) => 
   }
 });
 
-ipcMain.handle('mineradio-cache-read-lyric', async (_event, key) => {
+ipcMain.handle('mineradio-cache-read-lyric', async (event, key) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, hit: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     const file = lyricCacheFilePath(key);
     if (!fs.existsSync(file)) return { ok: true, hit: false };
@@ -4699,7 +4003,8 @@ ipcMain.handle('mineradio-cache-read-lyric', async (_event, key) => {
   }
 });
 
-ipcMain.handle('mineradio-cache-write-lyric', async (_event, key, payload) => {
+ipcMain.handle('mineradio-cache-write-lyric', async (event, key, payload) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     if (!key || !payload || typeof payload !== 'object' || Array.isArray(payload)) return { ok: false, error: 'INVALID_LYRIC_CACHE_PAYLOAD' };
     const record = { version: LYRIC_CACHE_VERSION, cachedAt: Date.now(), payload };
@@ -4718,16 +4023,19 @@ ipcMain.handle('mineradio-cache-write-lyric', async (_event, key, payload) => {
 });
 
 ipcMain.handle('desktop-window-close', (event, behavior) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   const win = getSenderWindow(event);
   if (behavior) closeBehavior = normalizeCloseBehavior(behavior);
   win?.close();
 });
 
-ipcMain.handle('desktop-window-get-close-behavior', () => {
+ipcMain.handle('desktop-window-get-close-behavior', (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   return { behavior: closeBehavior };
 });
 
-ipcMain.handle('desktop-window-set-close-behavior', (_event, behavior) => {
+ipcMain.handle('desktop-window-set-close-behavior', (event, behavior) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   closeBehavior = normalizeCloseBehavior(behavior);
   if (closeBehavior === 'tray') createOrUpdateTray();
   else if (fullDesktopModeRuntime.getStatus('close-behavior-changed').enabled !== true) {
@@ -4736,7 +4044,8 @@ ipcMain.handle('desktop-window-set-close-behavior', (_event, behavior) => {
   return { ok: true, behavior: closeBehavior };
 });
 
-ipcMain.handle('mineradio-hotkeys-configure-global', (_event, bindings) => {
+ipcMain.handle('mineradio-hotkeys-configure-global', (event, bindings) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   return configureMineradioGlobalHotkeys(bindings);
 });
 
@@ -4744,25 +4053,22 @@ function loginCookieExportMeta(provider) {
   const key = String(provider || '').toLowerCase();
   const userData = app.getPath('userData');
   const entries = {
-    netease: { label: '网易云音乐', files: [process.env.COOKIE_FILE, path.join(userData, '.cookie')] },
-    qq: { label: 'QQ音乐', files: [process.env.QQ_COOKIE_FILE, path.join(userData, '.qq-cookie')] },
-    kugou: { label: '酷狗音乐', files: [process.env.KUGOU_COOKIE_FILE, path.join(userData, '.kugou-cookie')] },
-    qishui: { label: '汽水音乐', files: [process.env.QISHUI_COOKIE_FILE, path.join(userData, '.qishui-cookie'), process.env.QISHUI_TOKEN_FILE, path.join(userData, '.qishui-token')] },
     spotify: { label: 'Spotify', files: [process.env.SPOTIFY_TOKEN_FILE, path.join(userData, '.spotify-token.json')] },
   };
   return entries[key] || null;
 }
 
-ipcMain.handle('mineradio-export-login-cookie', async (_event, provider) => {
+ipcMain.handle('mineradio-export-login-cookie', async (event, provider) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     const meta = loginCookieExportMeta(provider);
-    if (!meta) return { ok: false, error: 'UNKNOWN_PROVIDER', message: '未知平台，无法导出登录 cookie' };
+    if (!meta) return { ok: false, error: 'UNKNOWN_PROVIDER', message: 'Nền tảng không hợp lệ, không thể xuất thông tin đăng nhập' };
     const source = (meta.files || []).filter(Boolean).find((file) => {
       try { return fs.existsSync(file) && fs.statSync(file).isFile() && fs.readFileSync(file, 'utf8').trim(); } catch (_) { return false; }
     });
-    if (!source) return { ok: false, error: 'COOKIE_NOT_FOUND', message: `${meta.label} 当前没有可导出的登录 cookie` };
+    if (!source) return { ok: false, error: 'COOKIE_NOT_FOUND', message: `${meta.label} hiện chưa có thông tin đăng nhập để xuất` };
     const text = fs.readFileSync(source, 'utf8');
-    const safeName = String(`${meta.label}_登录cookie.txt`).replace(/[\\/:*?"<>|]+/g, '-');
+    const safeName = String(`${meta.label}_dang-nhap.txt`).replace(/[\\/:*?"<>|]+/g, '-');
     const filePath = path.join(app.getPath('desktop'), safeName);
     fs.writeFileSync(filePath, text, 'utf8');
     return { ok: true, filePath };
@@ -4772,11 +4078,12 @@ ipcMain.handle('mineradio-export-login-cookie', async (_event, provider) => {
 });
 
 ipcMain.handle('mineradio-export-json-file', async (event, payload = {}) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     const owner = getSenderWindow(event);
     const defaultName = String(payload.defaultName || 'mineradio-export.json').replace(/[\\/:*?"<>|]+/g, '-');
     const result = await dialog.showSaveDialog(owner, {
-      title: '导出 Mineradio 存档',
+      title: 'Xuất bản sao lưu Mineradio',
       defaultPath: defaultName.toLowerCase().endsWith('.json') ? defaultName : `${defaultName}.json`,
       filters: [{ name: 'JSON', extensions: ['json'] }],
     });
@@ -4790,10 +4097,11 @@ ipcMain.handle('mineradio-export-json-file', async (event, payload = {}) => {
 });
 
 ipcMain.handle('mineradio-import-json-file', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     const owner = getSenderWindow(event);
     const result = await dialog.showOpenDialog(owner, {
-      title: '导入 Mineradio 存档',
+      title: 'Nhập bản sao lưu Mineradio',
       properties: ['openFile'],
       filters: [{ name: 'JSON', extensions: ['json'] }],
     });
@@ -4807,61 +4115,39 @@ ipcMain.handle('mineradio-import-json-file', async (event) => {
 });
 
 ipcMain.on('mineradio-current-fx-autosave-read-sync', (event) => {
+  if (!isTrustedMainWindowIpc(event)) {
+    event.returnValue = { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+    return;
+  }
   event.returnValue = { ok: true, payload: readCurrentFxAutosaveFile() };
 });
 
 ipcMain.on('mineradio-current-fx-autosave-save-sync', (event, payload) => {
+  if (!isTrustedMainWindowIpc(event)) {
+    event.returnValue = { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+    return;
+  }
   event.returnValue = writeCurrentFxAutosaveFile(payload || {});
 });
 
-ipcMain.handle('mineradio-current-fx-autosave-save', async (_event, payload = {}) => {
+ipcMain.handle('mineradio-current-fx-autosave-save', async (event, payload = {}) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   return writeCurrentFxAutosaveFile(payload || {});
 });
 
-ipcMain.handle('mineradio-login-easter-egg-status', async (event) => {
-  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_SENDER', unlocked: false };
-  return loginEasterEggGate.publicStatus();
+ipcMain.handle('spotify-music-open-login', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  return openSpotifyMusicLoginWindow(getSenderWindow(event));
 });
 
-ipcMain.handle('mineradio-login-easter-egg-unlock', async (event, value) => {
-  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_SENDER', unlocked: false };
-  return loginEasterEggGate.unlock(value);
+ipcMain.handle('spotify-music-verify-setup', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  return verifySpotifyOAuthCallbackEndpoint();
 });
 
-ipcMain.handle('mineradio-login-easter-egg-reset', async (event) => {
-  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_SENDER', unlocked: false };
-  return loginEasterEggGate.resetForReplay(() => clearAllProviderLoginState('renderer-replay-reset'));
-});
-
-ipcMain.handle('netease-music-open-login', async (event) => {
-  if (!loginEasterEggGate.isUnlocked()) return loginEasterEggLockedResult();
-  return openNeteaseMusicLoginWindow(getSenderWindow(event));
-});
-
-ipcMain.handle('netease-music-clear-login', async () => {
-  return clearNeteaseMusicLoginSession();
-});
-
-ipcMain.handle('qq-music-open-login', async (event, options) => {
-  if (!loginEasterEggGate.isUnlocked()) return loginEasterEggLockedResult();
-  return openQQMusicLoginWindow(getSenderWindow(event), options || {});
-});
-
-ipcMain.handle('qq-music-clear-login', async () => {
-  return clearQQMusicLoginSession();
-});
-
-ipcMain.handle('kugou-music-open-login', async (event, options) => {
-  if (!loginEasterEggGate.isUnlocked()) return loginEasterEggLockedResult();
-  return openKugouMusicLoginWindow(getSenderWindow(event), options || {});
-});
-
-ipcMain.handle('kugou-music-clear-login', async () => {
-  return clearKugouMusicLoginSession();
-});
-
-ipcMain.handle('qishui-music-clear-login', async () => {
-  return clearQishuiMusicLoginSession();
+ipcMain.handle('spotify-music-clear-login', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  return clearSpotifyMusicLoginSession();
 });
 
 ipcMain.handle('mineradio-open-update-page', async (event, value) => {
@@ -4878,7 +4164,8 @@ ipcMain.handle('mineradio-open-update-page', async (event, value) => {
   }
 });
 
-ipcMain.handle('mineradio-restart-app', async () => {
+ipcMain.handle('mineradio-restart-app', async (event) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     app.relaunch();
     app.exit(0);
@@ -4888,7 +4175,10 @@ ipcMain.handle('mineradio-restart-app', async () => {
   }
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-set-enabled', async (_event, enabled, payload) => {
+ipcMain.handle('mineradio-desktop-lyrics-set-enabled', async (event, enabled, payload) => {
+  if (!isTrustedMainWindowIpc(event) && !(enabled === false && isTrustedDesktopLyricsWindowIpc(event))) {
+    return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  }
   try {
     if (enabled) {
       createDesktopLyricsWindow(payload || {});
@@ -4902,7 +4192,8 @@ ipcMain.handle('mineradio-desktop-lyrics-set-enabled', async (_event, enabled, p
   }
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-update', async (_event, payload) => {
+ipcMain.handle('mineradio-desktop-lyrics-update', async (event, payload) => {
+  if (!isTrustedMainWindowIpc(event)) return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
   try {
     const nextState = { ...desktopLyricsState, ...(payload || {}) };
     if (nextState.enabled) {
@@ -4919,11 +4210,17 @@ ipcMain.handle('mineradio-desktop-lyrics-update', async (_event, payload) => {
   }
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-set-dragging', async () => {
+ipcMain.handle('mineradio-desktop-lyrics-set-dragging', async (event) => {
+  if (!isTrustedDesktopLyricsWindowIpc(event) && !isTrustedMainWindowIpc(event)) {
+    return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  }
   return { ok: true };
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-set-pointer-capture', async (_event, active) => {
+ipcMain.handle('mineradio-desktop-lyrics-set-pointer-capture', async (event, active) => {
+  if (!isTrustedDesktopLyricsWindowIpc(event) && !isTrustedMainWindowIpc(event)) {
+    return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  }
   try {
     desktopLyricsPointerCapture = !!active;
     applyDesktopLyricsMouseBehavior();
@@ -4933,7 +4230,10 @@ ipcMain.handle('mineradio-desktop-lyrics-set-pointer-capture', async (_event, ac
   }
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-set-hot-bounds', async (_event, bounds) => {
+ipcMain.handle('mineradio-desktop-lyrics-set-hot-bounds', async (event, bounds) => {
+  if (!isTrustedDesktopLyricsWindowIpc(event) && !isTrustedMainWindowIpc(event)) {
+    return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  }
   try {
     const left = clampNumber(bounds && bounds.left, -2000, 4000, 0);
     const top = clampNumber(bounds && bounds.top, -2000, 4000, 0);
@@ -4946,7 +4246,10 @@ ipcMain.handle('mineradio-desktop-lyrics-set-hot-bounds', async (_event, bounds)
   }
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-set-lock-state', async (_event, locked) => {
+ipcMain.handle('mineradio-desktop-lyrics-set-lock-state', async (event, locked) => {
+  if (!isTrustedDesktopLyricsWindowIpc(event) && !isTrustedMainWindowIpc(event)) {
+    return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  }
   try {
     desktopLyricsState = { ...desktopLyricsState, clickThrough: !!locked };
     if (desktopLyricsState.clickThrough !== false) desktopLyricsPointerCapture = false;
@@ -4958,7 +4261,10 @@ ipcMain.handle('mineradio-desktop-lyrics-set-lock-state', async (_event, locked)
   }
 });
 
-ipcMain.handle('mineradio-desktop-lyrics-move-by', async (_event, dx, dy) => {
+ipcMain.handle('mineradio-desktop-lyrics-move-by', async (event, dx, dy) => {
+  if (!isTrustedDesktopLyricsWindowIpc(event) && !isTrustedMainWindowIpc(event)) {
+    return { ok: false, error: 'UNTRUSTED_IPC_SENDER' };
+  }
   try {
     if (!desktopLyricsWindow || desktopLyricsWindow.isDestroyed()) return { ok: false, error: 'NO_DESKTOP_LYRICS_WINDOW' };
     if (desktopLyricsState.clickThrough !== false) return { ok: false, error: 'DESKTOP_LYRICS_LOCKED' };
@@ -5019,18 +4325,7 @@ function configureLocalServerEnvironment(port) {
   process.env.PORT = String(port);
   process.env.MINERADIO_BEAT_CACHE_DIR = cacheSettings.beatmapsPath;
   process.env.CUEFIELD_FEEDBACK_FILE = path.join(STABLE_USER_DATA_PATH, 'cuefield-feedback.jsonl');
-  process.env.COOKIE_FILE = path.join(STABLE_USER_DATA_PATH, '.cookie');
-  process.env.QQ_COOKIE_FILE = path.join(STABLE_USER_DATA_PATH, '.qq-cookie');
-  process.env.KUGOU_COOKIE_FILE = path.join(STABLE_USER_DATA_PATH, '.kugou-cookie');
-  process.env.QISHUI_COOKIE_FILE = path.join(STABLE_USER_DATA_PATH, '.qishui-cookie');
-  process.env.QISHUI_TOKEN_FILE = path.join(STABLE_USER_DATA_PATH, '.qishui-token');
-  process.env.QISHUI_QR_CONFIG_FILE = path.join(STABLE_USER_DATA_PATH, '.qishui-qr-login.json');
   process.env.MINERADIO_LISTEN_SYNC_FILE = path.join(STABLE_USER_DATA_PATH, 'listen-sync-journal.json');
-  process.env.MINERADIO_LOGIN_EASTER_EGG_GATE_FILE = path.join(STABLE_USER_DATA_PATH, LOGIN_EASTER_EGG_STATE_FILE);
-  process.env.MINERADIO_LOGIN_EASTER_EGG_GATE_VERSION = LOGIN_EASTER_EGG_GATE_VERSION;
-  if (!process.env.QISHUI_OAUTH_CONFIG_FILE) {
-    process.env.QISHUI_OAUTH_CONFIG_FILE = path.join(STABLE_USER_DATA_PATH, '.qishui-oauth.json');
-  }
   process.env.SPOTIFY_TOKEN_FILE = path.join(STABLE_USER_DATA_PATH, '.spotify-token.json');
   if (!process.env.SPOTIFY_CONFIG_FILE && !process.env.MINERADIO_SPOTIFY_CONFIG_FILE) {
     process.env.SPOTIFY_CONFIG_FILE = path.join(STABLE_USER_DATA_PATH, '.spotify-credentials.json');
@@ -5038,14 +4333,6 @@ function configureLocalServerEnvironment(port) {
 }
 
 const APP_OWNED_MIGRATION_FILES = [
-  '.cookie',
-  '.qq-cookie',
-  '.kugou-cookie',
-  '.qishui-cookie',
-  '.qishui-token',
-  '.qishui-oauth.json',
-  '.qishui-qr-identity.json',
-  '.qishui-qr-login.json',
   '.spotify-token.json',
   '.spotify-credentials.json',
   'current-fx-autosave.json',
@@ -5060,11 +4347,6 @@ function appOwnedMigrationFileValid(name, file) {
     if (!stat.isFile() || stat.size <= 0 || stat.size > 16 * 1024 * 1024) return false;
     const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').trim();
     if (!text) return false;
-    if (name === '.cookie') return neteaseCookieHasLogin(text);
-    if (name === '.qq-cookie') return qqCookieHasLogin(text);
-    if (name === '.kugou-cookie') return kugouCookieHasLogin(text);
-    if (name === '.qishui-cookie') return qishuiCookieHasLogin(text);
-    if (name === '.qishui-token') return text.length >= 10;
     if (name === 'cuefield-feedback.jsonl') {
       return text.split(/\r?\n/).filter(Boolean).every(line => {
         try { return !!JSON.parse(line); } catch (_) { return false; }
@@ -5111,100 +4393,8 @@ function migrateMisplacedAppOwnedFiles() {
   });
 }
 
-function removeDeprecatedKugouVipEvidenceFiles() {
-  const fileName = '.kugou-vip-evidence.json';
-  const candidates = [
-    { label: 'stable-user-data', file: path.join(STABLE_USER_DATA_PATH, fileName) },
-    { label: 'legacy-resource-dir', file: path.join(__dirname, '..', fileName) },
-  ];
-  const removed = [];
-  for (const candidate of candidates) {
-    try {
-      if (!fs.existsSync(candidate.file)) continue;
-      fs.unlinkSync(candidate.file);
-      removed.push(candidate.label);
-    } catch (error) {
-      console.warn('[UserDataMigration] deprecated Kugou VIP evidence cleanup skipped', candidate.label, error.message);
-    }
-  }
-  if (removed.length) {
-    console.log('[UserDataMigration] removed deprecated Kugou VIP evidence', removed.join(','));
-  }
-}
-
 function migrateLegacyAuthStorage() {
-  removeDeprecatedKugouVipEvidenceFiles();
   migrateMisplacedAppOwnedFiles();
-  try {
-    const legacyNeteaseCookie = path.join(__dirname, '..', '.cookie');
-    if (fs.existsSync(legacyNeteaseCookie)) {
-      if (!fs.existsSync(process.env.COOKIE_FILE)) {
-        fs.copyFileSync(legacyNeteaseCookie, process.env.COOKIE_FILE);
-      }
-      fs.unlinkSync(legacyNeteaseCookie);
-    }
-  } catch (e) {
-    console.warn('Netease cookie migration skipped:', e.message);
-  }
-  try {
-    const legacyQQCookie = path.join(__dirname, '..', '.qq-cookie');
-    if (fs.existsSync(legacyQQCookie)) {
-      if (!fs.existsSync(process.env.QQ_COOKIE_FILE)) {
-        fs.copyFileSync(legacyQQCookie, process.env.QQ_COOKIE_FILE);
-      }
-      fs.unlinkSync(legacyQQCookie);
-    }
-  } catch (e) {
-    console.warn('QQ cookie migration skipped:', e.message);
-  }
-  try {
-    const legacyKugouCookie = path.join(__dirname, '..', '.kugou-cookie');
-    if (fs.existsSync(legacyKugouCookie)) {
-      if (!fs.existsSync(process.env.KUGOU_COOKIE_FILE)) {
-        fs.copyFileSync(legacyKugouCookie, process.env.KUGOU_COOKIE_FILE);
-      }
-      fs.unlinkSync(legacyKugouCookie);
-    }
-  } catch (e) {
-    console.warn('Kugou cookie migration skipped:', e.message);
-  }
-  try {
-    const legacyQishuiCookie = path.join(__dirname, '..', '.qishui-cookie');
-    if (fs.existsSync(legacyQishuiCookie)) {
-      if (!fs.existsSync(process.env.QISHUI_COOKIE_FILE)) {
-        fs.copyFileSync(legacyQishuiCookie, process.env.QISHUI_COOKIE_FILE);
-      }
-      fs.unlinkSync(legacyQishuiCookie);
-    }
-  } catch (e) {
-    console.warn('Qishui cookie migration skipped:', e.message);
-  }
-  try {
-    const legacyQishuiToken = path.join(__dirname, '..', '.qishui-token');
-    if (fs.existsSync(legacyQishuiToken)) {
-      if (!fs.existsSync(process.env.QISHUI_TOKEN_FILE)) {
-        fs.copyFileSync(legacyQishuiToken, process.env.QISHUI_TOKEN_FILE);
-      }
-      fs.unlinkSync(legacyQishuiToken);
-    }
-  } catch (e) {
-    console.warn('Qishui token migration skipped:', e.message);
-  }
-  try {
-    const qishuiOAuthTarget = process.env.QISHUI_OAUTH_CONFIG_FILE;
-    const legacyQishuiOAuthFiles = [
-      path.join(__dirname, '..', '.qishui-oauth.json'),
-      path.join(__dirname, '..', 'qishui-oauth.json'),
-    ];
-    for (const legacyQishuiOAuth of legacyQishuiOAuthFiles) {
-      if (qishuiOAuthTarget && fs.existsSync(legacyQishuiOAuth) && !fs.existsSync(qishuiOAuthTarget)) {
-        fs.copyFileSync(legacyQishuiOAuth, qishuiOAuthTarget);
-        break;
-      }
-    }
-  } catch (e) {
-    console.warn('Qishui OAuth config migration skipped:', e.message);
-  }
   try {
     const legacySpotifyToken = path.join(__dirname, '..', '.spotify-token.json');
     if (fs.existsSync(legacySpotifyToken)) {
@@ -5244,7 +4434,6 @@ async function ensureLocalServerStarted() {
     configureLocalAppPermissions();
     configureLocalServerEnvironment(port);
     migrateLegacyAuthStorage();
-    await initializeLoginEasterEggGate();
 
     const serverModulePath = path.join(__dirname, '..', 'server.js');
     try { delete require.cache[require.resolve(serverModulePath)]; } catch (_) {}
@@ -5475,7 +4664,7 @@ function recoverMainWindowAfterRendererGone(win, details = {}, cleanupPromise = 
   if (!attempt) {
     const error = new Error('renderer recovery limit reached');
     const log = writeStartupErrorLog('Runtime renderer recovery', 'MR-RUNTIME-RENDERER-LOOP', error);
-    dialog.showErrorBox('Mineradio 显示恢复失败', `前台界面连续异常退出，已停止自动重载。\n日志：${log.file}`);
+    dialog.showErrorBox('Mineradio khôi phục hiển thị thất bại', `Giao diện chính liên tục thoát bất thường nên đã dừng tự động tải lại.\nNhật ký: ${log.file}`);
     return Promise.resolve(false);
   }
   const keepFullscreen = win.isFullScreen() || windowFullscreenActive;
@@ -5511,7 +4700,7 @@ function recoverMainWindowAfterRendererGone(win, details = {}, cleanupPromise = 
         try { win.show(); } catch (_) { }
       }
       if (attempt >= RENDERER_RECOVERY_MAX_ATTEMPTS) {
-        dialog.showErrorBox('Mineradio 显示恢复失败', `前台界面无法重新加载。\n日志：${log.file}`);
+        dialog.showErrorBox('Mineradio khôi phục hiển thị thất bại', `Không thể tải lại giao diện chính.\nNhật ký: ${log.file}`);
       }
     }
     return false;
@@ -5827,6 +5016,7 @@ async function createWindowOnce() {
       clearTimeout(appMemoryTrimTimer);
       appMemoryTrimTimer = null;
     }
+    clearStartupIdleMemoryTrimTimer();
     cancelWallpaperEngineHostBoundsRestart();
     fullDesktopModeHostVisibilityTransitionDepth = 0;
     wallpaperEngineHostVisibilitySuspended = false;
@@ -5895,6 +5085,8 @@ async function createWindowOnce() {
       appQuitting = true;
       app.quit();
     }, qaExitMs);
+  } else {
+    scheduleStartupIdleMemoryTrim();
   }
   return win;
 }
@@ -5980,6 +5172,11 @@ if (!gotSingleInstanceLock) {
     clearWallpaperEngineCaptureGrant();
     wallpaperEngineLibrary.dispose();
     stopMemoryAutoTimer();
+    clearStartupIdleMemoryTrimTimer();
+    if (appMemoryTrimTimer) {
+      clearTimeout(appMemoryTrimTimer);
+      appMemoryTrimTimer = null;
+    }
     unregisterFullDesktopEscapeShortcut();
     unregisterMineradioGlobalHotkeys();
     closeDesktopLyricsWindow();

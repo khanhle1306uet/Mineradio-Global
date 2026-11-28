@@ -116,7 +116,7 @@ function cinemaAnalysisProfileForSong(song) {
   var title = String((song && (song.name || song.title)) || '').toLowerCase().replace(/\s+/g, '');
   var artist = String((song && song.artist) || '').toLowerCase().replace(/\s+/g, '');
   var label = title + ' ' + artist;
-  if (/日落大道|sunsetboulevard/.test(label)) {
+  if (/(?:\u65e5\u843d\u5927\u9053|sunsetboulevard)/.test(label)) {
     return {
       id: 'sunset-boulevard-soft-groove',
       softGroove: true,

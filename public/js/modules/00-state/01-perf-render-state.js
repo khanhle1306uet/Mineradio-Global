@@ -70,9 +70,9 @@ var updatePreviewState = {
   selectedDownloadPageIndex: 0,
   errorReason: '',
   message: '',
-  hero: '当前版本已是最新。',
+  hero: 'Phiên bản hiện tại đã là mới nhất.',
   notes: [
-    '请以本次发布公告中的最新网盘链接为准',
-    '改善音乐接口、歌单加载和连续播放体验'
+    'Vui lòng tải bản mới từ trang phát hành chính thức của Mineradio',
+    'Hỗ trợ YouTube Music, SoundCloud, NhacCuaTui, LRCLIB và Spotify OAuth'
   ]
 };

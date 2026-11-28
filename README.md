@@ -1,158 +1,217 @@
-# Mineradio
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Mineradio Global Banner" width="100%" />
+</p>
 
-## 🌐 Mineradio 官网：[mineradio.cn](https://mineradio.cn/)
+<h1 align="center">Mineradio Global</h1>
 
-> [!IMPORTANT]
-> **Mineradio 官网：<https://mineradio.cn/>**
->
-> 请收藏官网，从官网进入下载页，避免误入同名网站或第三方下载页。
-> [官网下载入口](https://mineradio.cn/download.html) · [官网链接的网页版：mineradio.art](https://mineradio.art/)
+<p align="center">
+  <strong>Immersive 3D Windows Music &amp; Global Visual Radio Player • 6 Languages • 8+ Platforms</strong>
+</p>
 
-> **项目状态：长期停更**
->
-> 目前因个人原因，Mineradio 项目处于长期停更状态。感兴趣的个人玩家可随意使用本项目进行创作，也可以自行修改和修复 bug。希望各位玩得开心，也希望世界和平，享受我们的音乐。
->
-> 本仓库保留公开源码、历史版本和下载说明，方便个人玩家 Fork、建立分支或制作二创版本。
+<p align="center">
+  <strong>English</strong> |
+  <a href="docs/i18n/README.vi.md">Tiếng Việt</a> |
+  <a href="docs/i18n/README.ja.md">日本語</a> |
+  <a href="docs/i18n/README.ko.md">한국어</a> |
+  <a href="docs/i18n/README.zh.md">中文</a> |
+  <a href="docs/i18n/README.es.md">Español</a>
+</p>
 
-## 认准官网，避免走错下载页
+<p align="center">
+  <a href="https://github.com/khanhle1306uet/Mineradio-Global/releases/latest">
+    <img src="https://img.shields.io/badge/Release-v3.0.0-06b6d4?style=for-the-badge&logo=github" alt="Release v3.0.0" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPL--3.0-8b5cf6?style=for-the-badge" alt="License GPL-3.0" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64-0ea5e9?style=for-the-badge&logo=windows" alt="Windows x64" />
+  <img src="https://img.shields.io/badge/Languages-6%20Locales-ec4899?style=for-the-badge" alt="6 Languages" />
+  <img src="https://img.shields.io/badge/Providers-8%2B%20Global%20%26%20FM-10b981?style=for-the-badge" alt="8+ Providers" />
+</p>
 
-> [!WARNING]
-> **搜索结果标题中的“官网”“官方版”“最新版”，不代表该页面就是 Mineradio 官网。**
-> 请检查地址栏，认准 **`mineradio.cn`**；安装包与网盘链接请从[官网下载页](https://mineradio.cn/download.html)进入。
-> **已确认冒充官方入口的域名：`mineradiobfq.cn`。请勿误入。**
-
-### 仿冒官网 / 官方入口：请勿误入
-
-**`mineradiobfq.cn` 不是 Mineradio 官网。请勿从该站下载安装包、提交账号信息或付款；请认准 [mineradio.cn](https://mineradio.cn/)。**
-
-| 仿冒域名（仅供辨识） | 已核查的冒充方式 | 正确入口 |
-| --- | --- | --- |
-| `mineradiobfq.cn` | 页面使用 Mineradio 名称、MR 标识和产品截图；页脚自称“Mineradio官方入口与使用指南站点”，并提供该站自己的网盘下载入口。 | [Mineradio 官网](https://mineradio.cn/) · [官网下载页](https://mineradio.cn/download.html) |
-
-核查日期：**2026-11-09**。以上判定针对“冒充官方身份”，未检测该站安装包，不据此声称其含有恶意程序。域名以纯文本展示，避免误点；同名、相似拼写或加上 `bfq` 等后缀，都不代表官方身份。官网链接的网页版 `mineradio.art` 不在此名单内。
-
-### 第三方软件下载页：认清页面归属
-
-以下是容易混淆的**第三方介绍 / 下载页面示例，并非 Mineradio 官网**。仅供辨识，不作为下载推荐。核查日期：**2026-11-09**。
-
-| 非官网页面 | 页面上的字样或信息 | 如何辨识 |
-| --- | --- | --- |
-| `shouyou.3dmgame.com` · [3DM 页面](https://shouyou.3dmgame.com/android/555111.html) | 标题为“Mineradio 官方版”，列出的版本为 `1.12`。 | 这是 3DM 的软件下载页；“官方版”字样不能证明页面由 Mineradio 官方运营。 |
-| `cr173.com` · [西西页面](https://www.cr173.com/soft/1670750.html) | 标题为“Mineradio音乐软件官方版”，其“官方网站”字段另行指向 `mineradio.cn`。 | 软件站页面与它引用的官网是两个不同入口，请进入官网获取下载信息。 |
-| `5577.com` · [5577 页面](https://www.5577.com/s/735837.html) | 标题含“最新版官方”，其“应用官网”字段指向 `mineradio.cn`。 | 不要仅凭“最新版”字样选包；请以官网下载页公布的版本与链接为准。 |
-
-以上仅核对页面信息，未检测这些站点的安装包，不据此认定其为盗版、改包或恶意软件。社区 Fork、二创和转载也不因“非官网”身份自动成为盗版。
+<p align="center">
+  <a href="https://github.com/khanhle1306uet/Mineradio-Global/stargazers">
+    <img src="https://img.shields.io/github/stars/khanhle1306uet/Mineradio-Global?style=social" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/khanhle1306uet/Mineradio-Global/network/members">
+    <img src="https://img.shields.io/github/forks/khanhle1306uet/Mineradio-Global?style=social" alt="GitHub Forks" />
+  </a>
+  <a href="https://github.com/khanhle1306uet/Mineradio-Global/issues">
+    <img src="https://img.shields.io/github/issues/khanhle1306uet/Mineradio-Global?style=flat-square&color=f43f5e" alt="GitHub Issues" />
+  </a>
+</p>
 
 ---
 
-![Mineradio 暗场启动页](./docs/assets/readme/cinema-beat-smoke.png)
+**Mineradio Global** transforms your Windows desktop into a real-time 3D audiovisual stage. Built on Electron, Three.js, and WebAudio, it combines **zero-auth global music streaming**, **30,000+ live FM/internet radio stations**, **beat-synced 3D particle stages**, **3D floating & desktop lyrics**, **Wallpaper Engine DWM desktop mode**, and **smart GPU tiering up to 120 FPS**—with zero forced accounts and instant switching across **6 languages**.
 
-Mineradio 是一款 Windows 桌面沉浸式音乐播放器，把搜索播放、歌词舞台、粒子视觉、3D 歌单架和完整桌面模式组合成一个更接近现场感的私人音乐空间。
+---
 
-## 立即下载 Windows 安装包
+## Visual Showcase
 
-> 本次下载入口已更换，请使用下面的新网盘链接，并更新旧收藏。通过公告中的网盘入口下载，可以继续使用现有版本；项目目前处于长期停更状态。
+| Home Dashboard (English) | 3D Particle Stage & Floating Lyrics |
+| :---: | :---: |
+| ![Mineradio Global Home Dashboard](docs/assets/screenshots/home-en.png) | ![3D Particle Stage and Floating Lyrics](docs/assets/screenshots/stage-3d-lyrics.png) |
+| **Global Live Radio & Discovery** | **Real-time Visual FX Console** |
+| ![Global Radio Browser and Providers](docs/assets/screenshots/global-radio.png) | ![Visual FX Console](docs/assets/screenshots/fx-console.png) |
 
-| 下载入口 | 推荐人群 | 链接 |
-| --- | --- | --- |
-| 夸克盘 | 夸克用户 | [下载 Mineradio 2.2.0](https://pan.quark.cn/s/4b124d3e81d3) |
-| 百度云 | 百度网盘用户（提取码 `SJHP`） | [下载 Mineradio 2.2.0](https://pan.baidu.com/s/17CwpHUza67w_Grgc3s5nOw?pwd=SJHP) |
-| GitHub Release | 版本说明与源码 | [查看 Mineradio 2.2.0](https://github.com/XxHuberrr/Mineradio/releases/tag/v2.2.0) |
+<p align="center">
+  <img src="docs/assets/readme/cinema-beat-smoke.png" alt="Beat-Synced Cinema Camera Stage" width="92%" />
+  <br />
+  <sub><em>Beat-Synced Cinema Camera &amp; Atmospheric Smoke Particle Stage</em></sub>
+</p>
 
-本页、发布公告和软件更新入口使用相同的两条新链接。旧分享地址不再作为本次版本的下载入口。
+---
 
-安装时只需要下载并运行 `Mineradio-2.2.0-Setup.exe`。不要把 `.blockmap`、`latest.yml` 或 `win-unpacked` 当成正式安装包。
+## Key Highlights
 
-2.1.0 用户如果未看到更新提醒，请从托盘彻底退出后重新打开软件，切回普通窗口，等待约 30 秒后查看右上角更新箭头。旧版不会自动弹出公告；也可以直接使用上面的新网盘链接下载安装包。
+- **Zero-Auth 8+ Global Music & 30,000+ Live Radio Providers**
+  Stream immediately without mandatory logins: **YouTube Music**, **SoundCloud**, **Audius**, **Deezer**, **JioSaavn**, **NhacCuaTui**, **LRCLIB** (synced lyrics), and **Radio Browser** (30,000+ worldwide FM/internet stations by country & genre), plus optional **Spotify** integration and **Local FLAC/MP3/WAV** libraries.
+- **Real-Time 3D Particle Stages & Presets**
+  GPU-accelerated Three.js particle fields (`emily`, Requiem, Galaxy, Vinyl, Planet, Cylinder, Void) reactive to live frequency energy, BPM beatmaps, and album artwork depth.
+- **3D Floating & Desktop Lyrics + Beat-Synced Cinema Camera**
+  Crisp distance-scaled 3D stage lyrics with frame-budgeted texture uploads, standalone translucent Desktop Lyrics overlay with click-through lock, and rhythmic Cinema Camera motion.
+- **Wallpaper Engine & Full Windows Desktop Mode**
+  Native Windows `WorkerW` DWM desktop integration lets Mineradio run behind your desktop icons as a live interactive music wallpaper, alongside local Wallpaper Engine video/scene indexing.
+- **Visual FX Console & 3D Playlist Shelf**
+  Fine-tune particle density, bloom/glow, camera shake, color palettes, glass chromaticity, and 4 custom visual save slots—plus a right-click 3D rotating Playlist Shelf.
+- **6-Language Live Switching (`EN` / `VI` / `JA` / `KO` / `ZH` / `ES`)**
+  Automatic OS locale detection with lossless runtime switching across English, Vietnamese, Japanese, Korean, Chinese, and Spanish without restarting playback.
+- **Smart GPU Tiering + Ultra-Lite 2D Mode**
+  Designed for integrated graphics and ultrabooks as well as high-refresh rigs—eliminating hidden blur overhead while keeping 100% of original frosted-glass aesthetics when active.
 
-## 下载或安装被拦截怎么办
+---
 
-小众 Electron 桌面软件、未签名安装包有时会被浏览器、Windows Defender 或 SmartScreen 提示风险。请先确认安装包来自本次公告的下载入口，文件名是 `Mineradio-2.2.0-Setup.exe`。
+## Verified Performance Benchmarks
 
-1. 浏览器下载栏提示风险时，打开下载列表，点这条下载右侧的 `...` 三个点，选择 `保留` / `仍要保留` / `显示更多` 后继续保留。
-2. Windows SmartScreen 弹出蓝色拦截窗口时，点 `更多信息`，再点 `仍要运行`。
-3. 如果杀毒软件明确显示木马、高危或已经隔离，不要强行运行；删除该文件后重新从上面的网盘入口下载，仍然异常请带截图反馈给作者。
+Measured live on **Intel Core i5-1334U / Intel UHD Graphics (Integrated GPU, Windows 11 x64)**:
 
-## 作者支持
+| Scenario | Before Optimization | Mineradio Global v3.0.0 | Improvement & Notes |
+| --- | :---: | :---: | --- |
+| **Home Idle** | `34.9 FPS` | **`120.3 FPS`** | **+244.7%** — `-100%` hidden CSS/backdrop blurs while idle |
+| **Active 3D + Lyrics Playback** | `18.9 FPS` | **`49.8 FPS`** | **+163.5%** — Preserves 100% original frosted glass & particle effects |
+| **Ultra-Lite 2D Mode** | — | **`120.4 FPS`** | Zero-WebGL 2D fallback for ultra-low CPU/GPU & battery life |
 
-如果 Mineradio 陪你多听了一首歌，也欢迎请作者一杯咖啡。
+---
 
-[查看完整支持页](./docs/SUPPORT.md)
+## Quick Start
 
-![Mineradio 作者支持渠道](./docs/assets/support/mineradio-author-support-poster.png)
+### Option 1 — 1-Click Windows Installer (Recommended)
 
-Mineradio 2.2 是历史稳定版本，修复了音乐接口的登录与播放问题，改善歌单加载和网络异常恢复，并加入更多手势操作与粒子预设。
+1. Download **`Mineradio-Global-3.0.0-Setup.exe`** from the [GitHub Releases](https://github.com/khanhle1306uet/Mineradio-Global/releases/latest) page.
+2. Verify the installer hash against the release `SHA256SUMS.txt` if desired.
+3. Run the installer (defaults safely to a dedicated `Mineradio` folder on a non-`C:` drive when available, or `C:\Mineradio`) and launch **Mineradio Global**.
 
-## 当前版本
+> [!NOTE]
+> Unverified/unsigned indie Electron installers may trigger a Windows SmartScreen prompt on first launch. Always download strictly from the official `khanhle1306uet/Mineradio-Global` GitHub Releases page.
 
-当前版本：`2.2.0`
+### Option 2 — Run & Build from Source
 
-状态：Mineradio 2.2.0 历史正式版；项目目前长期停更。
-
-> 安全提示：`v1.0.10` 及更早旧安装包不再建议继续安装或传播。请使用本次公告提供的 `Mineradio-2.2.0-Setup.exe`。
-
-## 核心特性
-
-- 首页包含每日推荐、平台推荐、继续听、听歌画像和我的歌单入口
-- 完整桌面模式保留播放器、主页、歌单和桌面交互
-- 支持本地 MP4 与 Wallpaper Engine 视觉内容
-- 播放后切换到 Emily / 默认播放态视觉，歌词舞台与粒子舞台同步工作
-- 基于节奏的电影镜头视觉系统
-- 面向长播客和 DJ 曲目的专属视觉模式
-- 歌词舞台、自定义歌词、歌词位置与视觉控制
-- 自定义专辑封面上传与裁剪
-- 右键唤起 3D 歌单架，支持歌单队列浏览
-- 网易云音乐账号、搜索、歌单、播客等体验接入
-- QQ 音乐搜索、登录态与音源补充接入
-- GitHub Releases 更新检测与下载入口
-- 首次启动内置「默认测试」视觉用户存档，软件内默认视觉参数与该存档一致
-
-## 使用说明
-
-Windows 用户可以从本次发布公告列出的新网盘入口下载安装包。
-
-正式分发以 `Mineradio-2.2.0-Setup.exe` 为准，不建议直接使用 `win-unpacked` 目录。安装包会创建桌面快捷方式。
-
-已经安装过旧版本的用户可直接运行 `Mineradio-2.2.0-Setup.exe` 完成更新。软件内更新入口只会打开浏览器下载页，不会在客户端内下载或应用补丁。
-
-## 开发运行
+**Prerequisites:** [Node.js](https://nodejs.org/) `20+` (developed & verified on Node `24.x`), Windows 10/11 x64.
 
 ```bash
+git clone https://github.com/khanhle1306uet/Mineradio-Global.git
+cd Mineradio-Global
 npm install
 npm start
+```
+
+To build the Windows NSIS installer (`dist/Mineradio-Global-3.0.0-Setup.exe`):
+
+```bash
 npm run build:win
 ```
 
-桌面版入口由 Electron 主进程加载本地服务。`npm run build:win` 会生成 Windows NSIS 安装包，产物位于 `dist/`。
+To run the static and unit verification suite:
 
-## 更新机制
+```bash
+node scripts/quick-check.js
+```
 
-Mineradio 会请求 GitHub Releases latest 检测新版本。远端版本高于本地版本时，应用内更新入口会展示 Release 内容，并通过系统浏览器打开可选网盘线路；即使 Release 附带完整安装包，`2.0.3+` 客户端也不会读取、下载、缓存或应用该附件与补丁。
+---
 
-本地验证更新链路时，可以通过 `MINERADIO_UPDATE_MANIFEST` 指向一个本地 manifest JSON 或 HTTP 地址来模拟线上 Release。
+## Architecture
 
-## 第三方音乐平台说明
+```mermaid
+flowchart LR
+  subgraph Electron["Electron Desktop Host (desktop/main.js)"]
+    DWM["Windows WorkerW / DWM Desktop Mode"]
+    IPC["Trusted IPC Bridge & Window Lifecycle"]
+    LYR["Translucent Desktop Lyrics Window"]
+  end
 
-Mineradio 不是网易云音乐、QQ 音乐或腾讯音乐娱乐集团的官方客户端，也不隶属于任何音乐平台。
+  subgraph Backend["Local Node.js Engine (server.js)"]
+    REG["Unified Providers Registry"]
+    SSRF["SSRF DNS-Rebinding Guard & HLS Loopback Proxy"]
+    YTDLP["yt-dlp SHA-256 Verified Resolver"]
+    DJ["BPM / Beatmap Analyzer"]
+  end
 
-项目中的第三方平台接入仅用于个人学习、本地客户端体验和用户自有账号的播放辅助。请遵守对应平台的用户协议、版权规则和会员权益规则。项目不会提供绕过付费、绕过会员、破解音质或重新分发音乐内容的能力。
+  subgraph Providers["Global Music & Radio Providers"]
+    P1["YT Music / SoundCloud / Audius"]
+    P2["Deezer / JioSaavn / NhacCuaTui"]
+    P3["Radio Browser (30,000+ FM) / LRCLIB"]
+    P4["Optional Spotify & Local FLAC"]
+  end
 
-## 用户数据与隐私
+  subgraph Renderer["Renderer UI & 3D Stage (public/)"]
+    THREE["Three.js 3D Particles & Cinema Camera"]
+    FX["Visual FX Console & 3D Shelf"]
+    I18N["6-Language Live i18n Engine"]
+    PERF["Smart GPU Tiering & Ultra-Lite 2D"]
+  end
 
-登录 Cookie、搜索历史、自定义封面、自定义歌词、节奏分析缓存等数据只应保存在本机用户数据目录或浏览器本地存储中，不应提交到仓库。
+  Electron <-->|contextIsolation IPC| Renderer
+  Renderer <-->|127.0.0.1 HTTP + Audio Stream| Backend
+  REG --> Providers
+  SSRF --> Providers
+  YTDLP --> P1
+```
 
-更多说明见 [PRIVACY.md](./PRIVACY.md)。
+---
 
-## 致谢
+## Security Hardening
 
-Mineradio 由 XxHuberrr 主要设计与打造。emily 作为早期视觉底层想法与 `emily` 视觉预设改进方向的共创者和灵感来源之一，特此感谢。
+Mineradio Global v3.0.0 applies defense-in-depth across network proxies, external binaries, and Electron IPC:
 
-同时感谢小天才e宝、应春日、锋将军、軌跡、林中、骊、风痕、花椰菜🥦在早期体验、测试反馈和发布准备中的帮助。
+- **SSRF DNS-Rebinding Protection & HLS Loopback Proxy**: Outgoing audio/HLS proxy routes validate URLs and resolve DNS records (`dns.lookup(..., { all: true })`) before connecting, blocking loopback, link-local, RFC 1918 private IPv4/IPv6 ranges, and multicast addresses.
+- **Fail-Closed `yt-dlp` SHA-256 Verification**: Automatic `yt-dlp` binary downloads are verified against official `SHA2-256SUMS` digests and executable magic bytes before execution; mismatches abort immediately.
+- **DOM XSS & IPC Trust Enforcement**: Browser views enforce `contextIsolation: true`, strict IPC sender verification, safe text rendering, and local-only storage for optional user tokens/cookies (never committed or transmitted).
 
-## 版权与授权
+See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md) for full details and vulnerability reporting instructions.
 
-Copyright (C) 2026 XxHuberrr.
+---
 
-本项目采用 GPL-3.0 授权。详见 [LICENSE](./LICENSE)。
+## Star History
 
-MR Logo、Mineradio 名称、界面视觉设计与原创视觉表达归作者所有；第三方依赖和第三方服务分别遵循其各自授权与服务条款。
+<p align="center">
+  <a href="https://star-history.com/#khanhle1306uet/Mineradio-Global&Date">
+    <img src="https://api.star-history.com/svg?repos=khanhle1306uet/Mineradio-Global&type=Date" alt="Star History Chart" width="85%" />
+  </a>
+</p>
+
+---
+
+## Contributing
+
+Contributions, bug reports, translations, and new zero-auth provider integrations are warmly welcome!
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, coding standards, and testing instructions.
+- Review our [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before participating.
+- Open a [Bug Report](https://github.com/khanhle1306uet/Mineradio-Global/issues/new?template=bug_report.yml), [Feature Request](https://github.com/khanhle1306uet/Mineradio-Global/issues/new?template=feature_request.yml), or [Provider Request](https://github.com/khanhle1306uet/Mineradio-Global/issues/new?template=provider_request.yml).
+
+---
+
+## Upstream Attribution & Credits
+
+**Mineradio Global** is maintained by **Khanh Le ([@khanhle1306uet](https://github.com/khanhle1306uet))** and builds upon the original **[Mineradio](https://github.com/XxHuberrr/Mineradio-paused)** created by **XxHuberrr**, whose visual direction, MR logo, 3D particle stages, and cinema camera architecture made this project possible.
+
+We also gratefully acknowledge **emily** (co-creator of the early visual direction and `emily` preset), the upstream community contributors (**SLYysl/cuefield-mineradio**, **ww085213/Mineradio-LX-Music**, **Wx2yZx/Mineradio-Qishui-QR-Login**), and early testers. Full third-party attributions and licenses are documented in [NOTICE.md](NOTICE.md) and [docs/THIRD_PARTY_PORTS.md](docs/THIRD_PARTY_PORTS.md).
+
+---
+
+## License
+
+Licensed under the **GNU General Public License v3.0 (`GPL-3.0-only`)**. See [LICENSE](LICENSE) for the full license text.
+
+> Mineradio Global is an independent open-source client and is not affiliated with YouTube Music, SoundCloud, Audius, Deezer, JioSaavn, NhacCuaTui, Spotify, or any third-party radio broadcaster. Users are responsible for complying with the terms of service and copyright rules of all third-party services.

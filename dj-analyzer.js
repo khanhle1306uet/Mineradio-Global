@@ -1,5 +1,184 @@
+const net = require('net');
+const dns = require('dns').promises;
+
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const FULL_STREAM_QUALITY_LIMIT_SEC = 7200;
+const DNS_LOOKUP_TIMEOUT_MS = 4000;
+const FETCH_CONNECT_TIMEOUT_MS = 15000;
+
+const runtime = {
+  fetch: (...args) => globalThis.fetch(...args),
+};
+
+function isPrivateIpv4Octets(a, b) {
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 127) return true; // 127.0.0.0/8 loopback
+  if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
+  if (a >= 224) return true; // multicast & reserved
+  return false;
+}
+
+function isPrivateOrLocalIp(host) {
+  const cleanHost = String(host || '').split('%')[0];
+  const ipVer = net.isIP(cleanHost);
+  if (ipVer === 4) {
+    const parts = cleanHost.split('.').map(Number);
+    return parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)
+      ? true
+      : isPrivateIpv4Octets(parts[0], parts[1]);
+  }
+  if (ipVer === 6) {
+    const norm = cleanHost.toLowerCase();
+    if (norm === '::' || norm === '::1') return true;
+    if (norm.startsWith('::ffff:')) {
+      const tail = norm.slice(7);
+      if (net.isIP(tail) === 4) {
+        const parts = tail.split('.').map(Number);
+        return isPrivateIpv4Octets(parts[0], parts[1]);
+      }
+      const hexMatch = tail.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+      if (hexMatch) {
+        const hi = parseInt(hexMatch[1], 16);
+        const a = (hi >> 8) & 0xff;
+        const b = hi & 0xff;
+        return isPrivateIpv4Octets(a, b);
+      }
+      return true;
+    }
+    const firstSeg = norm.split(':')[0];
+    if (firstSeg) {
+      const firstVal = parseInt(firstSeg, 16);
+      if (Number.isFinite(firstVal)) {
+        if ((firstVal & 0xfe00) === 0xfc00) return true;
+        if ((firstVal & 0xffc0) === 0xfe80) return true;
+        if ((firstVal & 0xff00) === 0xff00) return true;
+      }
+    }
+    return false;
+  }
+  return false;
+}
+
+function isSafePublicHttpUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch (_) {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password) return false;
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (!host || host.includes('%')) return false;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
+    return false;
+  }
+  if (net.isIP(host) && isPrivateOrLocalIp(host)) {
+    return false;
+  }
+  return true;
+}
+
+async function isSafePublicHostAndUrl(rawUrl) {
+  if (!isSafePublicHttpUrl(rawUrl)) return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch (_) {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (!host) return false;
+  if (net.isIP(host)) {
+    return !isPrivateOrLocalIp(host);
+  }
+  let timer = null;
+  try {
+    const addrs = await Promise.race([
+      dns.lookup(host, { all: true }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('DNS_LOOKUP_TIMEOUT')), DNS_LOOKUP_TIMEOUT_MS);
+      }),
+    ]);
+    if (!Array.isArray(addrs) || addrs.length === 0) return false;
+    for (const addr of addrs) {
+      const ip = addr && addr.address ? String(addr.address).split('%')[0] : '';
+      if (!ip || !net.isIP(ip) || isPrivateOrLocalIp(ip)) {
+        return false;
+      }
+    }
+    return true;
+  } catch (_) {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function audioFetchHeadersFor(audioUrl, opts) {
+  opts = opts || {};
+  const headers = {
+    'User-Agent': opts.userAgent || DEFAULT_UA,
+  };
+  try {
+    const host = new URL(audioUrl).hostname.toLowerCase();
+    if (host === 'nct.vn' || host.endsWith('.nct.vn') || host === 'nhaccuatui.com' || host.endsWith('.nhaccuatui.com')) {
+      headers.Referer = 'https://www.nhaccuatui.com/';
+    } else if (host === 'sndcdn.com' || host.endsWith('.sndcdn.com') || host === 'soundcloud.com' || host.endsWith('.soundcloud.com')) {
+      headers.Referer = 'https://soundcloud.com/';
+    }
+  } catch (_) {}
+  if (opts.range) headers.Range = opts.range;
+  return headers;
+}
+
+async function fetchWithConnectTimeout(url, fetchOpts, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || FETCH_CONNECT_TIMEOUT_MS);
+  try {
+    return await runtime.fetch(url, Object.assign({}, fetchOpts || {}, { signal: controller.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchSafeRedirectUrl(targetUrl, buildHeaders, timeoutMs, maxRedirects = 5, method = 'GET') {
+  let currentUrl = targetUrl;
+  for (let i = 0; i <= maxRedirects; i += 1) {
+    if (!(await isSafePublicHostAndUrl(currentUrl))) {
+      const err = new Error('BLOCKED_UNSAFE_REDIRECT_URL');
+      err.code = 'SSRF_BLOCKED';
+      err.statusCode = 403;
+      throw err;
+    }
+    const headers = typeof buildHeaders === 'function'
+      ? buildHeaders(currentUrl)
+      : (buildHeaders || audioFetchHeadersFor(currentUrl));
+    const resp = await fetchWithConnectTimeout(
+      currentUrl,
+      { method: method || 'GET', headers, redirect: 'manual' },
+      timeoutMs || FETCH_CONNECT_TIMEOUT_MS
+    );
+    if (resp.status >= 300 && resp.status < 400) {
+      const loc = resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('location') : '';
+      if (resp.body && typeof resp.body.cancel === 'function') {
+        resp.body.cancel().catch(() => {});
+      }
+      if (!loc) return { resp, finalUrl: currentUrl };
+      currentUrl = new URL(loc, currentUrl).toString();
+      continue;
+    }
+    return { resp, finalUrl: currentUrl };
+  }
+  const err = new Error('TOO_MANY_REDIRECTS');
+  err.code = 'TOO_MANY_REDIRECTS';
+  throw err;
+}
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, Number(v) || 0));
@@ -443,12 +622,11 @@ async function decodePodcastDjEnergyRange(audioUrl, opts) {
   }
 
   try {
-    const headers = {
-      'User-Agent': opts.userAgent || DEFAULT_UA,
-      'Referer': 'https://music.163.com/',
-    };
-    if (opts.range) headers.Range = opts.range;
-    const resp = await fetch(audioUrl, { headers });
+    const { resp } = await fetchSafeRedirectUrl(
+      audioUrl,
+      (u) => audioFetchHeadersFor(u, { userAgent: opts.userAgent, range: opts.range }),
+      FETCH_CONNECT_TIMEOUT_MS
+    );
     if (!resp.ok && resp.status !== 206) throw new Error('Audio fetch failed: ' + resp.status);
     if (!resp.body) throw new Error('Audio response has no body');
     const reader = resp.body.getReader();
@@ -487,7 +665,12 @@ async function decodePodcastDjEnergyRange(audioUrl, opts) {
 
 async function analyzePodcastDjIntro(audioUrl, opts) {
   opts = opts || {};
-  if (!audioUrl || !/^https?:\/\//i.test(audioUrl)) throw new Error('Invalid audio url');
+  if (!(await isSafePublicHostAndUrl(audioUrl))) {
+    const err = new Error('BLOCKED_UNSAFE_AUDIO_URL');
+    err.code = 'SSRF_BLOCKED';
+    err.statusCode = 403;
+    throw err;
+  }
   const requestedDuration = Math.max(0, Number(opts.durationSec) || 0);
   const introSec = clampRange(Number(opts.introSec) || 180, 90, 240);
   const decoded = await decodePodcastDjEnergyRange(audioUrl, {
@@ -524,15 +707,16 @@ async function analyzePodcastDjRangeSamples(audioUrl, opts) {
 
   let contentLength = 0;
   try {
-    const head = await fetch(audioUrl, {
-      method: 'HEAD',
-      headers: {
-        'User-Agent': opts.userAgent || DEFAULT_UA,
-        'Referer': 'https://music.163.com/',
-      },
-    });
+    const { resp: head } = await fetchSafeRedirectUrl(
+      audioUrl,
+      (u) => audioFetchHeadersFor(u, { userAgent: opts.userAgent }),
+      FETCH_CONNECT_TIMEOUT_MS,
+      5,
+      'HEAD'
+    );
     contentLength = Number(head.headers.get('content-length') || 0) || 0;
   } catch (err) {
+    if (err && err.code === 'SSRF_BLOCKED') throw err;
     contentLength = 0;
   }
   if (!contentLength) {
@@ -739,7 +923,12 @@ async function analyzePodcastDjRangeSamples(audioUrl, opts) {
 
 async function analyzePodcastDjStream(audioUrl, opts) {
   opts = opts || {};
-  if (!audioUrl || !/^https?:\/\//i.test(audioUrl)) throw new Error('Invalid audio url');
+  if (!(await isSafePublicHostAndUrl(audioUrl))) {
+    const err = new Error('BLOCKED_UNSAFE_AUDIO_URL');
+    err.code = 'SSRF_BLOCKED';
+    err.statusCode = 403;
+    throw err;
+  }
   const durationSec = Math.max(0, Number(opts.durationSec) || 0);
   if (durationSec > 3300 && durationSec <= FULL_STREAM_QUALITY_LIMIT_SEC) {
     try {
@@ -818,12 +1007,11 @@ async function analyzePodcastDjStreamFull(audioUrl, opts) {
   }
 
   try {
-    const resp = await fetch(audioUrl, {
-      headers: {
-        'User-Agent': opts.userAgent || DEFAULT_UA,
-        'Referer': 'https://music.163.com/',
-      },
-    });
+    const { resp } = await fetchSafeRedirectUrl(
+      audioUrl,
+      (u) => audioFetchHeadersFor(u, { userAgent: opts.userAgent }),
+      FETCH_CONNECT_TIMEOUT_MS
+    );
     if (!resp.ok || !resp.body) throw new Error('Audio fetch failed: ' + resp.status);
     const reader = resp.body.getReader();
     while (true) {
@@ -860,5 +1048,14 @@ async function analyzePodcastDjStreamFull(audioUrl, opts) {
 module.exports = {
   analyzePodcastDjStream,
   analyzePodcastDjIntro,
+  analyzePodcastDjRangeSamples,
+  decodePodcastDjEnergyRange,
   buildBeatMapFromLowEnergy,
+  _test: {
+    runtime,
+    isSafePublicHttpUrl,
+    isSafePublicHostAndUrl,
+    fetchSafeRedirectUrl,
+    audioFetchHeadersFor,
+  },
 };

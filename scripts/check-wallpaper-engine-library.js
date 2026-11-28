@@ -153,7 +153,7 @@ async function main() {
     assert.strictEqual(customPakTarget.scenePackage, path.join(customPakProject, 'custom-name.pak'));
     await assert.rejects(
       () => instance.addManualProjectFile(path.join(invalidPakProject, 'resources.pak')),
-      /不是有效的 Wallpaper Engine PKGV 场景包/
+      /không phải gói cảnh Wallpaper Engine PKGV hợp lệ/
     );
     assert(/^[a-f0-9]{48}$/.test(snapshot.mediaToken), 'each app run should expose a random renderer media token');
     const mediaUrl = (kind, id) => `mineradio-wallpaper://${kind}/${id}?token=${snapshot.mediaToken}`;

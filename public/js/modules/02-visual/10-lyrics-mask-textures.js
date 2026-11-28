@@ -18,18 +18,19 @@ function applyLyricVerticalEdgeFade(ctx, W, H, strength, activeLine, lineCount) 
   ctx.restore();
 }
 
-function configureLyricTextureSampling(texture) {
+function configureLyricTextureSampling(texture, opts) {
   if (!texture) return texture;
+  opts = opts || {};
   var image = texture.image || {};
   var width = Math.max(1, Math.round(Number(image.width) || 1));
   var height = Math.max(1, Math.round(Number(image.height) || 1));
   var isPowerOfTwo = function (value) { return value > 0 && (value & (value - 1)) === 0; };
   var webgl2 = !!(renderer && renderer.capabilities && renderer.capabilities.isWebGL2);
-  var mipmapsAllowed = webgl2 || (isPowerOfTwo(width) && isPowerOfTwo(height));
+  var mipmapsAllowed = opts.noMipmaps !== true && (webgl2 || (isPowerOfTwo(width) && isPowerOfTwo(height)));
   var maxAnisotropy = renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy
     ? Math.max(1, Number(renderer.capabilities.getMaxAnisotropy()) || 1) : 1;
   var profile = typeof runtimeHardwareProfile !== 'undefined' ? runtimeHardwareProfile : null;
-  var anisotropyBudget = profile && profile.lowSpec ? 4 : (profile && profile.balancedSpec ? 8 : 16);
+  var anisotropyBudget = profile && (profile.lowSpec || profile.integratedGpu) ? 4 : (profile && profile.balancedSpec ? 8 : 16);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = mipmapsAllowed && THREE.LinearMipmapLinearFilter != null
     ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
@@ -39,6 +40,17 @@ function configureLyricTextureSampling(texture) {
   texture.userData = texture.userData || {};
   texture.userData.__mineradioLyricMipmapped = mipmapsAllowed;
   return texture;
+}
+
+var sharedLyricMeasureCtx = null;
+function getSharedLyricMeasureContext() {
+  if (!sharedLyricMeasureCtx && typeof document !== 'undefined') {
+    var mc = document.createElement('canvas');
+    mc.width = 1;
+    mc.height = 1;
+    sharedLyricMeasureCtx = mc.getContext('2d', { willReadFrequently: true }) || mc.getContext('2d');
+  }
+  return sharedLyricMeasureCtx;
 }
 
 function beginLyricMaskLayoutBuild(input, layoutOverride) {
@@ -51,8 +63,7 @@ function beginLyricMaskLayoutBuild(input, layoutOverride) {
   var entries = payload && payload.entries && payload.entries.length ? payload.entries : [{ text: '', role: 'current', alpha: 1, scale: 1 }];
   var desiredLines = Math.max(1, entries.length);
   var H = desiredLines > 9 ? 1344 : (desiredLines > 8 ? 1216 : (desiredLines > 7 ? 1088 : (desiredLines > 6 ? 960 : (desiredLines > 5 ? 832 : (desiredLines > 4 ? 704 : (desiredLines > 3 ? 608 : (desiredLines > 2 ? 512 : 384)))))));
-  var measureCanvas = document.createElement('canvas');
-  var ctx = measureCanvas.getContext('2d');
+  var ctx = getSharedLyricMeasureContext();
   var maxLines = Math.max(STAGE_LYRIC_MAX_LINES, entries.length);
   var lockedFontSize = Number(layoutOverride.fontSize);
   var lines = entries.map(function (entry) { return entry.text; });
@@ -396,6 +407,7 @@ function lyricRowTextureWidthBudget() {
   var budget = Math.ceil(clampRange(canvasWidth, 1024, 3072) / 64) * 64;
   var profile = typeof runtimeHardwareProfile !== 'undefined' ? runtimeHardwareProfile : null;
   if (profile && profile.lowSpec) budget = Math.min(budget, 1024);
+  else if (profile && profile.integratedGpu) budget = Math.min(budget, 1280);
   else if (profile && profile.balancedSpec) budget = Math.min(budget, 1536);
   var rendererMaxTexture = renderer && renderer.capabilities ? Number(renderer.capabilities.maxTextureSize) : 0;
   if (isFinite(rendererMaxTexture) && rendererMaxTexture > 0) budget = Math.min(budget, rendererMaxTexture);
@@ -502,9 +514,9 @@ function lyricGlowTextureWidthBudget() {
     canvasWidth = (typeof window !== 'undefined' ? Math.max(1, Number(window.innerWidth) || 1280) : 1280) * dpr;
   }
   var profile = typeof runtimeHardwareProfile !== 'undefined' ? runtimeHardwareProfile : null;
-  var qualityScale = profile && profile.lowSpec ? 1.00 : (profile && profile.balancedSpec ? 1.12 : 1.25);
-  var minimum = profile && profile.lowSpec ? 1536 : (profile && profile.balancedSpec ? 1792 : 2048);
-  var maximum = profile && profile.lowSpec ? 2048 : (profile && profile.balancedSpec ? 2560 : 3072);
+  var qualityScale = (profile && (profile.lowSpec || profile.integratedGpu)) ? 1.00 : (profile && profile.balancedSpec ? 1.12 : 1.25);
+  var minimum = (profile && (profile.lowSpec || profile.integratedGpu)) ? 1280 : (profile && profile.balancedSpec ? 1792 : 2048);
+  var maximum = (profile && (profile.lowSpec || profile.integratedGpu)) ? 1792 : (profile && profile.balancedSpec ? 2560 : 3072);
   var budget = Math.ceil(clampRange(canvasWidth * qualityScale, minimum, maximum) / 64) * 64;
   var rendererMaxTexture = renderer && renderer.capabilities ? Number(renderer.capabilities.maxTextureSize) : 0;
   if (isFinite(rendererMaxTexture) && rendererMaxTexture > 0) budget = Math.min(budget, rendererMaxTexture);
@@ -591,19 +603,25 @@ function compactLyricLineMaskTexture(mask) {
 
 var LYRIC_READABILITY_BUILD_PHASES = 4;
 var LYRIC_GLOW_BUILD_PHASES = 12;
+var LYRIC_EFFECT_TEXTURE_SCALE = 0.5;
 
 function beginLyricReadabilityTextureBuild(mask) {
   var canvas = document.createElement('canvas');
   var W = mask && mask.width || 2048;
   var H = mask && mask.height || 384;
+  var canvasW = Math.max(1, Math.round(W * LYRIC_EFFECT_TEXTURE_SCALE));
+  var canvasH = Math.max(1, Math.round(H * LYRIC_EFFECT_TEXTURE_SCALE));
+  var scaleX = canvasW / Math.max(1, W);
+  var scaleY = canvasH / Math.max(1, H);
   var fontSize = mask && mask.fontSize || 128;
   var lines = mask && Array.isArray(mask.lines) && mask.lines.length ? mask.lines : [''];
   var entries = mask && Array.isArray(mask.entries) ? mask.entries : [];
   var lineHeight = mask && mask.lineHeight || fontSize * lyricLineHeightFactor();
   var fitScaleX = mask && mask.fitScaleX || 1;
-  canvas.width = W; canvas.height = H;
-  var ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, W, H);
+  canvas.width = canvasW; canvas.height = canvasH;
+  var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvasW, canvasH);
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   ctx.font = lyricFontCss(fontSize);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -710,10 +728,11 @@ function stepLyricReadabilityTextureBuild(state) {
   drawLyricReadabilityStrokeLines(state, 0, 0);
   ctx.restore();
   applyLyricVerticalEdgeFade(ctx, state.W, state.H, lyricEdgeFadeValue() * (state.mask && state.mask.contextLayer ? 1.08 : 0.62), state.activeLine, state.lines.length);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   var tex = new THREE.CanvasTexture(state.canvas);
   tex.userData = tex.userData || {};
   tex.userData.__mineradioLyricOwned = true;
-  configureLyricTextureSampling(tex);
+  configureLyricTextureSampling(tex, { noMipmaps: true });
   state.texture = tex;
   state.phase = LYRIC_READABILITY_BUILD_PHASES;
   state.lastPhase = 'outline-fine';
@@ -737,8 +756,7 @@ function beginLyricGlowTextureBuild(text, fontSize, textWidth, lines, lineHeight
   entries = Array.isArray(entries) ? entries : [];
   var useMaskFrame = !!(sourceMask && isFinite(Number(sourceMask.width)) && isFinite(Number(sourceMask.height)));
   var canvas = document.createElement('canvas');
-  var measureCanvas = document.createElement('canvas');
-  var measureCtx = measureCanvas.getContext('2d');
+  var measureCtx = getSharedLyricMeasureContext();
   measureCtx.font = lyricFontCss(fontSize);
   fitScaleX = fitScaleX || 1;
   var measuredWidth = Math.max(1, textWidth || lyricMeasureTextAtSize(measureCtx, text, fontSize) * fitScaleX);
@@ -754,9 +772,14 @@ function beginLyricGlowTextureBuild(text, fontSize, textWidth, lines, lineHeight
   activeLine = Math.max(0, Math.min(drawLines.length - 1, Number(activeLine) || 0));
   var W = useMaskFrame ? Math.round(sourceMask.width) : Math.ceil(measuredWidth + padX * 2);
   var H = useMaskFrame ? Math.round(sourceMask.height) : Math.ceil(blockH + padY * 2);
-  canvas.width = W; canvas.height = H;
-  var ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, W, H);
+  var canvasW = Math.max(1, Math.round(W * LYRIC_EFFECT_TEXTURE_SCALE));
+  var canvasH = Math.max(1, Math.round(H * LYRIC_EFFECT_TEXTURE_SCALE));
+  var scaleX = canvasW / Math.max(1, W);
+  var scaleY = canvasH / Math.max(1, H);
+  canvas.width = canvasW; canvas.height = canvasH;
+  var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvasW, canvasH);
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.font = lyricFontCss(fontSize);
@@ -860,10 +883,11 @@ function finishLyricGlowTexturePixels(state) {
   ctx.fillStyle = yMask;
   ctx.fillRect(0, 0, state.W, state.H);
   ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   var tex = new THREE.CanvasTexture(state.canvas);
   tex.userData = tex.userData || {};
   tex.userData.__mineradioLyricOwned = true;
-  configureLyricTextureSampling(tex);
+  configureLyricTextureSampling(tex, { noMipmaps: true });
   Object.assign(tex.userData, {
     width: state.W,
     height: state.H,

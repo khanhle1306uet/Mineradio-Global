@@ -5,21 +5,23 @@ function currentCoverSong() {
 function songDurationLabel(song) {
   var sec = playbackDurationFromSong(song);
   if (!sec && audio && isFinite(audio.duration) && audio.duration > 0) sec = audio.duration;
-  if (!sec) return '未知';
+  if (!sec) return 'Không rõ';
   return formatProgramTime(sec);
 }
 function songSourceLabel(song) {
-  if (!song) return '未知';
-  if (song.provider === 'spotify' || song.source === 'spotify' || song.type === 'spotify' || song.spotifyId || song.spotifyUri) return 'Spotify';
-  if (song.provider === 'qq' || song.source === 'qq' || song.type === 'qq') return 'QQ 音乐';
-  if (song.provider === 'qishui' || song.source === 'qishui' || song.type === 'qishui') return '汽水音乐';
-  if (song.provider === 'kugou' || song.source === 'kugou' || song.type === 'kugou' || song.hash || song.audioHash) return '酷狗音乐';
-  if (song.type === 'local') return '本地上传';
-  if (song.type === 'podcast' || song.source === 'podcast') return '网易云播客';
-  return '网易云音乐';
+  if (!song) return 'Không rõ';
+  if (song.type === 'podcast' || song.source === 'podcast') return 'Podcast';
+  var key = typeof songProviderKey === 'function'
+    ? songProviderKey(song)
+    : String(song.provider || song.source || song.type || 'ytmusic').toLowerCase();
+  if (key === 'spotify') return 'Spotify';
+  if (key === 'soundcloud') return 'SoundCloud';
+  if (key === 'nct') return 'NhacCuaTui';
+  if (key === 'local') return 'Nhạc cục bộ';
+  return 'YouTube Music';
 }
 function detailRow(label, value) {
-  value = value == null || value === '' ? '未知' : value;
+  value = value == null || value === '' ? 'Không rõ' : value;
   return '<div class="detail-k">' + escHtml(label) + '</div><div class="detail-v">' + escHtml(String(value)) + '</div>';
 }
 function currentArtistNames(song) {
@@ -54,78 +56,43 @@ function currentArtistId(song) {
   if (!song) return '';
   if (!isCloudSong(song)) return '';
   if (song.artistId) return String(song.artistId);
+  if (song.channelId) return String(song.channelId);
   var artists = song.artists || [];
   for (var i = 0; i < artists.length; i++) {
     if (artists[i] && artists[i].id) return String(artists[i].id);
   }
   return '';
 }
-function currentQQArtistMid(song) {
-  if (!song || songProviderKey(song) !== 'qq') return '';
-  if (song.artistMid) return String(song.artistMid);
-  if (song.singerMid) return String(song.singerMid);
-  if (song.artistId && !/^\d+$/.test(String(song.artistId))) return String(song.artistId);
-  var artists = song.artists || [];
-  for (var i = 0; i < artists.length; i++) {
-    if (artists[i] && artists[i].mid) return String(artists[i].mid);
-    if (artists[i] && artists[i].id && !/^\d+$/.test(String(artists[i].id))) return String(artists[i].id);
-  }
-  return '';
-}
 function currentAlbumKey(song) {
   if (!song) return '';
   var provider = songProviderKey(song);
-  if (provider === 'qq') {
-    var qqAlbumMid = song.albumMid || song.albummid || song.album_mid || '';
-    return qqAlbumMid ? 'qq:' + qqAlbumMid : '';
-  }
-  if (provider === 'spotify') {
-    var spotifyAlbumId = song.albumId || song.spotifyAlbumId || '';
-    return spotifyAlbumId ? 'spotify:' + spotifyAlbumId : '';
-  }
-  if (provider === 'netease') {
-    var albumId = song.albumId || song.album_id || '';
-    return albumId ? 'netease:' + albumId : '';
-  }
-  if (provider === 'kugou') {
-    var kugouAlbumId = song.albumId || song.album_id || '';
-    return kugouAlbumId ? 'kugou:' + kugouAlbumId : '';
-  }
-  if (provider === 'qishui') {
-    var qishuiAlbumId = song.albumId || song.album_id || '';
-    return qishuiAlbumId ? 'qishui:' + qishuiAlbumId : '';
-  }
-  return '';
+  var albumId = song.albumId || song.album_id || song.spotifyAlbumId || '';
+  return albumId ? (provider + ':' + albumId) : '';
 }
 function albumDetailUrlForSong(song) {
   var provider = songProviderKey(song);
-  if (provider === 'qq') {
-    var qqAlbumMid = song && (song.albumMid || song.albummid || song.album_mid || '');
-    return qqAlbumMid ? '/api/qq/album/detail?mid=' + encodeURIComponent(qqAlbumMid) + '&limit=120' : '';
-  }
+  var albumId = song && (song.albumId || song.album_id || song.spotifyAlbumId || '');
+  if (!albumId) return '';
   if (provider === 'spotify') {
-    var spotifyAlbumId = song && (song.albumId || song.spotifyAlbumId || '');
-    return spotifyAlbumId ? '/api/spotify/album/detail?id=' + encodeURIComponent(spotifyAlbumId) + '&limit=100' : '';
+    return '/api/spotify/album/detail?id=' + encodeURIComponent(albumId) + '&limit=100';
   }
-  if (provider === 'netease') {
-    var albumId = song && (song.albumId || song.album_id || '');
-    return albumId ? '/api/album/detail?id=' + encodeURIComponent(albumId) + '&limit=120' : '';
+  if (provider === 'ytmusic' || provider === 'nct') {
+    return '/api/album/detail?provider=' + encodeURIComponent(provider) + '&id=' + encodeURIComponent(albumId) + '&limit=120';
   }
   return '';
 }
 function albumDetailMissingText(song) {
   var provider = songProviderKey(song);
-  if (provider === 'kugou') return '当前酷狗歌曲缺少稳定专辑详情接口，暂不能按当前音源打开专辑。';
-  if (provider === 'qishui') return '汽水当前作为匹配源接入，暂不能按当前音源打开专辑详情。';
-  return '当前歌曲缺少可用专辑 ID，重新搜索或播放新版结果后再打开专辑。';
+  if (provider === 'soundcloud' || provider === 'local') {
+    return 'Nguồn ' + songSourceLabel(song) + ' hiện chưa hỗ trợ xem chi tiết album.';
+  }
+  return 'Bài hát hiện tại chưa có mã album khả dụng để mở chi tiết.';
 }
 function albumCollectionConfig(song) {
   var provider = songProviderKey(song);
   var albumId = song && (song.albumId || song.album_id || song.spotifyAlbumId || '');
   if (!albumId) return null;
-  if (provider === 'netease') return { provider: provider, id: String(albumId), endpoint: '/api/album/subscribe', field: 'subscribed', label: '网易云' };
   if (provider === 'spotify') return { provider: provider, id: String(albumId), endpoint: '/api/spotify/album/like', field: 'like', label: 'Spotify' };
-  if (provider === 'qishui') return { provider: provider, id: String(albumId), endpoint: '/api/qishui/album/collect', field: 'collected', label: '汽水音乐' };
   return null;
 }
 function albumCollectionKey(song) {
@@ -138,7 +105,7 @@ function renderAlbumCollectionButton(song) {
   var key = albumCollectionKey(song);
   var collected = !!detailAlbumCollectionState[key];
   return '<button id="album-collection-toggle" class="detail-action-toggle' + (collected ? ' on' : '') + '" type="button" onclick="toggleAlbumCollection()">' +
-    (collected ? '已收藏专辑' : '收藏专辑') +
+    (collected ? 'Đã lưu album' : 'Lưu album') +
     '</button>';
 }
 function syncAlbumCollectionButton(song) {
@@ -147,31 +114,23 @@ function syncAlbumCollectionButton(song) {
   if (!btn) return;
   var collected = !!detailAlbumCollectionState[albumCollectionKey(song)];
   btn.classList.toggle('on', collected);
-  btn.textContent = collected ? '已收藏专辑' : '收藏专辑';
+  btn.textContent = collected ? 'Đã lưu album' : 'Lưu album';
 }
 function syncAlbumCollectionState(song) {
   var config = albumCollectionConfig(song);
   if (!config || !isSongAccountLoggedIn(config.provider)) return;
-  var url = '';
-  var responseField = '';
-  if (config.provider === 'netease') {
-    url = '/api/album/subscribe/check?ids=' + encodeURIComponent(config.id);
-    responseField = 'subscribed';
-  } else if (config.provider === 'spotify') {
-    url = '/api/spotify/album/like/check?ids=' + encodeURIComponent(config.id);
-    responseField = 'liked';
-  }
-  if (!url) return;
+  if (config.provider !== 'spotify') return;
+  var url = '/api/spotify/album/like/check?ids=' + encodeURIComponent(config.id);
   apiJson(url).then(function (result) {
-    if (!result || result.error || !result[responseField]) return;
-    detailAlbumCollectionState[albumCollectionKey(song)] = !!result[responseField][config.id];
+    if (!result || result.error || !result.liked) return;
+    detailAlbumCollectionState[albumCollectionKey(song)] = !!result.liked[config.id];
     syncAlbumCollectionButton(song);
   }).catch(function () {});
 }
 async function toggleAlbumCollection() {
   var song = detailCommentSong || currentCoverSong();
   var config = albumCollectionConfig(song);
-  if (!config) { showToast('当前平台暂不支持收藏专辑'); return; }
+  if (!config) { showToast('Nền tảng hiện tại chưa hỗ trợ lưu album'); return; }
   if (!ensureLoggedInForAction(config.provider)) return;
   var key = albumCollectionKey(song);
   var next = !detailAlbumCollectionState[key];
@@ -188,25 +147,25 @@ async function toggleAlbumCollection() {
     if (!result || result.error || result.success === false) throw new Error(result && (result.message || result.error) || 'ALBUM_COLLECTION_FAILED');
     detailAlbumCollectionState[key] = next;
     syncAlbumCollectionButton(song);
-    showToast(next ? '专辑已收藏到' + config.label : '已取消收藏专辑');
+    showToast(next ? ('Đã lưu album vào ' + config.label) : 'Đã bỏ lưu album');
   } catch (err) {
     showToast(/SCOPE|PERMISSION/i.test(String(err && err.message || ''))
-      ? '请重新授权后再收藏专辑'
-      : '专辑收藏操作失败');
+      ? 'Vui lòng cấp quyền lại trước khi lưu album'
+      : 'Lưu album thất bại');
   } finally {
     if (btn) btn.classList.remove('busy');
   }
 }
 function renderAlbumGaplessButton() {
   return '<button id="album-gapless-toggle" class="detail-action-toggle' + (detailAlbumGaplessEnabled ? ' on' : '') + '" type="button" onclick="toggleAlbumGaplessPlayback()">' +
-    (detailAlbumGaplessEnabled ? '无缝衔接 开' : '无缝衔接 关') +
+    (detailAlbumGaplessEnabled ? 'Phát liền mạch: Bật' : 'Phát liền mạch: Tắt') +
     '</button>';
 }
 function syncAlbumGaplessButton() {
   var btn = document.getElementById('album-gapless-toggle');
   if (!btn) return;
   btn.classList.toggle('on', detailAlbumGaplessEnabled);
-  btn.textContent = detailAlbumGaplessEnabled ? '无缝衔接 开' : '无缝衔接 关';
+  btn.textContent = detailAlbumGaplessEnabled ? 'Phát liền mạch: Bật' : 'Phát liền mạch: Tắt';
 }
 function toggleAlbumGaplessPlayback() {
   detailAlbumGaplessUserTouched = true;
@@ -215,7 +174,7 @@ function toggleAlbumGaplessPlayback() {
     setAlbumGaplessPlaybackContext(detailAlbumGaplessEnabled, detailAlbumContext, { userToggle: true });
   }
   syncAlbumGaplessButton();
-  showToast(detailAlbumGaplessEnabled ? '专辑无缝衔接已开启' : '专辑无缝衔接已关闭');
+  showToast(detailAlbumGaplessEnabled ? 'Đã bật phát liền mạch theo album' : 'Đã tắt phát liền mạch theo album');
 }
 function tagAlbumSongsForGapless(songs, context) {
   var albumKey = context && context.albumKey || '';
@@ -228,19 +187,20 @@ function tagAlbumSongsForGapless(songs, context) {
 }
 function renderAlbumSongList(songs) {
   detailAlbumSongs = (songs || []).map(cloneSong);
-  if (!detailAlbumSongs.length) return '<div class="detail-empty">暂无专辑曲目</div>';
+  if (!detailAlbumSongs.length) return '<div class="detail-empty">Chưa có bài hát nào trong album</div>';
   return '<div class="detail-scroll">' + detailAlbumSongs.map(function (s, i) {
     var cover = songCoverSrc(s, 80);
-    var coverHtml = cover ? '<img class="artist-song-cover" src="' + escHtml(cover) + '" alt="" onerror="this.style.opacity=0.18">' : '<div class="artist-song-cover"></div>';
+    var safeCover = cover ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(cover) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(cover).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(cover) : String(cover)).replace(/"/g, '&quot;'))) : '';
+    var coverHtml = safeCover ? '<img class="artist-song-cover" src="' + safeCover + '" alt="" onerror="this.style.opacity=0.18">' : '<div class="artist-song-cover"></div>';
     var actionsHtml = '<div class="artist-song-actions">' +
-      '<button class="artist-song-action collect" type="button" title="收藏到歌单" aria-label="收藏到歌单" onclick="event.stopPropagation();collectAlbumDetailSong(' + i + ')">' + artistCollectTrayIconSvg() + '</button>' +
-      '<button class="artist-song-action next" type="button" title="下一首播放" aria-label="下一首播放" onclick="event.stopPropagation();queueAlbumDetailSongNext(' + i + ')">' + artistNextPlusIconSvg() + '</button>' +
+      '<button class="artist-song-action collect" type="button" title="Lưu vào danh sách phát" aria-label="Lưu vào danh sách phát" onclick="event.stopPropagation();collectAlbumDetailSong(' + i + ')">' + artistCollectTrayIconSvg() + '</button>' +
+      '<button class="artist-song-action next" type="button" title="Phát tiếp theo" aria-label="Phát tiếp theo" onclick="event.stopPropagation();queueAlbumDetailSongNext(' + i + ')">' + artistNextPlusIconSvg() + '</button>' +
       '</div>';
     return '<div class="artist-song-item" onclick="playAlbumDetailSong(' + i + ')">' +
       '<div class="artist-song-rank">' + String(i + 1).padStart(2, '0') + '</div>' +
       coverHtml +
       '<div class="artist-song-main"><div class="artist-song-name">' + escHtml(s.name || '') + '</div>' +
-      '<div class="artist-song-meta">' + escHtml((s.artist || '未知歌手') + (s.duration ? (' · ' + songDurationLabel(s)) : '')) + '</div></div>' +
+      '<div class="artist-song-meta">' + escHtml((s.artist || 'Nghệ sĩ chưa rõ') + (s.duration ? (' · ' + songDurationLabel(s)) : '')) + '</div></div>' +
       actionsHtml +
       '</div>';
   }).join('') + '</div>';
@@ -273,84 +233,52 @@ function commentTimeLabel(ms) {
   var t = Number(ms) || 0;
   if (!t) return '';
   try {
-    return new Date(t).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+    return new Date(t).toLocaleDateString('vi-VN', { month: 'short', day: 'numeric' });
   } catch (e) {
     return '';
   }
 }
 function renderDetailComments(comments) {
-  if (!comments || !comments.length) return '<div class="detail-empty">暂无评论</div>';
+  if (!comments || !comments.length) return '<div class="detail-empty">Chưa có bình luận</div>';
   return '<div class="detail-scroll">' + comments.map(function (c) {
     var user = c.user || {};
     var avatar = user.avatar ? coverUrlWithSize(user.avatar, 64) : '';
+    var safeAvatar = avatar ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(avatar) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(avatar).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(avatar) : String(avatar)).replace(/"/g, '&quot;'))) : '';
     return '<div class="comment-item">' +
-      (avatar ? '<img class="comment-avatar" src="' + avatar + '" alt="">' : '<div class="comment-avatar"></div>') +
-      '<div class="comment-main"><div class="comment-meta">' + escHtml(user.nickname || '音乐用户') + (c.likedCount ? (' · ' + c.likedCount + ' 赞') : '') + (c.time ? (' · ' + escHtml(commentTimeLabel(c.time))) : '') + '</div>' +
+      (safeAvatar ? '<img class="comment-avatar" src="' + safeAvatar + '" alt="">' : '<div class="comment-avatar"></div>') +
+      '<div class="comment-main"><div class="comment-meta">' + escHtml(user.nickname || 'Người nghe') + (c.likedCount ? (' · ' + c.likedCount + ' thích') : '') + (c.time ? (' · ' + escHtml(commentTimeLabel(c.time))) : '') + '</div>' +
       '<div class="comment-text">' + escHtml(c.content || '') + '</div></div>' +
       '</div>';
   }).join('') + '</div>';
 }
 function detailCommentsConfig(song) {
-  var provider = songProviderKey(song);
-  if (provider === 'qq') {
-    var qqId = song.qqId || '';
-    var qqMid = song.mid || song.songmid || song.id || '';
-    return {
-      provider: 'qq',
-      title: 'QQ 音乐评论',
-      readUrl: '/api/qq/song/comments?id=' + encodeURIComponent(qqId) + '&mid=' + encodeURIComponent(qqMid) + '&limit=18',
-      writeUrl: '',
-      canWrite: false,
-    };
-  }
-  if (provider === 'qishui') {
-    var qishuiId = song.providerSongId || song.trackId || song.id || '';
-    return qishuiId ? {
-      provider: 'qishui',
-      title: '汽水音乐评论',
-      readUrl: '/api/qishui/song/comments?id=' + encodeURIComponent(qishuiId) + '&limit=18',
-      writeUrl: '/api/qishui/song/comments?id=' + encodeURIComponent(qishuiId),
-      canWrite: true,
-      id: qishuiId,
-    } : null;
-  }
-  if (provider === 'netease' && song.id) {
-    return {
-      provider: 'netease',
-      title: '网易云评论',
-      readUrl: '/api/song/comments?id=' + encodeURIComponent(song.id) + '&limit=18',
-      writeUrl: '/api/song/comments?id=' + encodeURIComponent(song.id),
-      canWrite: true,
-      id: song.id,
-    };
-  }
   return null;
 }
 function renderDetailCommentComposer(config) {
   if (!config || !config.canWrite) return '';
   return '<div class="detail-comment-compose">' +
-    '<input id="detail-comment-input" type="text" maxlength="280" autocomplete="off" placeholder="写下你的评论">' +
-    '<button id="detail-comment-submit" type="button" onclick="submitDetailComment()">发送</button>' +
+    '<input id="detail-comment-input" type="text" maxlength="280" autocomplete="off" placeholder="Viết bình luận của bạn">' +
+    '<button id="detail-comment-submit" type="button" onclick="submitDetailComment()">Gửi</button>' +
     '</div>';
 }
 function loadDetailComments(song, seq) {
   var config = detailCommentsConfig(song);
   var target = document.getElementById('song-comments');
   if (!config || !config.readUrl) {
-    if (target) target.innerHTML = '<div class="detail-empty">当前平台暂无评论接口</div>';
+    if (target) target.innerHTML = '<div class="detail-empty">Nền tảng hiện tại chưa hỗ trợ bình luận</div>';
     return Promise.resolve();
   }
-  if (target) target.innerHTML = '<div class="detail-loading">正在载入评论...</div>';
+  if (target) target.innerHTML = '<div class="detail-loading">Đang tải bình luận...</div>';
   return apiJson(config.readUrl).then(function (result) {
     if (seq !== trackDetailSeq) return;
     var nextTarget = document.getElementById('song-comments');
     if (nextTarget) nextTarget.innerHTML = result && !result.error
       ? renderDetailComments(result.comments || [])
-      : '<div class="detail-empty">评论加载失败</div>';
+      : '<div class="detail-empty">Tải bình luận thất bại</div>';
     bindTrackDetailScrollers();
   }).catch(function () {
     var nextTarget = document.getElementById('song-comments');
-    if (seq === trackDetailSeq && nextTarget) nextTarget.innerHTML = '<div class="detail-empty">评论加载失败</div>';
+    if (seq === trackDetailSeq && nextTarget) nextTarget.innerHTML = '<div class="detail-empty">Tải bình luận thất bại</div>';
     bindTrackDetailScrollers();
   });
 }
@@ -358,16 +286,16 @@ async function submitDetailComment() {
   if (detailCommentSubmitBusy || !detailCommentSong) return;
   var config = detailCommentsConfig(detailCommentSong);
   if (!config || !config.canWrite || !config.writeUrl) {
-    showToast('当前平台评论只读');
+    showToast('Nền tảng hiện tại chỉ hỗ trợ đọc thông tin');
     return;
   }
   if (!ensureLoggedInForAction(config.provider)) return;
   var input = document.getElementById('detail-comment-input');
   var content = String(input && input.value || '').trim();
-  if (!content) { showToast('先输入评论内容'); return; }
+  if (!content) { showToast('Vui lòng nhập nội dung bình luận'); return; }
   detailCommentSubmitBusy = true;
   var button = document.getElementById('detail-comment-submit');
-  if (button) { button.disabled = true; button.textContent = '发送中'; }
+  if (button) { button.disabled = true; button.textContent = 'Đang gửi'; }
   try {
     var result = await apiJson(config.writeUrl, {
       method: 'POST',
@@ -378,30 +306,31 @@ async function submitDetailComment() {
       throw new Error(result && (result.message || result.error) || 'COMMENT_CREATE_FAILED');
     }
     if (input) input.value = '';
-    showToast('评论已发布');
+    showToast('Đã đăng bình luận');
     await loadDetailComments(detailCommentSong, trackDetailSeq);
   } catch (err) {
-    showToast('评论发布失败' + (err && err.message ? ': ' + err.message : ''));
+    showToast('Đăng bình luận thất bại' + (err && err.message ? ': ' + err.message : ''));
   } finally {
     detailCommentSubmitBusy = false;
-    if (button) { button.disabled = false; button.textContent = '发送'; }
+    if (button) { button.disabled = false; button.textContent = 'Gửi'; }
   }
 }
 function renderArtistSongList(songs) {
   detailArtistSongs = (songs || []).map(cloneSong);
-  if (!detailArtistSongs.length) return '<div class="detail-empty">暂无热门歌曲</div>';
+  if (!detailArtistSongs.length) return '<div class="detail-empty">Chưa có bài hát nổi bật</div>';
   return '<div class="detail-scroll">' + detailArtistSongs.map(function (s, i) {
     var cover = songCoverSrc(s, 80);
-    var coverHtml = cover ? '<img class="artist-song-cover" src="' + escHtml(cover) + '" alt="" onerror="this.style.opacity=0.18">' : '<div class="artist-song-cover"></div>';
+    var safeCover = cover ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(cover) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(cover).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(cover) : String(cover)).replace(/"/g, '&quot;'))) : '';
+    var coverHtml = safeCover ? '<img class="artist-song-cover" src="' + safeCover + '" alt="" onerror="this.style.opacity=0.18">' : '<div class="artist-song-cover"></div>';
     var actionsHtml = '<div class="artist-song-actions">' +
-      '<button class="artist-song-action collect" type="button" title="收藏到歌单" aria-label="收藏到歌单" onclick="event.stopPropagation();collectArtistDetailSong(' + i + ')">' + artistCollectTrayIconSvg() + '</button>' +
-      '<button class="artist-song-action next" type="button" title="下一首播放" aria-label="下一首播放" onclick="event.stopPropagation();queueArtistDetailSongNext(' + i + ')">' + artistNextPlusIconSvg() + '</button>' +
+      '<button class="artist-song-action collect" type="button" title="Lưu vào danh sách phát" aria-label="Lưu vào danh sách phát" onclick="event.stopPropagation();collectArtistDetailSong(' + i + ')">' + artistCollectTrayIconSvg() + '</button>' +
+      '<button class="artist-song-action next" type="button" title="Phát tiếp theo" aria-label="Phát tiếp theo" onclick="event.stopPropagation();queueArtistDetailSongNext(' + i + ')">' + artistNextPlusIconSvg() + '</button>' +
       '</div>';
     return '<div class="artist-song-item" onclick="playArtistDetailSong(' + i + ')">' +
       '<div class="artist-song-rank">' + String(i + 1).padStart(2, '0') + '</div>' +
       coverHtml +
       '<div class="artist-song-main"><div class="artist-song-name">' + escHtml(s.name || '') + '</div>' +
-      '<div class="artist-song-meta">' + escHtml((s.album || '未知专辑') + (s.duration ? (' · ' + songDurationLabel(s)) : '')) + '</div></div>' +
+      '<div class="artist-song-meta">' + escHtml((s.album || 'Album chưa rõ') + (s.duration ? (' · ' + songDurationLabel(s)) : '')) + '</div></div>' +
       actionsHtml +
       '</div>';
   }).join('') + '</div>';
@@ -439,20 +368,21 @@ function closeTrackDetailModal() {
 }
 function openTrackDetailModal(type, songOverride) {
   var song = songOverride || currentCoverSong();
-  if (!song) { showToast('先播放或选择一首歌'); return; }
+  if (!song) { showToast('Hãy phát hoặc chọn một bài hát trước'); return; }
   if (immersiveMode) setImmersiveMode(false);
   var heading = document.getElementById('track-detail-heading');
   var body = document.getElementById('track-detail-body');
   if (!heading || !body) return;
   var cover = songCoverSrc(song, 180);
-  var coverHtml = cover ? '<img class="detail-cover" src="' + cover + '" alt="">' : '<div class="detail-cover"></div>';
-  var title = song.name || '当前歌曲';
+  var safeCover = cover ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(cover) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(cover).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(cover) : String(cover)).replace(/"/g, '&quot;'))) : '';
+  var coverHtml = safeCover ? '<img class="detail-cover" src="' + safeCover + '" alt="">' : '<div class="detail-cover"></div>';
+  var title = song.name || 'Bài hát hiện tại';
   var artists = currentArtistNames(song);
   var seq = ++trackDetailSeq;
   detailCommentSong = song;
   if (type === 'album') {
     var albumUrl = albumDetailUrlForSong(song);
-    var albumTitle = song.album || (song.type === 'podcast' ? (song.radioName || 'Podcast') : '未知专辑');
+    var albumTitle = song.album || (song.type === 'podcast' ? (song.radioName || 'Podcast') : 'Album chưa rõ');
     var albumKey = currentAlbumKey(song);
     detailAlbumGaplessUserTouched = false;
     detailAlbumGaplessEnabled = typeof albumGaplessDefaultEnabledForContext === 'function'
@@ -465,24 +395,24 @@ function openTrackDetailModal(type, songOverride) {
       album: { name: albumTitle, cover: cover, artist: song.artist || '', id: song.albumId || song.album_id || '', albumMid: song.albumMid || song.albummid || '' },
       songs: [],
     };
-    heading.textContent = '专辑详情';
+    heading.textContent = 'Chi tiết album';
     body.innerHTML =
       '<div class="detail-hero">' + coverHtml +
       '<div style="min-width:0;flex:1"><div class="detail-title" id="album-detail-title">' + escHtml(albumTitle) + '</div>' +
-      '<div class="detail-sub" id="album-detail-sub">' + escHtml(song.artist || '未知歌手') + ' · ' + escHtml(songSourceLabel(song)) + '</div></div>' +
+      '<div class="detail-sub" id="album-detail-sub">' + escHtml(song.artist || 'Nghệ sĩ chưa rõ') + ' · ' + escHtml(songSourceLabel(song)) + '</div></div>' +
       '</div>' +
       '<div class="detail-grid">' +
-      detailRow('当前歌曲', title) +
-      detailRow('专辑', albumTitle) +
-      detailRow('歌手', song.artist || '未知歌手') +
-      detailRow('来源', songSourceLabel(song)) +
+      detailRow('Bài hát hiện tại', title) +
+      detailRow('Album', albumTitle) +
+      detailRow('Nghệ sĩ', song.artist || 'Nghệ sĩ chưa rõ') +
+      detailRow('Nguồn phát', songSourceLabel(song)) +
       '</div>' +
       '<div class="detail-chip-row">' +
       '<span class="detail-chip">' + escHtml(songSourceLabel(song)) + '</span>' +
-      '<span class="detail-chip">按专辑顺序播放</span>' +
+      '<span class="detail-chip">Phát theo thứ tự album</span>' +
       '</div>' +
-      '<div class="detail-section"><div class="detail-section-head"><div class="detail-section-title">专辑曲目</div><div class="detail-section-actions">' + renderAlbumCollectionButton(song) + renderAlbumGaplessButton() + '</div></div><div id="album-song-list">' +
-      (albumUrl ? '<div class="detail-loading">正在载入专辑曲目...</div>' : '<div class="detail-empty">' + escHtml(albumDetailMissingText(song)) + '</div>') +
+      '<div class="detail-section"><div class="detail-section-head"><div class="detail-section-title">Danh sách bài hát trong album</div><div class="detail-section-actions">' + renderAlbumCollectionButton(song) + renderAlbumGaplessButton() + '</div></div><div id="album-song-list">' +
+      (albumUrl ? '<div class="detail-loading">Đang tải danh sách bài hát trong album...</div>' : '<div class="detail-empty">' + escHtml(albumDetailMissingText(song)) + '</div>') +
       '</div></div>';
     syncAlbumCollectionState(song);
     if (albumUrl) {
@@ -490,7 +420,7 @@ function openTrackDetailModal(type, songOverride) {
         if (seq !== trackDetailSeq) return;
         var target = document.getElementById('album-song-list');
         if (!r || r.error) {
-          if (target) target.innerHTML = '<div class="detail-empty">专辑详情加载失败</div>';
+          if (target) target.innerHTML = '<div class="detail-empty">Tải chi tiết album thất bại</div>';
           bindTrackDetailScrollers();
           return;
         }
@@ -503,7 +433,7 @@ function openTrackDetailModal(type, songOverride) {
           songs: songs,
         };
         if (!detailAlbumContext.albumKey && albumInfo) {
-          detailAlbumContext.albumKey = (r.provider || songProviderKey(song)) + ':' + (albumInfo.albumId || albumInfo.id || albumInfo.albumMid || albumInfo.mid || albumTitle);
+          detailAlbumContext.albumKey = (r.provider || songProviderKey(song)) + ':' + (albumInfo.albumId || albumInfo.id || albumTitle);
         }
         if (!detailAlbumGaplessUserTouched && typeof albumGaplessDefaultEnabledForContext === 'function') {
           detailAlbumGaplessEnabled = albumGaplessDefaultEnabledForContext(detailAlbumContext);
@@ -514,7 +444,7 @@ function openTrackDetailModal(type, songOverride) {
         var titleEl = document.getElementById('album-detail-title');
         var subEl = document.getElementById('album-detail-sub');
         if (titleEl && albumInfo.name) titleEl.textContent = albumInfo.name;
-        if (subEl) subEl.textContent = (albumInfo.artist || song.artist || '未知歌手') + ' · ' + songSourceLabel(song);
+        if (subEl) subEl.textContent = (albumInfo.artist || song.artist || 'Nghệ sĩ chưa rõ') + ' · ' + songSourceLabel(song);
         var detailCover = body.querySelector('.detail-cover');
         var albumCover = albumInfo.cover || (songs[0] && songs[0].cover) || cover;
         if (detailCover && albumCover) {
@@ -530,45 +460,43 @@ function openTrackDetailModal(type, songOverride) {
         bindTrackDetailScrollers();
       }).catch(function () {
         var target = document.getElementById('album-song-list');
-        if (seq === trackDetailSeq && target) target.innerHTML = '<div class="detail-empty">专辑详情加载失败</div>';
+        if (seq === trackDetailSeq && target) target.innerHTML = '<div class="detail-empty">Tải chi tiết album thất bại</div>';
         bindTrackDetailScrollers();
       });
     }
   } else if (type === 'artist') {
     var artistId = currentArtistId(song);
-    var qqArtistMid = currentQQArtistMid(song);
-    var artistDetailUrl = artistId
-      ? ('/api/artist/detail?id=' + encodeURIComponent(artistId) + '&limit=36')
-      : (qqArtistMid ? ('/api/qq/artist/detail?mid=' + encodeURIComponent(qqArtistMid) + '&limit=36') : '');
-    var artistName = artists.join(' / ') || song.artist || '未知歌手';
+    var artistName = artists.join(' / ') || song.artist || 'Nghệ sĩ chưa rõ';
+    var artistProvider = songProviderKey(song);
+    var artistDetailUrl = (artistId || (artistName && artistName !== 'Nghệ sĩ chưa rõ'))
+      ? ('/api/artist/detail?id=' + encodeURIComponent(artistId || '') + '&name=' + encodeURIComponent(artistName === 'Nghệ sĩ chưa rõ' ? '' : artistName) + '&provider=' + encodeURIComponent(artistProvider) + '&limit=36')
+      : '';
     var artistNamesForMatch = artists.length ? artists : (song.artist ? [song.artist] : []);
-    var artistInitial = artistName && artistName !== '未知歌手' ? artistName.slice(0, 1) : '歌';
+    var artistInitial = artistName && artistName !== 'Nghệ sĩ chưa rõ' ? artistName.slice(0, 1).toUpperCase() : '♪';
     var artistCoverHtml = '<div id="artist-detail-cover" class="detail-cover detail-artist-avatar">' + escHtml(artistInitial) + '</div>';
-    var artistEmptyText = songProviderKey(song) === 'qq'
-      ? '当前 QQ 歌曲缺少 singerMid，无法打开 QQ 歌手主页。'
-      : '当前歌曲缺少可用的歌手主页信息';
-    var artistLoadingText = songProviderKey(song) === 'qq' ? '正在载入 QQ 歌手主页...' : '正在载入歌手主页...';
-    heading.textContent = '歌手详情';
+    var artistEmptyText = 'Bài hát hiện tại chưa có thông tin trang nghệ sĩ';
+    var artistLoadingText = 'Đang tải trang nghệ sĩ...';
+    heading.textContent = 'Chi tiết nghệ sĩ';
     body.innerHTML =
       '<div class="detail-hero">' + artistCoverHtml +
       '<div style="min-width:0;flex:1"><div class="detail-title">' + escHtml(artistName) + '</div>' +
-      '<div class="detail-sub">来自当前播放 · ' + escHtml(title) + '</div></div>' +
+      '<div class="detail-sub">Từ bài đang phát · ' + escHtml(title) + '</div></div>' +
       '</div>' +
       '<div class="detail-grid">' +
-      detailRow('当前歌曲', title) +
-      detailRow('关联歌手', artistName) +
-      detailRow('所属专辑', song.album || (song.type === 'podcast' ? (song.radioName || 'Podcast') : '未知')) +
-      detailRow('来源', songSourceLabel(song)) +
+      detailRow('Bài hát hiện tại', title) +
+      detailRow('Nghệ sĩ liên quan', artistName) +
+      detailRow('Album', song.album || (song.type === 'podcast' ? (song.radioName || 'Podcast') : 'Không rõ')) +
+      detailRow('Nguồn phát', songSourceLabel(song)) +
       '</div>' +
-      '<div class="detail-chip-row">' + (artists.length ? artists.map(function (name) { return '<span class="detail-chip">' + escHtml(name) + '</span>'; }).join('') : '<span class="detail-chip">未知歌手</span>') + '</div>' +
-      '<div class="detail-section"><div class="detail-section-head"><div class="detail-section-title">热门歌曲</div></div><div id="artist-hot-songs">' + (artistDetailUrl ? '<div class="detail-loading">' + escHtml(artistLoadingText) + '</div>' : '<div class="detail-empty">' + escHtml(artistEmptyText) + '</div>') + '</div></div>';
+      '<div class="detail-chip-row">' + (artists.length ? artists.map(function (name) { return '<span class="detail-chip">' + escHtml(name) + '</span>'; }).join('') : '<span class="detail-chip">Nghệ sĩ chưa rõ</span>') + '</div>' +
+      '<div class="detail-section"><div class="detail-section-head"><div class="detail-section-title">Bài hát nổi bật</div></div><div id="artist-hot-songs">' + (artistDetailUrl ? '<div class="detail-loading">' + escHtml(artistLoadingText) + '</div>' : '<div class="detail-empty">' + escHtml(artistEmptyText) + '</div>') + '</div></div>';
     if (artistDetailUrl) {
       apiJson(artistDetailUrl).then(function (r) {
         if (seq !== trackDetailSeq) return;
         var returnedName = r && r.artist && r.artist.name;
         var target = document.getElementById('artist-hot-songs');
         if (returnedName && artistNamesForMatch.length && !artistNameMatches(artistNamesForMatch, returnedName)) {
-          if (target) target.innerHTML = '<div class="detail-empty">歌手资料与当前歌曲不匹配，已停止展示错误主页。</div>';
+          if (target) target.innerHTML = '<div class="detail-empty">Thông tin nghệ sĩ không khớp với bài hát hiện tại.</div>';
           bindTrackDetailScrollers();
           return;
         }
@@ -585,42 +513,42 @@ function openTrackDetailModal(type, songOverride) {
             avatarEl.style.backgroundPosition = 'center';
           }
         }
-        if (target) target.innerHTML = r && !r.error ? renderArtistSongList(r.songs || []) : '<div class="detail-empty">歌手主页加载失败</div>';
+        if (target) target.innerHTML = r && !r.error ? renderArtistSongList(r.songs || []) : '<div class="detail-empty">Tải trang nghệ sĩ thất bại</div>';
         bindTrackDetailScrollers();
       }).catch(function () {
         var target = document.getElementById('artist-hot-songs');
-        if (seq === trackDetailSeq && target) target.innerHTML = '<div class="detail-empty">歌手主页加载失败</div>';
+        if (seq === trackDetailSeq && target) target.innerHTML = '<div class="detail-empty">Tải trang nghệ sĩ thất bại</div>';
         bindTrackDetailScrollers();
       });
     }
   } else {
-    heading.textContent = '歌曲详情';
+    heading.textContent = 'Chi tiết bài hát';
     var commentConfig = detailCommentsConfig(song);
-    var detailCommentTitle = commentConfig ? commentConfig.title : (songSourceLabel(song) + '评论');
+    var detailCommentTitle = commentConfig ? commentConfig.title : ('Thông tin từ ' + songSourceLabel(song));
     var detailCanLoadComments = !!(commentConfig && commentConfig.readUrl);
-    var detailEmptyText = detailCanLoadComments ? '暂无评论' : '当前平台暂无评论接口';
+    var detailEmptyText = detailCanLoadComments ? 'Chưa có bình luận' : 'Nền tảng hiện tại chưa hỗ trợ bình luận';
     body.innerHTML =
       '<div class="detail-hero">' + coverHtml +
       '<div style="min-width:0;flex:1"><div class="detail-title">' + escHtml(title) + '</div>' +
-      '<div class="detail-sub">' + escHtml(song.artist || (song.type === 'local' ? '本地文件' : '未知歌手')) + '</div></div>' +
+      '<div class="detail-sub">' + escHtml(song.artist || (song.type === 'local' ? 'Tệp cục bộ' : 'Nghệ sĩ chưa rõ')) + '</div></div>' +
       '</div>' +
       '<div class="detail-grid">' +
-      detailRow('歌曲名', title) +
-      detailRow('歌手', song.artist || '未知歌手') +
-      detailRow('专辑', song.album || (song.type === 'podcast' ? (song.radioName || 'Podcast') : '未知')) +
-      detailRow('时长', songDurationLabel(song)) +
-      detailRow('来源', songSourceLabel(song)) +
-      detailRow('歌词源', lyricSourceMode === 'custom' ? '自定义歌词' : (lyricsTimingSource === 'fallback' ? '占位歌词' : '原词')) +
+      detailRow('Tên bài hát', title) +
+      detailRow('Nghệ sĩ', song.artist || 'Nghệ sĩ chưa rõ') +
+      detailRow('Album', song.album || (song.type === 'podcast' ? (song.radioName || 'Podcast') : 'Không rõ')) +
+      detailRow('Thời lượng', songDurationLabel(song)) +
+      detailRow('Nguồn phát', songSourceLabel(song)) +
+      detailRow('Nguồn lời', lyricSourceMode === 'custom' ? 'Lời tùy chỉnh' : (lyricsTimingSource === 'fallback' ? 'Lời tạm thời' : 'Lời gốc')) +
       '</div>' +
       '<div class="detail-chip-row">' +
       '<span class="detail-chip">' + escHtml(songSourceLabel(song)) + '</span>' +
-      (isSongLiked(song) ? '<span class="detail-chip">红心喜欢</span>' : '') +
-      (getCustomCoverForSong(song) ? '<span class="detail-chip">自定义封面</span>' : '') +
-      (hasCustomLyricForSong(song) ? '<span class="detail-chip">自定义歌词</span>' : '') +
+      (isSongLiked(song) ? '<span class="detail-chip">Đã yêu thích</span>' : '') +
+      (getCustomCoverForSong(song) ? '<span class="detail-chip">Ảnh bìa tùy chỉnh</span>' : '') +
+      (hasCustomLyricForSong(song) ? '<span class="detail-chip">Lời tùy chỉnh</span>' : '') +
       '</div>' +
       '<div class="detail-section"><div class="detail-section-head"><div class="detail-section-title">' + detailCommentTitle + '</div></div>' +
       renderDetailCommentComposer(commentConfig) +
-      '<div id="song-comments">' + (detailCanLoadComments ? '<div class="detail-loading">正在载入评论...</div>' : '<div class="detail-empty">' + detailEmptyText + '</div>') + '</div></div>';
+      '<div id="song-comments">' + (detailCanLoadComments ? '<div class="detail-loading">Đang tải...</div>' : '<div class="detail-empty">' + detailEmptyText + '</div>') + '</div></div>';
     if (detailCanLoadComments) {
       loadDetailComments(song, seq);
     }
@@ -629,8 +557,8 @@ function openTrackDetailModal(type, songOverride) {
   openGsapModal(document.getElementById('track-detail-modal'));
 }
 function openArtistDetailForSong(song) {
-  if (!song) { showToast('未找到歌手信息'); return; }
-  if (currentArtistId(song) || currentQQArtistMid(song)) {
+  if (!song) { showToast('Không tìm thấy thông tin nghệ sĩ'); return; }
+  if (currentArtistId(song) || song.artist) {
     openTrackDetailModal('artist', song);
     return;
   }
@@ -641,23 +569,22 @@ function openArtistDetailForSong(song) {
     }).catch(function () {
       openTrackDetailModal('artist', Object.assign({}, song, { artist: artist }));
     });
-    showToast('正在查找歌手主页: ' + artist);
+    showToast('Đang tìm trang nghệ sĩ: ' + artist);
   } else {
-    showToast('当前歌曲缺少歌手主页信息');
+    showToast('Bài hát hiện tại thiếu thông tin nghệ sĩ');
   }
 }
 function resolveArtistSongForDetail(song, artist) {
-  var provider = songProviderKey(song) === 'qq' ? 'qq' : 'netease';
-  var url = provider === 'qq'
-    ? '/api/qq/search?keywords=' + encodeURIComponent(artist) + '&limit=8'
-    : '/api/search?keywords=' + encodeURIComponent(artist) + '&limit=10';
+  var provider = typeof songProviderKey === 'function' ? songProviderKey(song) : 'ytmusic';
+  if (provider === 'local') provider = 'ytmusic';
+  var url = '/api/search?provider=' + encodeURIComponent(provider) + '&keywords=' + encodeURIComponent(artist) + '&limit=10';
   return apiJson(url).then(function (r) {
     var songs = (r && r.songs) || [];
     for (var i = 0; i < songs.length; i++) {
       var candidate = songs[i];
       if (!candidate) continue;
       if (!artistNameMatches([artist], candidate.artist || '')) continue;
-      if (currentArtistId(candidate) || currentQQArtistMid(candidate)) return candidate;
+      if (currentArtistId(candidate) || candidate.artist) return candidate;
     }
     return null;
   });
@@ -684,7 +611,7 @@ function setCustomCoverForCurrent(dataUrl, opts) {
   safeRenderQueuePanel('custom-cover-apply', { scrollCurrent: miniQueueOpen });
   safeShelfRebuild('custom-cover-apply');
   updateCustomCoverButton();
-  showToast(song ? (!hasKey ? '封面已应用' : (saved ? '封面已保存' : '封面已应用，存储空间不足')) : '已应用临时封面');
+  showToast(song ? (!hasKey ? 'Đã áp dụng ảnh bìa' : (saved ? 'Đã lưu ảnh bìa tùy chỉnh' : 'Đã áp dụng ảnh bìa (bộ nhớ trình duyệt đầy)')) : 'Đã áp dụng ảnh bìa tạm thời');
 }
 function updateCustomCoverButton() {
   var btn = document.getElementById('clear-cover-btn');
@@ -693,19 +620,19 @@ function updateCustomCoverButton() {
   if (area) area.classList.toggle('has-cover-action', hasCover);
   if (!btn) return;
   btn.classList.toggle('has-cover', hasCover);
-  btn.title = hasCover ? '取消自定义封面' : '当前没有自定义封面';
+  btn.title = hasCover ? 'Xóa ảnh bìa tùy chỉnh' : 'Chưa có ảnh bìa tùy chỉnh';
   btn.setAttribute('aria-label', btn.title);
 }
 function clearCustomCoverForCurrent() {
   var song = currentCoverSong();
   if (!song) {
-    showToast('先播放或选择一首歌');
+    showToast('Hãy phát hoặc chọn một bài hát trước');
     updateCustomCoverButton();
     return;
   }
   var custom = getCustomCoverForSong(song);
   if (!custom) {
-    showToast('当前没有自定义封面');
+    showToast('Bài hát chưa có ảnh bìa tùy chỉnh');
     updateCustomCoverButton();
     return;
   }
@@ -727,7 +654,7 @@ function clearCustomCoverForCurrent() {
   safeRenderQueuePanel('custom-cover-clear', { scrollCurrent: miniQueueOpen });
   safeShelfRebuild('custom-cover-clear');
   updateCustomCoverButton();
-  showToast('已恢复默认封面');
+  showToast('Đã khôi phục ảnh bìa mặc định');
 }
 function readCustomLyricMap() {
   try {
@@ -908,7 +835,7 @@ function applyCustomLyricState(song, silent, renderOptions) {
   }
   var lines = parseCustomLyricText(entry.text);
   if (!lines.length) {
-    if (!silent) showToast('自定义歌词内容为空');
+    if (!silent) showToast('Nội dung lời tùy chỉnh đang trống');
     updateCustomLyricControls();
     return false;
   }
@@ -960,7 +887,7 @@ function setLyricSourceMode(mode, silent) {
     customLyricPrefs[key] = mode;
     saveCustomLyricPrefs();
   }
-  if (!silent) showToast(mode === 'custom' ? '已切换到自定义歌词' : '已切换到原歌词');
+  if (!silent) showToast(mode === 'custom' ? 'Đã chuyển sang lời tùy chỉnh' : 'Đã chuyển sang lời gốc');
   updateCustomLyricControls();
   return true;
 }
@@ -971,12 +898,12 @@ function updateCustomLyricControls() {
   var customBtn = document.getElementById('lyric-source-custom');
   if (originalBtn) {
     originalBtn.classList.toggle('active', lyricSourceMode !== 'custom');
-    originalBtn.title = '使用网易云或本地解析歌词';
+    originalBtn.title = 'Dùng lời từ LRCLIB hoặc tệp cục bộ';
   }
   if (customBtn) {
     customBtn.classList.toggle('active', lyricSourceMode === 'custom');
     customBtn.classList.toggle('has-custom', hasCustom);
-    customBtn.title = hasCustom ? '打开并编辑自定义歌词' : '新增自定义歌词';
+    customBtn.title = hasCustom ? 'Mở và chỉnh sửa lời tùy chỉnh' : 'Thêm lời tùy chỉnh';
   }
 }
 function updateLyricDisplayModeControls() {
@@ -1007,7 +934,7 @@ function updateLyricGlitchControls() {
   var bindBtn = document.getElementById('lyric-glitch-camera-bind');
   if (bindBtn) {
     bindBtn.classList.toggle('active', !!(fx && fx.lyricGlitchCameraBind));
-    bindBtn.textContent = fx && fx.lyricGlitchCameraBind ? '已跟随鼓点故障' : '跟随鼓点故障';
+    bindBtn.textContent = fx && fx.lyricGlitchCameraBind ? 'Đang đồng bộ glitch theo trống' : 'Đồng bộ glitch theo trống';
   }
 }
 function toggleLyricGlitchCameraBind() {
@@ -1015,7 +942,7 @@ function toggleLyricGlitchCameraBind() {
   updateLyricGlitchControls();
   refreshStageLyricDisplayMode();
   saveLyricLayout({ user: true, reason: 'lyricGlitchCameraBind' });
-  showToast(fx.lyricGlitchCameraBind ? '故障歌词已跟随鼓点' : '故障歌词已取消鼓点跟随');
+  showToast(fx.lyricGlitchCameraBind ? 'Đã bật hiệu ứng glitch lời theo nhịp trống' : 'Đã tắt đồng bộ glitch theo nhịp trống');
 }
 function refreshStageLyricDisplayMode() {
   refreshCurrentLyricStyle();
@@ -1029,21 +956,21 @@ function setLyricDisplayMode(mode) {
   updateLyricDisplayModeControls();
   refreshStageLyricDisplayMode();
   saveLyricLayout({ user: true, reason: 'lyricDisplayMode' });
-  showToast('歌词行数已切换');
+  showToast('Đã chuyển chế độ số dòng lời');
 }
 function setLyricTranslationMode(mode) {
   fx.lyricTranslationMode = normalizeLyricTranslationMode(mode);
   updateLyricTranslationModeControls();
   refreshStageLyricDisplayMode();
   saveLyricLayout({ user: true, reason: 'lyricTranslationMode' });
-  showToast('双语翻译已切换');
+  showToast('Đã chuyển chế độ hiển thị bản dịch');
 }
 function setLyricMotionStyle(style) {
   fx.lyricMotionStyle = normalizeLyricMotionStyle(style);
   updateLyricMotionStyleControls();
   refreshStageLyricDisplayMode();
   saveLyricLayout({ user: true, reason: 'lyricMotionStyle' });
-  showToast('歌词动画已切换');
+  showToast('Đã đổi kiểu chuyển động lời');
 }
 function setCustomLyricStatus(text, tone) {
   var el = document.getElementById('custom-lyric-status');
@@ -1055,7 +982,7 @@ function setCustomLyricStatus(text, tone) {
 function openCustomLyricModal() {
   var song = currentLyricSong();
   if (!song) {
-    showToast('先播放或选择一首歌');
+    showToast('Hãy phát hoặc chọn một bài hát trước');
     return;
   }
   if (immersiveMode) setImmersiveMode(false);
@@ -1063,10 +990,10 @@ function openCustomLyricModal() {
   var title = document.getElementById('custom-lyric-title');
   var sub = document.getElementById('custom-lyric-sub');
   var input = document.getElementById('custom-lyric-input');
-  if (title) title.textContent = song.name || '当前歌曲';
-  if (sub) sub.textContent = (song.artist || (song.type === 'podcast' ? 'Podcast' : '')) + (entry ? ' · 已保存自定义歌词' : ' · 可粘贴 LRC 或逐行输入');
+  if (title) title.textContent = song.name || 'Bài hát hiện tại';
+  if (sub) sub.textContent = (song.artist || (song.type === 'podcast' ? 'Podcast' : '')) + (entry ? ' · Đã lưu lời tùy chỉnh' : ' · Dán LRC hoặc nhập từng dòng');
   if (input) input.value = entry ? (entry.text || '') : '';
-  setCustomLyricStatus(entry ? '已读取本地自定义歌词' : '提示：带 [00:12.00] 时间轴会更精准；纯文本会自动铺开', entry ? 'good' : '');
+  setCustomLyricStatus(entry ? 'Đã nạp lời tùy chỉnh cục bộ' : 'Mẹo: Có mốc thời gian [00:12.00] sẽ đồng bộ chính xác; văn bản thuần sẽ tự dàn đều', entry ? 'good' : '');
   openGsapModal(document.getElementById('custom-lyric-modal'));
   setTimeout(function () { if (input) input.focus(); }, 120);
 }
@@ -1079,17 +1006,17 @@ function saveCustomLyricForCurrent() {
   var input = document.getElementById('custom-lyric-input');
   var text = input ? String(input.value || '').trim() : '';
   if (!song || !key) {
-    setCustomLyricStatus('请先播放或选择一首歌', 'fail');
-    showToast('先播放或选择一首歌');
+    setCustomLyricStatus('Vui lòng phát hoặc chọn một bài hát trước', 'fail');
+    showToast('Hãy phát hoặc chọn một bài hát trước');
     return;
   }
   if (!text) {
-    setCustomLyricStatus('请输入歌词内容', 'fail');
+    setCustomLyricStatus('Vui lòng nhập nội dung lời bài hát', 'fail');
     return;
   }
   var lines = parseCustomLyricText(text);
   if (!lines.length) {
-    setCustomLyricStatus('没有识别到可显示的歌词行', 'fail');
+    setCustomLyricStatus('Không nhận diện được dòng lời hợp lệ nào', 'fail');
     return;
   }
   customLyricMap[key] = { text: text, updatedAt: Date.now() };
@@ -1097,19 +1024,19 @@ function saveCustomLyricForCurrent() {
   var saved = saveCustomLyricMap();
   saveCustomLyricPrefs();
   applyCustomLyricState(song, true);
-  setCustomLyricStatus(saved ? ('已保存 ' + lines.length + ' 行，并切换为自定义歌词') : '已应用，但本地存储空间不足', saved ? 'good' : 'fail');
-  showToast(saved ? '自定义歌词已保存' : '自定义歌词已应用');
+  setCustomLyricStatus(saved ? ('Đã lưu ' + lines.length + ' dòng và chuyển sang lời tùy chỉnh') : 'Đã áp dụng nhưng bộ nhớ trình duyệt đầy', saved ? 'good' : 'fail');
+  showToast(saved ? 'Đã lưu lời tùy chỉnh' : 'Đã áp dụng lời tùy chỉnh');
   setTimeout(function () { closeCustomLyricModal(); }, 520);
 }
 function deleteCustomLyricForCurrent() {
   var song = currentLyricSong();
   var key = songCustomLyricKey(song);
   if (!song || !key) {
-    setCustomLyricStatus('请先播放或选择一首歌', 'fail');
+    setCustomLyricStatus('Vui lòng phát hoặc chọn một bài hát trước', 'fail');
     return;
   }
   if (!customLyricMap[key]) {
-    setCustomLyricStatus('当前歌曲没有自定义歌词', 'fail');
+    setCustomLyricStatus('Bài hát hiện tại chưa có lời tùy chỉnh', 'fail');
     return;
   }
   delete customLyricMap[key];
@@ -1119,38 +1046,12 @@ function deleteCustomLyricForCurrent() {
   applyOriginalLyricsState();
   var input = document.getElementById('custom-lyric-input');
   if (input) input.value = '';
-  setCustomLyricStatus('已删除，恢复原歌词', 'good');
-  showToast('已恢复原歌词');
+  setCustomLyricStatus('Đã xóa và khôi phục lời gốc', 'good');
+  showToast('Đã khôi phục lời gốc');
 }
-var QISHUI_LIKE_ACCOUNT_ACTIONS_ENABLED = true;
-var QISHUI_PLAYLIST_WRITE_ACTIONS_ENABLED = true;
+var LOCAL_LIKED_SONGS_STORE_KEY = 'mineradio-local-liked-songs-v1';
+var LOCAL_FAVORITES_PLAYLIST_NAME = 'Bài hát yêu thích';
 var SONG_ACCOUNT_ACTION_ADAPTERS = {
-  netease: {
-    provider: 'netease',
-    label: '网易云音乐',
-    like: true,
-    collect: true,
-    createPlaylist: true,
-    likeCheckUrl: '/api/song/like/check',
-    likeCheckParam: 'ids',
-    likeUrl: '/api/song/like',
-    playlistAddUrl: '/api/playlist/add-song',
-    playlistCreateUrl: '/api/playlist/create',
-    playlistTracksUrl: '/api/playlist/tracks'
-  },
-  kugou: {
-    provider: 'kugou',
-    label: '酷狗音乐',
-    like: true,
-    collect: true,
-    createPlaylist: false,
-    likeCheckUrl: '/api/kugou/song/like/check',
-    likeCheckParam: 'hashes',
-    likeUrl: '/api/kugou/song/like',
-    playlistAddUrl: '/api/kugou/playlist/add-song',
-    playlistCreateUrl: '',
-    playlistTracksUrl: '/api/kugou/playlist/tracks'
-  },
   spotify: {
     provider: 'spotify',
     label: 'Spotify',
@@ -1163,37 +1064,39 @@ var SONG_ACCOUNT_ACTION_ADAPTERS = {
     playlistAddUrl: '/api/spotify/playlist/add-song',
     playlistCreateUrl: '/api/spotify/playlist/create',
     playlistTracksUrl: '/api/spotify/playlist/tracks'
-  },
-  qishui: {
-    provider: 'qishui',
-    label: '汽水音乐',
-    like: QISHUI_LIKE_ACCOUNT_ACTIONS_ENABLED,
-    collect: QISHUI_PLAYLIST_WRITE_ACTIONS_ENABLED,
-    createPlaylist: false,
-    likeCheckUrl: QISHUI_LIKE_ACCOUNT_ACTIONS_ENABLED ? '/api/qishui/song/like/check' : '',
-    likeCheckParam: 'ids',
-    likeUrl: QISHUI_LIKE_ACCOUNT_ACTIONS_ENABLED ? '/api/qishui/song/like' : '',
-    playlistAddUrl: QISHUI_PLAYLIST_WRITE_ACTIONS_ENABLED ? '/api/qishui/playlist/add-song' : '',
-    playlistCreateUrl: '',
-    playlistTracksUrl: '/api/qishui/playlist/tracks'
-  },
-  qq: {
-    provider: 'qq',
-    label: 'QQ 音乐',
-    like: false,
-    collect: false,
-    createPlaylist: false,
-    readOnly: true
   }
 };
+function readLocalLikedSongs() {
+  try {
+    var raw = localStorage.getItem(LOCAL_LIKED_SONGS_STORE_KEY);
+    var parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+function writeLocalLikedSongs(map) {
+  try {
+    localStorage.setItem(LOCAL_LIKED_SONGS_STORE_KEY, JSON.stringify(map || {}));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+function syncLocalLikedSongsIntoState() {
+  var stored = readLocalLikedSongs();
+  Object.keys(stored).forEach(function (k) {
+    if (stored[k]) likedSongMap[k] = true;
+  });
+}
 function songAccountProvider(song) {
   if (!song || song.type === 'local' || song.type === 'podcast' || song.source === 'podcast') return 'local';
   if (typeof songProviderKey === 'function') return songProviderKey(song);
-  if (song.provider === 'spotify' || song.source === 'spotify' || song.type === 'spotify' || song.spotifyId || song.spotifyUri) return 'spotify';
-  if (song.provider === 'qq' || song.source === 'qq' || song.type === 'qq') return 'qq';
-  if (song.provider === 'qishui' || song.source === 'qishui' || song.type === 'qishui') return 'qishui';
-  if (song.provider === 'kugou' || song.source === 'kugou' || song.type === 'kugou' || song.hash || song.audioHash) return 'kugou';
-  return 'netease';
+  var p = String(song.provider || song.source || song.type || '').toLowerCase();
+  if (p === 'spotify' || song.spotifyId || song.spotifyUri) return 'spotify';
+  if (p === 'soundcloud') return 'soundcloud';
+  if (p === 'nct') return 'nct';
+  return 'ytmusic';
 }
 function songAccountAdapter(songOrProvider) {
   var provider = typeof songOrProvider === 'string' ? songOrProvider : songAccountProvider(songOrProvider);
@@ -1203,21 +1106,18 @@ function songAccountIdentityValues(song, provider) {
   song = song || {};
   provider = provider || songAccountProvider(song);
   var raw = [];
-  if (provider === 'kugou') {
-    raw = [song.hash, song.audioHash, song.fileHash, song.providerSongId, song.id];
-  } else if (provider === 'spotify') {
+  if (provider === 'spotify') {
     raw = [song.spotifyId, song.providerSongId, song.id];
     var uri = String(song.spotifyUri || song.uri || '');
     if (/^spotify:track:/i.test(uri)) raw.push(uri.split(':').pop());
-  } else if (provider === 'qishui') {
-    raw = [song.providerSongId, song.trackId, song.track_id, song.id];
+  } else if (provider === 'local') {
+    raw = [song.localKey, song.id, (song.name || song.title || '') + '|' + (song.artist || '')];
   } else {
-    raw = [song.id];
+    raw = [song.id, song.providerSongId, song.url, (song.name || song.title || '') + '|' + (song.artist || '')];
   }
   var seen = Object.create(null);
   return raw.map(function (value) {
-    var normalized = String(value == null ? '' : value).trim();
-    return provider === 'kugou' ? normalized.toLowerCase() : normalized;
+    return String(value == null ? '' : value).trim();
   }).filter(function (value) {
     if (!value || seen[value]) return false;
     seen[value] = true;
@@ -1234,40 +1134,36 @@ function songAccountStateKey(song) {
 }
 function playlistAccountProvider(playlist) {
   var provider = String(playlist && (playlist.provider || playlist.source) || '').toLowerCase();
-  return /^(mineradio|netease|qq|kugou|qishui|spotify)$/.test(provider) ? provider : 'netease';
+  return /^(mineradio|ytmusic|soundcloud|nct|spotify|local)$/.test(provider) ? provider : 'ytmusic';
 }
 function songAccountLoginStatus(provider) {
   if (provider === 'spotify') return spotifyLoginStatus || {};
-  if (provider === 'qishui') return qishuiLoginStatus || {};
-  if (provider === 'kugou') return kugouLoginStatus || {};
-  if (provider === 'qq') return qqLoginStatus || {};
-  return loginStatus || {};
+  return { loggedIn: false };
 }
 function isSongAccountLoggedIn(provider) {
   var status = songAccountLoginStatus(provider);
-  if (provider === 'kugou') return !!(status.loggedIn && status.playbackKeyReady);
-  if (provider === 'qishui') return !!(status.loggedIn && (status.webSession || status.cookieReady));
   return !!status.loggedIn;
 }
 function songAccountUnsupportedMessage(provider, action) {
   var adapter = songAccountAdapter(provider);
-  if (adapter && adapter.readOnly) return adapter.label + '当前仅支持读取账号收藏，暂不支持写回';
-  if (provider === 'qishui') return '汽水音乐当前会话暂不支持此账号操作';
-  if (provider === 'local') return '本地文件暂不支持同步' + (action === 'collect' ? '到歌单' : '红心');
-  return (adapter && adapter.label || '当前平台') + '暂不支持此操作';
+  if (provider === 'local') return 'Tệp cục bộ chưa hỗ trợ đồng bộ ' + (action === 'collect' ? 'vào danh sách phát từ xa' : 'lên tài khoản');
+  return (adapter && adapter.label || 'Nền tảng hiện tại') + ' chưa hỗ trợ thao tác này';
 }
 function isCloudSong(song) {
-  return !!(song && song.id && songAccountProvider(song) === 'netease');
+  return !!(song && songAccountProvider(song) !== 'local');
 }
 function isSongLiked(song) {
   var key = songAccountStateKey(song);
-  return !!(key && likedSongMap[key]);
+  if (!key) return false;
+  if (likedSongMap[key]) return true;
+  var stored = readLocalLikedSongs();
+  return !!stored[key];
 }
 function ensureLoggedInForAction(provider) {
-  provider = provider || 'netease';
+  provider = provider || 'spotify';
   if (isSongAccountLoggedIn(provider)) return true;
   var adapter = songAccountAdapter(provider);
-  showToast('登录' + (adapter && adapter.label || '对应平台') + '后可同步账号收藏');
+  showToast('Kết nối ' + (adapter && adapter.label || 'Spotify') + ' để đồng bộ với tài khoản');
   showLoginModal({ provider: provider });
   return false;
 }
@@ -1280,7 +1176,7 @@ function updateLikeButtons(song) {
   if (btn) {
     btn.classList.toggle('liked', liked);
     btn.classList.toggle('busy', busy);
-    btn.title = liked ? '取消红心' : '红心喜欢';
+    btn.title = liked ? 'Bỏ yêu thích' : 'Yêu thích';
   }
   var collectBtn = document.getElementById('collect-btn');
   if (collectBtn) collectBtn.classList.toggle('busy', collectBusy);
@@ -1300,11 +1196,12 @@ function artistNextPlusIconSvg() {
 function songActionHtml(kind, source, index, song) {
   var liked = isSongLiked(song);
   if (kind === 'like') {
-    return '<button class="song-action-btn' + (liked ? ' liked' : '') + '" title="' + (liked ? '取消红心' : '红心喜欢') + '" onclick="event.stopPropagation();toggleLike' + source + '(' + index + ')">' + heartIconSvg() + '</button>';
+    return '<button class="song-action-btn' + (liked ? ' liked' : '') + '" title="' + (liked ? 'Bỏ yêu thích' : 'Yêu thích') + '" onclick="event.stopPropagation();toggleLike' + source + '(' + index + ')">' + heartIconSvg() + '</button>';
   }
-  return '<button class="song-action-btn" title="收藏到歌单" onclick="event.stopPropagation();collect' + source + '(' + index + ')">' + playlistPlusIconSvg() + '</button>';
+  return '<button class="song-action-btn" title="Lưu vào danh sách phát" onclick="event.stopPropagation();collect' + source + '(' + index + ')">' + playlistPlusIconSvg() + '</button>';
 }
 function syncLikeStatusForSongs(songs) {
+  syncLocalLikedSongsIntoState();
   if (!songs || !songs.length) return;
   var groups = Object.create(null);
   songs.forEach(function (song) {
@@ -1318,12 +1215,15 @@ function syncLikeStatusForSongs(songs) {
     groups[provider].ids.push(id);
   });
   var providers = Object.keys(groups);
-  if (!providers.length) return;
+  if (!providers.length) {
+    updateLikeButtons();
+    return;
+  }
   var token = ++likeStatusToken;
   var requests = [];
   providers.forEach(function (provider) {
     var group = groups[provider];
-    var batchSize = provider === 'spotify' || provider === 'qishui' ? 40 : (provider === 'kugou' ? 50 : 200);
+    var batchSize = 40;
     for (var offset = 0; offset < group.ids.length; offset += batchSize) {
       (function (batchIds) {
         var url = group.adapter.likeCheckUrl + '?' + group.adapter.likeCheckParam + '=' + encodeURIComponent(batchIds.join(','));
@@ -1331,11 +1231,10 @@ function syncLikeStatusForSongs(songs) {
           if (token < likeStatusToken - 3 || !r || !r.liked) return;
           var responseLiked = r.liked || {};
           batchIds.forEach(function (id) {
-            var responseId = provider === 'kugou' ? String(id).toLowerCase() : String(id);
+            var responseId = String(id);
             var liked = responseLiked[responseId];
             if (liked == null) liked = responseLiked[id];
             if (liked == null) return;
-            if (provider === 'qishui' && r.complete === false && !liked) return;
             likedSongMap[provider + ':' + responseId] = !!liked;
           });
         }).catch(function (err) {
@@ -1352,13 +1251,14 @@ function syncLikeStatusForSongs(songs) {
   });
 }
 function syncLikeStatusForSong(song) {
+  syncLocalLikedSongsIntoState();
   var adapter = songAccountAdapter(song);
   if (!adapter || !adapter.like) { updateLikeButtons(song); return; }
   syncLikeStatusForSongs([song]);
 }
 function isLikedPlaylistContext(id, title, meta) {
   var rawId = String(id || '');
-  var idParts = rawId.match(/^(netease|qq|kugou|qishui|spotify):(.*)$/);
+  var idParts = rawId.match(/^(mineradio|ytmusic|soundcloud|nct|spotify):(.*)$/);
   var provider = idParts ? idParts[1] : playlistAccountProvider(meta);
   var sid = idParts ? idParts[2] : rawId;
   var text = String(title || (meta && meta.name) || '').trim();
@@ -1369,7 +1269,7 @@ function isLikedPlaylistContext(id, title, meta) {
     if (Number(hit.specialType || 0) === 5) return true;
     text = text || hit.name || '';
   }
-  return /我喜欢|喜欢的音乐|liked/i.test(text);
+  return /yêu thích|bài hát yêu thích|liked/i.test(text);
 }
 function markSongsLiked(songs, liked) {
   (songs || []).forEach(function (song) {
@@ -1384,48 +1284,121 @@ function refreshSearchResultActionStates() {
     var song = playlist[i];
     var liked = isSongLiked(song);
     btn.classList.toggle('liked', liked);
-    btn.title = liked ? '取消红心' : '红心喜欢';
+    btn.title = liked ? 'Bỏ yêu thích' : 'Yêu thích';
   });
 }
-async function toggleLikeSong(song) {
-  var provider = songAccountProvider(song);
-  var adapter = songAccountAdapter(provider);
-  if (!adapter || !adapter.like || !adapter.likeUrl) {
-    showToast(songAccountUnsupportedMessage(provider, 'like'));
-    return;
+async function syncTrackWithLocalFavoritesBuiltInPlaylist(song, liked) {
+  if (!song || typeof builtInPlaylistApiAvailable !== 'function' || !builtInPlaylistApiAvailable()) return false;
+  try {
+    if ((!builtInPlaylists || !builtInPlaylists.length) && typeof refreshBuiltInPlaylists === 'function') {
+      await refreshBuiltInPlaylists(false);
+    }
+    var fav = (builtInPlaylists || []).find(function (pl) {
+      return pl && String(pl.name || '').trim() === LOCAL_FAVORITES_PLAYLIST_NAME;
+    });
+    if (liked) {
+      var pid = fav && fav.id ? String(fav.id) : '';
+      if (!pid) {
+        var created = await window.desktopWindow.createBuiltInPlaylist(LOCAL_FAVORITES_PLAYLIST_NAME);
+        var createdPl = created && (created.playlist || created);
+        pid = createdPl && createdPl.id ? String(createdPl.id) : '';
+        if (!pid && typeof refreshBuiltInPlaylists === 'function') {
+          await refreshBuiltInPlaylists(true);
+          var refetched = (builtInPlaylists || []).find(function (pl) {
+            return pl && String(pl.name || '').trim() === LOCAL_FAVORITES_PLAYLIST_NAME;
+          });
+          if (refetched) pid = String(refetched.id || '');
+        }
+      }
+      if (pid) {
+        await window.desktopWindow.addBuiltInPlaylistTrack(pid, song);
+      }
+    } else if (fav && fav.id && typeof window.desktopWindow.readBuiltInPlaylist === 'function') {
+      var targetKey = songAccountStateKey(song);
+      var matchedIndices = [];
+      var offset = 0;
+      var pageLimit = 100;
+      while (true) {
+        var detail = await window.desktopWindow.readBuiltInPlaylist(fav.id, { offset: offset, limit: pageLimit });
+        var tracks = (detail && detail.tracks) || [];
+        for (var i = 0; i < tracks.length; i++) {
+          if (songAccountStateKey(tracks[i]) === targetKey) {
+            matchedIndices.push(offset + i);
+          }
+        }
+        var nextOffset = detail && detail.nextOffset != null ? Number(detail.nextOffset) : (offset + tracks.length);
+        if (!detail || !detail.hasMore || !tracks.length || nextOffset <= offset) break;
+        offset = nextOffset;
+      }
+      for (var m = matchedIndices.length - 1; m >= 0; m--) {
+        await window.desktopWindow.removeBuiltInPlaylistTrack(fav.id, matchedIndices[m]);
+      }
+    }
+    if (typeof refreshBuiltInPlaylists === 'function') await refreshBuiltInPlaylists(true);
+    if (typeof safeShelfRebuild === 'function') safeShelfRebuild('local-favorites-sync', true);
+    return true;
+  } catch (e) {
+    console.warn('[LocalFavoritesBuiltIn]', e);
+    return false;
   }
-  if (!ensureLoggedInForAction(provider)) return;
+}
+async function toggleLikeSong(song) {
+  if (!song) return;
+  var provider = songAccountProvider(song);
   var id = songAccountId(song, provider);
   var stateKey = songAccountStateKey(song);
   if (!id || !stateKey) {
-    showToast('当前歌曲缺少' + adapter.label + '歌曲标识');
+    showToast('Không thể xác định bài hát để lưu yêu thích');
     return;
   }
   if (likeBusyMap[stateKey]) return;
-  var next = !likedSongMap[stateKey];
+  var currentlyLiked = isSongLiked(song);
+  var next = !currentlyLiked;
   likeBusyMap[stateKey] = true;
   likedSongMap[stateKey] = next;
+  var localMap = readLocalLikedSongs();
+  if (next) {
+    localMap[stateKey] = {
+      id: song.id || id,
+      provider: provider,
+      name: song.name || song.title || '',
+      artist: song.artist || '',
+      album: song.album || '',
+      cover: song.cover || '',
+      duration: song.duration || 0,
+      likedAt: Date.now()
+    };
+  } else {
+    delete localMap[stateKey];
+  }
+  writeLocalLikedSongs(localMap);
   updateLikeButtons(song);
   safeRenderQueuePanel('like-toggle-optimistic', { scrollCurrent: miniQueueOpen });
   refreshSearchResultActionStates();
   try {
-    var r = await apiJson(adapter.likeUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id, like: next, song: song })
-    });
-    if (r && (r.error || r.success === false)) throw new Error(r.error || r.message || 'LIKE_FAILED');
-    likedSongMap[stateKey] = r && r.liked != null ? !!r.liked : next;
-    showToast(next ? '已加入红心喜欢' : '已取消红心');
+    await syncTrackWithLocalFavoritesBuiltInPlaylist(song, next);
+    if ((typeof builtInPlaylistApiAvailable !== 'function' || !builtInPlaylistApiAvailable()) && typeof rebuildUserPlaylistsFromCatalog === 'function') {
+      rebuildUserPlaylistsFromCatalog({ reason: 'local-favorites-sync' });
+    }
+    var adapter = songAccountAdapter(provider);
+    if (adapter && adapter.like && adapter.likeUrl && isSongAccountLoggedIn(provider)) {
+      var r = await apiJson(adapter.likeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id, like: next, song: song })
+      });
+      if (r && (r.error || r.success === false)) throw new Error(r.error || r.message || 'LIKE_FAILED');
+      if (r && r.liked != null) likedSongMap[stateKey] = !!r.liked;
+    }
+    showToast(next ? 'Đã thêm vào Bài hát yêu thích' : 'Đã xóa khỏi Bài hát yêu thích');
   } catch (err) {
-    likedSongMap[stateKey] = !next;
     var errorText = String(err && err.message || '');
     if (/SCOPE|PERMISSION/i.test(errorText)) {
-      showToast('当前授权缺少收藏写入权限，请重新授权');
+      showToast('Đã lưu cục bộ · Spotify thiếu quyền ghi danh sách yêu thích');
     } else if (/LOGIN_REQUIRED|AUTH_REQUIRED/i.test(errorText)) {
-      showToast(adapter.label + '登录状态已失效，请重新登录');
+      showToast('Đã lưu cục bộ · Phiên đăng nhập Spotify đã hết hạn');
     } else {
-      showToast(errorText ? ('红心操作失败: ' + errorText) : '红心操作失败');
+      showToast(next ? 'Đã thêm vào Bài hát yêu thích' : 'Đã xóa khỏi Bài hát yêu thích');
     }
   } finally {
     delete likeBusyMap[stateKey];
@@ -1434,6 +1407,7 @@ async function toggleLikeSong(song) {
     refreshSearchResultActionStates();
   }
 }
+syncLocalLikedSongsIntoState();
 function toggleLikeCurrent() { toggleLikeSong(currentCoverSong()); }
 function toggleLikeSearchResult(i) { if (playlist[i]) toggleLikeSong(playlist[i]); }
 function toggleLikeQueueIndex(i) { if (playQueue[i]) toggleLikeSong(playQueue[i]); }
@@ -1466,30 +1440,33 @@ function renderCollectModal() {
   if (!current || !list) return;
   var song = collectTargetSong || {};
   var cover = songCoverSrc(song, 80);
-  current.innerHTML = (cover ? '<img src="' + cover + '" alt="">' : '<div class="cover-placeholder"></div>') +
-    '<div style="min-width:0"><div class="collect-title">' + escHtml(song.name || '当前歌曲') + '</div><div class="collect-sub">' + escHtml(song.artist || '') + '</div></div>';
+  var safeCover = cover ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(cover) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(cover).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(cover) : String(cover)).replace(/"/g, '&quot;'))) : '';
+  current.innerHTML = (safeCover ? '<img src="' + safeCover + '" alt="">' : '<div class="cover-placeholder"></div>') +
+    '<div style="min-width:0"><div class="collect-title">' + escHtml(song.name || 'Bài hát hiện tại') + '</div><div class="collect-sub">' + escHtml(song.artist || '') + '</div></div>';
   var provider = songAccountProvider(song);
   var adapter = songAccountAdapter(provider);
   var localRows = (builtInPlaylists || []).map(function (pl) {
     var thumb = pl.cover ? coverUrlWithSize(pl.cover, 80) : '';
+    var safeThumb = thumb ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(thumb) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(thumb).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(thumb) : String(thumb)).replace(/"/g, '&quot;'))) : '';
     return '<div class="collect-item" data-collect-key="builtin:' + escHtml(String(pl.id || '')) + '" onclick="addCollectTargetToBuiltInPlaylist(this.getAttribute(\'data-built-in-pid\'))" data-built-in-pid="' + escHtml(String(pl.id || '')) + '">' +
-      (thumb ? '<img src="' + thumb + '" alt="">' : '<div class="cover-placeholder built-in">MR</div>') +
-      '<div style="min-width:0"><div class="collect-title">' + escHtml(pl.name || '') + '</div><div class="collect-sub">' + (pl.trackCount || 0) + ' 首 · 可混合全部平台</div></div>' +
+      (safeThumb ? '<img src="' + safeThumb + '" alt="">' : '<div class="cover-placeholder built-in">MR</div>') +
+      '<div style="min-width:0"><div class="collect-title">' + escHtml(pl.name || '') + '</div><div class="collect-sub">' + (pl.trackCount || 0) + ' bài · Trộn mọi nền tảng</div></div>' +
       '</div>';
   }).join('');
-  var html = '<div class="collect-section-title"><span>Mineradio 内置歌单</span><small>保存在本机，不受平台账号限制</small></div>' +
-    (localRows || '<div class="collect-empty compact">还没有内置歌单，在上方输入名称即可创建</div>');
+  var html = '<div class="collect-section-title"><span>Danh sách tích hợp Mineradio</span><small>Lưu cục bộ trên máy, không cần tài khoản</small></div>' +
+    (localRows || '<div class="collect-empty compact">Chưa có danh sách phát tích hợp, nhập tên ở trên để tạo mới</div>');
   var canWritePlatform = !!(adapter && adapter.collect && adapter.playlistAddUrl && isSongAccountLoggedIn(provider));
   if (canWritePlatform) {
     var mine = userPlaylists.filter(function (pl) {
       return playlistAccountProvider(pl) === provider && !pl.subscribed && !pl.virtual;
     });
     if (mine.length) {
-      html += '<div class="collect-section-title secondary"><span>同步到' + escHtml(adapter.label) + '</span><small>写入当前平台账号</small></div>' + mine.map(function (pl) {
+      html += '<div class="collect-section-title secondary"><span>Đồng bộ vào ' + escHtml(adapter.label) + '</span><small>Lưu vào tài khoản nền tảng</small></div>' + mine.map(function (pl) {
         var thumb = pl.cover ? coverUrlWithSize(pl.cover, 80) : '';
+        var safeThumb = thumb ? (typeof safeImgSrcAttr === 'function' ? safeImgSrcAttr(thumb) : (/^(?:javascript|vbscript):|^data:text\/html/i.test(String(thumb).trim()) ? '' : (typeof escHtml === 'function' ? escHtml(thumb) : String(thumb)).replace(/"/g, '&quot;'))) : '';
         return '<div class="collect-item" data-collect-key="platform:' + escHtml(String(pl.id || '')) + '" data-collect-pid="' + escHtml(String(pl.id || '')) + '" onclick="addCollectTargetToPlaylist(this.getAttribute(\'data-collect-pid\'))">' +
-          (thumb ? '<img src="' + thumb + '" alt="">' : '<div class="cover-placeholder"></div>') +
-          '<div style="min-width:0"><div class="collect-title">' + escHtml(pl.name || '') + '</div><div class="collect-sub">' + (pl.trackCount || 0) + ' 首</div></div>' +
+          (safeThumb ? '<img src="' + safeThumb + '" alt="">' : '<div class="cover-placeholder"></div>') +
+          '<div style="min-width:0"><div class="collect-title">' + escHtml(pl.name || '') + '</div><div class="collect-sub">' + (pl.trackCount || 0) + ' bài</div></div>' +
           '</div>';
       }).join('');
     }
@@ -1508,7 +1485,7 @@ function setCollectBusyPid(pid, busy, kind) {
 async function createPlaylistFromCollect() {
   var input = document.getElementById('collect-new-name');
   var name = input ? input.value.trim() : '';
-  if (!name) { showToast('先输入歌单名称'); return; }
+  if (!name) { showToast('Vui lòng nhập tên danh sách phát'); return; }
   try {
     var created = await createBuiltInPlaylist(name, collectTargetSong);
     if (!created) return;
@@ -1516,7 +1493,7 @@ async function createPlaylistFromCollect() {
     closeCollectModal();
   } catch (err) {
     console.warn('[BuiltInPlaylistCreateCollect]', err);
-    showToast('创建内置歌单失败');
+    showToast('Tạo danh sách phát thất bại');
   }
 }
 async function addCollectTargetToBuiltInPlaylist(pid) {
@@ -1528,19 +1505,19 @@ async function addCollectTargetToBuiltInPlaylist(pid) {
     if (added) closeCollectModal();
   } catch (err) {
     console.warn('[BuiltInPlaylistCollect]', err);
-    showToast('加入内置歌单失败');
+    showToast('Thêm vào danh sách phát thất bại');
   } finally {
     collectBusy = false;
     setCollectBusyPid(pid, false, 'builtin');
   }
 }
 function collectResultMessage(r) {
-  if (!r) return '收藏失败';
+  if (!r) return 'Lưu vào danh sách phát thất bại';
   var msg = r.error || r.message || r.msg || '';
-  if (/LOGIN_REQUIRED|AUTH_REQUIRED/i.test(String(msg))) return '平台登录状态已失效，请重新登录';
-  if (/SCOPE|PERMISSION/i.test(String(msg))) return '当前授权缺少收藏写入权限，请重新授权';
-  if (/exist|重复|已存在|already/i.test(String(msg))) return '歌曲已在歌单中';
-  return msg ? ('收藏失败: ' + msg) : '收藏失败';
+  if (/LOGIN_REQUIRED|AUTH_REQUIRED/i.test(String(msg))) return 'Phiên đăng nhập đã hết hạn, vui lòng kết nối lại';
+  if (/SCOPE|PERMISSION/i.test(String(msg))) return 'Thiếu quyền ghi danh sách phát, vui lòng cấp quyền lại';
+  if (/exist|already/i.test(String(msg))) return 'Bài hát đã có trong danh sách phát';
+  return msg ? ('Lưu thất bại: ' + msg) : 'Lưu vào danh sách phát thất bại';
 }
 function playlistTracksPageUrl(adapter, pid, offset, limit) {
   var url = adapter.playlistTracksUrl + '?id=' + encodeURIComponent(pid);
@@ -1561,7 +1538,7 @@ async function verifySongInPlaylist(pid, song) {
   var provider = songAccountProvider(song);
   var adapter = songAccountAdapter(provider);
   if (!pid || !adapter || !adapter.playlistTracksUrl || !songAccountId(song, provider)) return false;
-  var pageLimit = provider === 'spotify' || provider === 'qishui' ? 50 : 200;
+  var pageLimit = 50;
   for (var attempt = 0; attempt < 3; attempt++) {
     if (attempt) {
       await new Promise(function (resolve) { setTimeout(resolve, attempt === 1 ? 360 : 820); });
@@ -1595,17 +1572,17 @@ async function addCollectTargetToPlaylist(pid) {
   collectBusy = true;
   setCollectBusyPid(pid, true);
   updateLikeButtons();
-  showToast('正在收藏到歌单...');
+  showToast('Đang lưu vào danh sách phát...');
   try {
     var songId = songAccountId(targetSong, provider);
-    if (!songId) throw new Error('当前歌曲缺少' + adapter.label + '歌曲标识');
+    if (!songId) throw new Error('Bài hát thiếu mã định danh ' + adapter.label);
     var r = await apiJson(adapter.playlistAddUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pid: pid, id: songId, song: targetSong })
     });
     if (!r || r.error || r.success === false) throw new Error(collectResultMessage(r));
-    showToast('已收藏到歌单');
+    showToast('Đã lưu vào danh sách phát');
     closeCollectModal();
     refreshUserPlaylists(true);
     setTimeout(function () {
@@ -1614,7 +1591,7 @@ async function addCollectTargetToPlaylist(pid) {
       });
     }, 900);
   } catch (err) {
-    showToast(err && err.message ? err.message : '收藏失败');
+    showToast(err && err.message ? err.message : 'Lưu vào danh sách phát thất bại');
   } finally {
     collectBusy = false;
     setCollectBusyPid(pid, false);
@@ -1628,4 +1605,4 @@ function avatarSrc(url) {
 }
 
 // ============================================================
-//  搜索
+//  Tìm kiếm

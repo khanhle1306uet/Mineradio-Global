@@ -1,6 +1,11 @@
-var homeWaveTrackState = { bars: 0, smooth: [] };
+var homeWaveTrackState = { bars: 0, smooth: [], el: null };
+function getHomeWaveTrackEl() {
+  if (homeWaveTrackState.el && homeWaveTrackState.el.isConnected) return homeWaveTrackState.el;
+  homeWaveTrackState.el = document.getElementById('home-wave-track');
+  return homeWaveTrackState.el;
+}
 function ensureHomeWaveTrackBars() {
-  var el = document.getElementById('home-wave-track');
+  var el = getHomeWaveTrackEl();
   if (!el) return;
   var count = 24;
   if (homeWaveTrackState.bars === count && el.children.length === count) return;
@@ -10,7 +15,7 @@ function ensureHomeWaveTrackBars() {
 }
 function updateHomeAudioVisual(dt) {
   if (!emptyHomeActive) return;
-  var wave = document.getElementById('home-wave-track');
+  var wave = getHomeWaveTrackEl();
   if (!wave) return;
   var nowMs = performance.now();
   if (homeWaveTrackState.lastAt && nowMs - homeWaveTrackState.lastAt < 80) return;
@@ -30,7 +35,7 @@ function updateHomeAudioVisual(dt) {
     var prev = homeWaveTrackState.smooth[i] || 0;
     prev += (target - prev) * (target > prev ? 0.34 : 0.12);
     homeWaveTrackState.smooth[i] = prev;
-    bars[i].style.height = Math.max(4, prev * 18) + 'px';
+    bars[i].style.transform = 'scaleY(' + Math.max(0.22, prev).toFixed(3) + ')';
     bars[i].style.opacity = String(clampRange(0.36 + prev * 0.68, 0.32, 1));
   }
 }
@@ -51,11 +56,11 @@ function setRange(id, value) {
 }
 function updateDevelopmentFxControls() {
   [
-    ['desktopLyrics', 't-desktopLyrics', '全屏幕置顶歌词'],
-    ['desktopLyricsClickThrough', 't-desktopLyricsClickThrough', '锁定后防误触；鼠标移到桌面歌词上按中键可锁定/解锁'],
-    ['desktopLyricsCinema', 't-desktopLyricsCinema', '桌面歌词绑定鼓点电影震动，基础漂浮始终保留'],
-    ['desktopLyricsHighlight', 't-desktopLyricsHighlight', '桌面歌词按播放进度高亮'],
-    ['wallpaperMode', 't-wallpaperMode', '把完整 Mineradio 放到 Windows 桌面；右上控制器可显示、隐藏桌面图标；Esc 退出；重启默认关闭']
+    ['desktopLyrics', 't-desktopLyrics', 'Lời bài hát nổi toàn màn hình'],
+    ['desktopLyricsClickThrough', 't-desktopLyricsClickThrough', 'Khóa để tránh chạm nhầm; đưa chuột lên lời bài hát desktop và nhấn chuột giữa để khóa/mở khóa'],
+    ['desktopLyricsCinema', 't-desktopLyricsCinema', 'Lời bài hát màn hình nền rung điện ảnh theo trống, luôn giữ chuyển động trôi cơ bản'],
+    ['desktopLyricsHighlight', 't-desktopLyricsHighlight', 'Lời bài hát màn hình nền tô sáng theo tiến trình phát'],
+    ['wallpaperMode', 't-wallpaperMode', 'Đưa toàn bộ Mineradio lên màn hình nền Windows; bộ điều khiển góc trên phải có thể ẩn/hiện biểu tượng desktop; nhấn Esc để thoát; mặc định tắt khi khởi động lại']
   ].forEach(function (item) {
     var runtimeUnavailable = item[0] === 'wallpaperMode'
       && typeof desktopWallpaperRuntimeState !== 'undefined'
@@ -67,7 +72,7 @@ function updateDevelopmentFxControls() {
     if (locked) {
       el.classList.remove('on');
       el.setAttribute('aria-disabled', 'true');
-      el.title = runtimeUnavailable ? '当前系统不支持桌面壁纸模式' : '开发中，暂不可用';
+      el.title = runtimeUnavailable ? 'Hệ thống hiện tại không hỗ trợ chế độ hình nền desktop' : 'Đang phát triển, tạm chưa khả dụng';
     } else {
       el.removeAttribute('aria-disabled');
       el.title = item[2];
@@ -119,7 +124,7 @@ function updateLyricTextureClarityControls() {
 }
 function lyricTextureClarityLabel(value) {
   var tier = normalizeLyricTextureClarity(value);
-  return tier === 4 ? '4× 极致' : (tier === 3 ? '3× 超清' : (tier === 2 ? '2× 高清' : '1× 标清'));
+  return tier === 4 ? '4× Siêu nét' : (tier === 3 ? '3× Cực nét' : (tier === 2 ? '2× HD' : '1× Tiêu chuẩn'));
 }
 function setLyricTextureClarity(value, silent) {
   var next = normalizeLyricTextureClarity(value);
@@ -129,7 +134,7 @@ function setLyricTextureClarity(value, silent) {
   if (!changed) return;
   if (typeof invalidateLyricQualityTextures === 'function') invalidateLyricQualityTextures('texture-clarity-change', { release: next <= 1 });
   saveLyricLayout({ user: true, reason: 'lyricTextureClarity' });
-  if (!silent) showToast('歌词清晰度: ' + lyricTextureClarityLabel(next));
+  if (!silent) showToast('Độ nét lời bài hát: ' + lyricTextureClarityLabel(next));
 }
 function updatePerformanceControls() {
   fx.performanceBackground = normalizePerformanceBackgroundMode(fx.performanceBackground, fx.liveBackgroundKeep === true);
@@ -151,6 +156,15 @@ function updatePerformanceControls() {
   });
   var liveBackgroundKeepToggle = document.getElementById('t-liveBackgroundKeep');
   if (liveBackgroundKeepToggle) liveBackgroundKeepToggle.classList.toggle('on', fx.liveBackgroundKeep === true);
+  var ultraLiteBtn = document.getElementById('ultra-lite-mode-btn');
+  if (ultraLiteBtn && typeof getUltraLite2dPreference === 'function') {
+    var ultraPref = getUltraLite2dPreference();
+    var ultraActive = (typeof isUltraLite2dMode === 'function') && isUltraLite2dMode();
+    var ultraLabel = ultraPref === 'on' ? 'Bật' : (ultraPref === 'off' ? 'Tắt' : 'Tự động');
+    ultraLiteBtn.textContent = 'Siêu nhẹ 2D: ' + ultraLabel;
+    ultraLiteBtn.classList.toggle('active', ultraActive);
+    ultraLiteBtn.setAttribute('aria-pressed', ultraActive ? 'true' : 'false');
+  }
 }
 var SONIC_ORIGINAL_FX_CONTROL_IDS = [
   'fx-sonic-ground-section', 'fx-sonicamp', 'fx-sonicspeed', 'fx-sonicdensity', 'fx-sonicrange', 'fx-soniclower', 'fx-sonicdepth', 'fx-sonicautorotate',
@@ -195,18 +209,21 @@ function setPerformanceBackgroundMode(mode, silent) {
   if (next === 'keep') recoverVisualsAfterBackground('performance-background-keep');
   else if (next === 'release' && isDeepBackgroundMode()) trimRuntimeCaches('performance-release', true);
   if (!silent) {
-    showToast(next === 'keep' ? '后台策略: 保持运行' : (next === 'release' ? '后台策略: 停止并释放' : '后台策略: 自动优化'));
+    showToast(next === 'keep' ? 'Chế độ nền: Duy trì chạy' : (next === 'release' ? 'Chế độ nền: Dừng và giải phóng' : 'Chế độ nền: Tự động tối ưu'));
   }
 }
 function setPerformanceQualityMode(mode, silent) {
   var next = normalizePerformanceQuality(mode);
   fx.performanceQuality = next;
   updatePerformanceControls();
+  if (typeof applyPerformanceBodyClasses === 'function') applyPerformanceBodyClasses();
   applyRendererPowerMode();
+  if (typeof applyCoverParticleResolution === 'function') applyCoverParticleResolution(fx.coverResolution, { immediate: true });
+  if (typeof updateBackgroundStarRiverBudget === 'function') updateBackgroundStarRiverBudget();
   saveLyricLayout({ user: true, reason: 'performanceQuality' });
   if (!silent) {
-    var label = next === 'eco' ? '低' : (next === 'balanced' ? '中' : (next === 'ultra' ? '超高' : '高'));
-    showToast('画质档位: ' + label);
+    var label = next === 'eco' ? 'Thấp' : (next === 'balanced' ? 'Trung bình' : (next === 'ultra' ? 'Siêu cao' : 'Cao'));
+    showToast('Mức chất lượng hình ảnh: ' + label);
   }
 }
 function setForegroundFpsMode(mode, silent) {
@@ -218,7 +235,7 @@ function setForegroundFpsMode(mode, silent) {
   if (typeof syncWallpaperEngineCaptureFrameRate === 'function') {
     Promise.resolve(syncWallpaperEngineCaptureFrameRate()).catch(function () { });
   }
-  if (!silent) showToast(next === 'vsync' ? '前台帧率: 跟随屏幕垂直同步' : ('前台帧率上限: ' + next + ' FPS'));
+  if (!silent) showToast(next === 'vsync' ? 'FPS tiền cảnh: Theo VSync màn hình' : ('Giới hạn FPS tiền cảnh: ' + next + ' FPS'));
 }
 function updateFxInputs() {
   normalizeDevelopmentLockedFxState();
@@ -332,7 +349,7 @@ function updateFxInputs() {
   setRange('fx-bgfade', fx.bgFade);
   updateLyricGlowControls();
   applyPlaylistPanelFxSettings();
-  // 同步开关
+  // Đồng bộ công tắc
   document.getElementById('t-float').classList.toggle('on', fx.floatLayer);
   var floatToggle = document.getElementById('t-float');
   if (floatToggle) floatToggle.classList.toggle('on', fx.floatLayer);
@@ -396,7 +413,7 @@ function updateFxInputs() {
   updateDevelopmentFxControls();
   var aiDepthToggle = document.getElementById('t-aidepth');
   if (aiDepthToggle) aiDepthToggle.classList.toggle('on', fx.aiDepth);
-  // 三态
+  // Ba trạng thái
   document.querySelectorAll('#shelf-seg button').forEach(function (b) { b.classList.toggle('active', b.dataset.shelf === fx.shelf); });
   updateShelfControlUi();
   if (typeof syncGestureCameraUi === 'function') syncGestureCameraUi();
@@ -497,7 +514,7 @@ function resetFxSliderValue(id, key, btn) {
   syncLyricRealtimeFxChange(key);
   saveLyricLayout({ syncDisk: key === 'controlGlassChromaticOffset', user: true, reason: 'reset:' + key });
   animateFxResetButton(btn);
-  showToast('已恢复默认数值');
+  showToast('Đã khôi phục giá trị mặc định');
 }
 function ensureFxSliderResetButton(id, key) {
   var el = document.getElementById(id);
@@ -505,8 +522,8 @@ function ensureFxSliderResetButton(id, key) {
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'fx-reset-one';
-  btn.title = '恢复当前滑条默认值';
-  btn.setAttribute('aria-label', '恢复当前滑条默认值');
+  btn.title = 'Khôi phục giá trị mặc định của thanh trượt';
+  btn.setAttribute('aria-label', 'Khôi phục giá trị mặc định của thanh trượt');
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
   btn.addEventListener('click', function (e) {
     e.preventDefault();
@@ -567,7 +584,22 @@ function fxPanelTargetForNode(node, current) {
 }
 function organizeFxPanel() {
   if (typeof organizeFxConsoleWorkspace === 'function') {
+    var ultraBlock = document.getElementById('ultra-lite-mode-seg') || document.getElementById('ultra-lite-mode-btn');
+    var ultraDetached = false;
+    if (ultraBlock && ultraBlock.parentNode && !ultraBlock.closest('[data-fx-console-group="performance"]')) {
+      ultraBlock.parentNode.removeChild(ultraBlock);
+      ultraDetached = true;
+    }
     organizeFxConsoleWorkspace();
+    if (ultraBlock) {
+      var qualitySeg = document.getElementById('performance-quality-seg');
+      if (qualitySeg && qualitySeg.parentNode && ultraBlock.previousElementSibling !== qualitySeg) {
+        qualitySeg.parentNode.insertBefore(ultraBlock, qualitySeg.nextSibling);
+      } else if (ultraDetached && !ultraBlock.isConnected) {
+        var fxPanelEl = document.getElementById('fx-panel');
+        if (fxPanelEl) fxPanelEl.appendChild(ultraBlock);
+      }
+    }
     return;
   }
   var panel = document.getElementById('fx-panel');
@@ -578,11 +610,11 @@ function organizeFxPanel() {
   }
   var head = panel.querySelector('.fx-head');
   var tabMeta = [
-    ['presets', '\u9884\u8bbe'],
-    ['appearance', '\u5916\u89c2'],
-    ['lyrics', '\u6b4c\u8bcd'],
-    ['motion', '\u52a8\u6001'],
-    ['advanced', '\u9ad8\u7ea7']
+    ['presets', 'Preset'],
+    ['appearance', 'Giao diện'],
+    ['lyrics', 'Lời bài hát'],
+    ['motion', 'Chuyển động'],
+    ['advanced', 'Nâng cao']
   ];
   var tabs = document.createElement('div');
   tabs.className = 'fx-panel-tabs';
@@ -704,7 +736,7 @@ function ensureLyricPrimaryControls() {
     var label = document.createElement('div');
     label.className = 'fx-section-label';
     label.id = 'fx-lyric-primary-label';
-    label.textContent = '歌词开关';
+    label.textContent = 'Bật/tắt lời bài hát';
     grid = document.createElement('div');
     grid.className = 'fx-toggle-grid lyric-primary-toggle-grid';
     grid.id = 'fx-lyric-primary-controls';
@@ -729,130 +761,130 @@ function applyBackgroundMediaHint() {
   var value = document.getElementById('bg-image-value');
   if (value && !value.dataset.mediaHint) {
     value.dataset.mediaHint = '1';
-    value.title = '支持封面原图、图片 / 视频上传，已设置媒体可重复裁切';
+    value.title = 'Hỗ trợ ảnh bìa gốc, tải lên ảnh / video, phương tiện đã đặt có thể cắt lại nhiều lần';
   }
-  if (value) value.title = '\u652f\u6301\u5c01\u9762\u539f\u56fe\u3001\u56fe\u7247 / \u89c6\u9891\u4e0a\u4f20\uff0c\u5df2\u8bbe\u7f6e\u5a92\u4f53\u53ef\u91cd\u590d\u88c1\u5207';
+  if (value) value.title = 'Hỗ trợ ảnh bìa gốc, tải lên ảnh / video, phương tiện đã đặt có thể cắt lại nhiều lần';
   var label = value && value.closest ? value.closest('.fx-color-row-label') : null;
   if (label && !document.getElementById('bg-media-hint')) {
     var hint = document.createElement('small');
     hint.id = 'bg-media-hint';
-    hint.textContent = '\u5c01\u9762\u539f\u56fe / \u56fe\u7247 / \u89c6\u9891';
+    hint.textContent = 'Ảnh bìa gốc / Ảnh / Video';
     label.appendChild(hint);
   }
 }
 function relabelFxPanelControls() {
-  setFxSliderLabel('fx-windowbgopacity', '\u7a97\u53e3\u80cc\u666f\u900f\u660e');
-  setFxSliderLabel('fx-bgglassopacity', '\u6bdb\u73bb\u7483\u900f\u660e');
-  setFxSliderLabel('fx-bgcropx', '\u88c1\u5207\u5de6\u53f3');
-  setFxSliderLabel('fx-bgcropy', '\u88c1\u5207\u4e0a\u4e0b');
-  setFxSliderLabel('fx-bgzoom', '\u88c1\u5207\u7f29\u653e');
+  setFxSliderLabel('fx-windowbgopacity', 'Độ mờ nền cửa sổ');
+  setFxSliderLabel('fx-bgglassopacity', 'Độ mờ kính mờ');
+  setFxSliderLabel('fx-bgcropx', 'Cắt trái / phải');
+  setFxSliderLabel('fx-bgcropy', 'Cắt trên / dưới');
+  setFxSliderLabel('fx-bgzoom', 'Thu phóng cắt');
   var title = document.querySelector('#fx-panel .fx-title');
-  if (title) title.textContent = '视觉控制台';
+  if (title) title.textContent = 'Bảng điều khiển thị giác';
   ensureLyricPrimaryControls();
-  ensureFxRangeControl('fx-lyrictranslationgap', 'fx-lyrictranslationscale', '译文字号', 0.46, 1.12, 0.01);
-  ensureFxRangeControl('fx-lyrictranslationscale', 'fx-lyrictranslationopacity', '译文透明', 0.20, 1, 0.01);
+  ensureFxRangeControl('fx-lyrictranslationgap', 'fx-lyrictranslationscale', 'Cỡ chữ bản dịch', 0.46, 1.12, 0.01);
+  ensureFxRangeControl('fx-lyrictranslationscale', 'fx-lyrictranslationopacity', 'Độ mờ bản dịch', 0.20, 1, 0.01);
   applyBackgroundMediaHint();
   var overlayGrid = document.getElementById('t-cinema');
   overlayGrid = overlayGrid && overlayGrid.closest('.fx-toggle-grid');
-  setFxSectionBeforeNode(overlayGrid, '镜头与叠加');
-  setFxSectionBefore('preset-grid', '预设与存档');
-  setFxSectionBefore('user-archive-grid', '用户存档');
-  setFxSectionBefore('ui-accent-picker', '界面与背景');
-  setFxSectionBefore('fx-intensity', '画面基础');
-  setFxSectionBefore('fx-lyricglow', '歌词溢光强度');
-  setFxSectionBefore('lyric-color-grid', '文字颜色');
-  setFxSectionBefore('lyric-highlight-picker', '跟唱高亮');
-  setFxSectionBefore('lyric-glow-row', '歌词溢光颜色');
-  setFxSectionBefore('lyric-source-seg', '歌词来源');
-  setFxSectionBefore('lyric-display-mode-seg', '歌词行数');
-  setFxSectionBefore('lyric-motion-style-seg', '歌词动画');
-  setFxSectionBefore('lyric-font-grid', '字体与字距');
-  setFxSectionBefore('fx-lyricscale', '位置与角度');
-  setFxSectionBefore('fx-desktoplyricssize', '桌面歌词');
-  setFxSectionBefore('desktop-lyrics-fps-seg', '桌面歌词帧率');
-  setFxSectionBefore('wallpaper-fps-seg', '壁纸帧率');
-  setFxSectionBefore('close-behavior-seg', '关闭窗口');
-  setFxSectionBefore('t-startupAutoplay', '启动播放');
-  setFxSectionBefore('fx-playlistblur', '左侧歌单栏');
-  setFxSectionBefore('shelf-seg', '3D 歌单架');
-  setFxSectionBefore('shelf-camera-seg', '歌单架镜头');
-  setFxSectionBefore('shelf-presence-seg', '歌单架显示');
-  setFxSectionBefore('shelf-accent-picker', '歌单架外观');
-  setFxSectionBefore('fx-shelfsize', '歌单架参数');
-  setFxSectionBefore('fx-shelfdetailx', '歌单详情页位置');
-  setFxSectionBefore('fx-shelfdetailopen', '歌单详情页动画');
-  setFxSectionBefore('fx-shelfsummonopen', '歌单架唤出动画');
-  setFxSectionBefore('cam-seg', '摄像头交互');
-  setFxSectionBefore('fx-point', '粒子高级参数');
-  setFxSliderLabel('fx-intensity', '律动强度');
-  setFxSliderLabel('fx-depth', '画面景深');
-  setFxSliderLabel('fx-coverres', '封面清晰度');
-  setFxSliderLabel('fx-cineshake', '电影镜头');
-  setFxSliderLabel('fx-lyricglow', '溢光强度');
-  setFxSliderLabel('fx-bgopacity', '背景透明度');
-  setFxSliderLabel('fx-glassaberration', '玻璃色差');
-  setFxSliderLabel('fx-playlistblur', '左栏雾面');
-  setFxSliderLabel('fx-playlistdensity', '左栏遮挡');
-  setFxSliderLabel('fx-playlistopen', '左栏唤出秒数');
-  setFxSliderLabel('fx-playlistclose', '左栏收起秒数');
-  setFxSliderLabel('fx-lyricspacing', '字间距');
-  setFxSliderLabel('fx-lyriclineheight', '行距');
-  setFxSliderLabel('fx-lyricweight', '字重');
-  setFxSliderLabel('fx-lyriccustomlines', '显示行数');
-  setFxSliderLabel('fx-lyricglitchintensity', '故障强度');
-  setFxSliderLabel('fx-lyricglitchslice', '切片幅度');
-  setFxSliderLabel('fx-lyricglitchchroma', '色散强度');
-  setFxSliderLabel('fx-lyricglitchrate', '触发速度');
-  setFxSliderLabel('fx-lyricglitchjitter', '抖动幅度');
-  setFxSliderLabel('fx-lyriccontextopacity', '上下句清晰');
-  setFxSliderLabel('fx-lyriccontextspread', '上下句间距');
-  setFxSliderLabel('fx-lyrictranslationgap', '译文间距');
-  setFxSliderLabel('fx-lyrictranslationscale', '译文字号');
-  setFxSliderLabel('fx-lyrictranslationopacity', '译文透明');
-  setFxSliderLabel('fx-lyricedgefade', '边缘渐隐');
-  setFxSliderLabel('fx-lyricmotionsoftness', '动画柔顺');
-  setFxSliderLabel('fx-lyricscale', '歌词大小');
-  setFxSliderLabel('fx-lyricx', '左右位置');
-  setFxSliderLabel('fx-lyricy', '上下位置');
-  setFxSliderLabel('fx-lyricz', '前后景深');
-  setFxSliderLabel('fx-lyrictiltx', '上下旋转');
-  setFxSliderLabel('fx-lyrictilty', '左右旋转');
-  setFxSliderLabel('fx-desktoplyricssize', '桌面歌词大小');
-  setFxSliderLabel('fx-desktoplyricsopacity', '桌面歌词透明度');
-  setFxSliderLabel('fx-desktoplyricsy', '桌面歌词高度');
-  setFxSliderLabel('fx-wallpaperopacity', '壁纸透明度');
-  setFxSliderLabel('fx-shelfsize', '歌单架大小');
-  setFxSliderLabel('fx-shelfx', '左右位置');
-  setFxSliderLabel('fx-shelfy', '上下位置');
-  setFxSliderLabel('fx-shelfz', '前后景深');
-  setFxSliderLabel('fx-shelfangle', '侧向角度');
-  setFxSliderLabel('fx-shelfopacity', '整体透明度');
-  setFxSliderLabel('fx-shelfbgalpha', '背景透明度');
-  setFxSliderLabel('fx-shelfdetailx', '详情左右');
-  setFxSliderLabel('fx-shelfdetaily', '详情上下');
-  setFxSliderLabel('fx-shelfdetailz', '详情前后');
-  setFxSliderLabel('fx-shelfdetailscale', '详情大小');
-  setFxSliderLabel('fx-shelfdetailanglex', '详情俯仰');
-  setFxSliderLabel('fx-shelfdetailangley', '详情侧旋');
-  setFxSliderLabel('fx-shelfdetailrowgap', '详情行间距');
-  setFxSliderLabel('fx-shelfdetailopen', '展开秒数');
-  setFxSliderLabel('fx-shelfdetailclose', '关闭秒数');
-  setFxSliderLabel('fx-shelfdetailrowtime', '行入场秒数');
-  setFxSliderLabel('fx-shelfdetailintro', '展开位移');
-  setFxSliderLabel('fx-shelfdetailparallax', '悬浮视差');
-  setFxSliderLabel('fx-shelfsummonopen', '唤出秒数');
-  setFxSliderLabel('fx-shelfsummonclose', '收起秒数');
-  setFxSliderLabel('fx-shelfsummonslide', '唤出位移');
-  setFxSliderLabel('fx-shelfsummonstagger', '卡片错层');
-  setFxSliderLabel('fx-shelfsummonscale', '唤出缩放');
-  setFxSliderLabel('fx-shelfsummonparallax', '唤出视差');
-  setFxSliderLabel('fx-shelfcamenter', '镜头进入速度');
-  setFxSliderLabel('fx-shelfcamexit', '镜头离开速度');
-  setFxSliderLabel('fx-point', '粒子尺寸');
-  setFxSliderLabel('fx-speed', '运动速度');
-  setFxSliderLabel('fx-twist', '粒子扭曲');
-  setFxSliderLabel('fx-color', '色彩张力');
-  setFxSliderLabel('fx-bloom', '光晕强度');
-  setFxSliderLabel('fx-scatter', '离散感');
-  setFxSliderLabel('fx-bgfade', '背景压暗');
+  setFxSectionBeforeNode(overlayGrid, 'Camera & Lớp phủ');
+  setFxSectionBefore('preset-grid', 'Preset & Lưu trữ');
+  setFxSectionBefore('user-archive-grid', 'Lưu trữ người dùng');
+  setFxSectionBefore('ui-accent-picker', 'Giao diện & Nền');
+  setFxSectionBefore('fx-intensity', 'Cơ bản hình ảnh');
+  setFxSectionBefore('fx-lyricglow', 'Cường độ hào quang lời');
+  setFxSectionBefore('lyric-color-grid', 'Màu chữ');
+  setFxSectionBefore('lyric-highlight-picker', 'Tô sáng hát theo');
+  setFxSectionBefore('lyric-glow-row', 'Màu hào quang lời');
+  setFxSectionBefore('lyric-source-seg', 'Nguồn lời bài hát');
+  setFxSectionBefore('lyric-display-mode-seg', 'Số dòng lời');
+  setFxSectionBefore('lyric-motion-style-seg', 'Chuyển động lời');
+  setFxSectionBefore('lyric-font-grid', 'Phông chữ & Giãn chữ');
+  setFxSectionBefore('fx-lyricscale', 'Vị trí & Góc nghiêng');
+  setFxSectionBefore('fx-desktoplyricssize', 'Lời bài hát màn hình nền');
+  setFxSectionBefore('desktop-lyrics-fps-seg', 'FPS lời màn hình nền');
+  setFxSectionBefore('wallpaper-fps-seg', 'FPS hình nền');
+  setFxSectionBefore('close-behavior-seg', 'Đóng cửa sổ');
+  setFxSectionBefore('t-startupAutoplay', 'Phát khi khởi động');
+  setFxSectionBefore('fx-playlistblur', 'Thanh playlist bên trái');
+  setFxSectionBefore('shelf-seg', 'Kệ playlist 3D');
+  setFxSectionBefore('shelf-camera-seg', 'Camera kệ 3D');
+  setFxSectionBefore('shelf-presence-seg', 'Hiển thị kệ 3D');
+  setFxSectionBefore('shelf-accent-picker', 'Giao diện kệ 3D');
+  setFxSectionBefore('fx-shelfsize', 'Thông số kệ 3D');
+  setFxSectionBefore('fx-shelfdetailx', 'Vị trí trang chi tiết');
+  setFxSectionBefore('fx-shelfdetailopen', 'Hiệu ứng trang chi tiết');
+  setFxSectionBefore('fx-shelfsummonopen', 'Hiệu ứng gọi kệ 3D');
+  setFxSectionBefore('cam-seg', 'Tương tác camera');
+  setFxSectionBefore('fx-point', 'Thông số hạt nâng cao');
+  setFxSliderLabel('fx-intensity', 'Cường độ nhịp');
+  setFxSliderLabel('fx-depth', 'Độ sâu trường ảnh');
+  setFxSliderLabel('fx-coverres', 'Độ nét ảnh bìa');
+  setFxSliderLabel('fx-cineshake', 'Camera điện ảnh');
+  setFxSliderLabel('fx-lyricglow', 'Cường độ hào quang');
+  setFxSliderLabel('fx-bgopacity', 'Độ mờ nền');
+  setFxSliderLabel('fx-glassaberration', 'Sắc sai kính');
+  setFxSliderLabel('fx-playlistblur', 'Làm mờ cột trái');
+  setFxSliderLabel('fx-playlistdensity', 'Độ che cột trái');
+  setFxSliderLabel('fx-playlistopen', 'Giây mở cột trái');
+  setFxSliderLabel('fx-playlistclose', 'Giây thu cột trái');
+  setFxSliderLabel('fx-lyricspacing', 'Giãn cách chữ');
+  setFxSliderLabel('fx-lyriclineheight', 'Giãn cách dòng');
+  setFxSliderLabel('fx-lyricweight', 'Độ đậm chữ');
+  setFxSliderLabel('fx-lyriccustomlines', 'Số dòng hiển thị');
+  setFxSliderLabel('fx-lyricglitchintensity', 'Cường độ nhiễu');
+  setFxSliderLabel('fx-lyricglitchslice', 'Biên độ cắt lớp');
+  setFxSliderLabel('fx-lyricglitchchroma', 'Cường độ tán sắc');
+  setFxSliderLabel('fx-lyricglitchrate', 'Tốc độ kích hoạt');
+  setFxSliderLabel('fx-lyricglitchjitter', 'Biên độ rung');
+  setFxSliderLabel('fx-lyriccontextopacity', 'Độ rõ câu trên/dưới');
+  setFxSliderLabel('fx-lyriccontextspread', 'Khoảng cách câu trên/dưới');
+  setFxSliderLabel('fx-lyrictranslationgap', 'Khoảng cách bản dịch');
+  setFxSliderLabel('fx-lyrictranslationscale', 'Cỡ chữ bản dịch');
+  setFxSliderLabel('fx-lyrictranslationopacity', 'Độ mờ bản dịch');
+  setFxSliderLabel('fx-lyricedgefade', 'Làm mờ viền');
+  setFxSliderLabel('fx-lyricmotionsoftness', 'Độ mượt chuyển động');
+  setFxSliderLabel('fx-lyricscale', 'Kích thước lời');
+  setFxSliderLabel('fx-lyricx', 'Vị trí ngang');
+  setFxSliderLabel('fx-lyricy', 'Vị trí dọc');
+  setFxSliderLabel('fx-lyricz', 'Độ sâu trước/sau');
+  setFxSliderLabel('fx-lyrictiltx', 'Xoay lên / xuống');
+  setFxSliderLabel('fx-lyrictilty', 'Xoay trái / phải');
+  setFxSliderLabel('fx-desktoplyricssize', 'Cỡ lời màn hình nền');
+  setFxSliderLabel('fx-desktoplyricsopacity', 'Độ mờ lời màn hình nền');
+  setFxSliderLabel('fx-desktoplyricsy', 'Độ cao lời màn hình nền');
+  setFxSliderLabel('fx-wallpaperopacity', 'Độ mờ hình nền');
+  setFxSliderLabel('fx-shelfsize', 'Kích thước kệ 3D');
+  setFxSliderLabel('fx-shelfx', 'Vị trí ngang');
+  setFxSliderLabel('fx-shelfy', 'Vị trí dọc');
+  setFxSliderLabel('fx-shelfz', 'Độ sâu trước/sau');
+  setFxSliderLabel('fx-shelfangle', 'Góc nghiêng bên');
+  setFxSliderLabel('fx-shelfopacity', 'Độ mờ tổng thể');
+  setFxSliderLabel('fx-shelfbgalpha', 'Độ mờ nền thẻ');
+  setFxSliderLabel('fx-shelfdetailx', 'Chi tiết ngang');
+  setFxSliderLabel('fx-shelfdetaily', 'Chi tiết dọc');
+  setFxSliderLabel('fx-shelfdetailz', 'Chi tiết sâu');
+  setFxSliderLabel('fx-shelfdetailscale', 'Kích thước chi tiết');
+  setFxSliderLabel('fx-shelfdetailanglex', 'Góc ngẩng chi tiết');
+  setFxSliderLabel('fx-shelfdetailangley', 'Xoay ngang chi tiết');
+  setFxSliderLabel('fx-shelfdetailrowgap', 'Giãn dòng chi tiết');
+  setFxSliderLabel('fx-shelfdetailopen', 'Giây mở rộng');
+  setFxSliderLabel('fx-shelfdetailclose', 'Giây đóng lại');
+  setFxSliderLabel('fx-shelfdetailrowtime', 'Giây dòng vào');
+  setFxSliderLabel('fx-shelfdetailintro', 'Dịch chuyển khi mở');
+  setFxSliderLabel('fx-shelfdetailparallax', 'Thị sai khi rê chuột');
+  setFxSliderLabel('fx-shelfsummonopen', 'Giây gọi lên');
+  setFxSliderLabel('fx-shelfsummonclose', 'Giây thu lại');
+  setFxSliderLabel('fx-shelfsummonslide', 'Dịch chuyển gọi lên');
+  setFxSliderLabel('fx-shelfsummonstagger', 'Độ lệch tầng thẻ');
+  setFxSliderLabel('fx-shelfsummonscale', 'Thu phóng gọi lên');
+  setFxSliderLabel('fx-shelfsummonparallax', 'Thị sai gọi lên');
+  setFxSliderLabel('fx-shelfcamenter', 'Tốc độ camera vào');
+  setFxSliderLabel('fx-shelfcamexit', 'Tốc độ camera rời');
+  setFxSliderLabel('fx-point', 'Kích thước hạt');
+  setFxSliderLabel('fx-speed', 'Tốc độ chuyển động');
+  setFxSliderLabel('fx-twist', 'Độ xoắn hạt');
+  setFxSliderLabel('fx-color', 'Độ căng màu sắc');
+  setFxSliderLabel('fx-bloom', 'Cường độ tỏa sáng');
+  setFxSliderLabel('fx-scatter', 'Độ phân tán');
+  setFxSliderLabel('fx-bgfade', 'Làm tối nền');
 }

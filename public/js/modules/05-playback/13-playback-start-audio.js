@@ -2,23 +2,8 @@ function albumGaplessSongKey(song) {
   if (!song) return '';
   if (song.__albumGaplessKey) return String(song.__albumGaplessKey);
   var provider = normalizePlaybackProvider(songProviderKey(song));
-  if (provider === 'qq') {
-    var albumMid = song.albumMid || song.albummid || song.album_mid || '';
-    return albumMid ? 'qq:' + albumMid : '';
-  }
-  if (provider === 'spotify') {
-    var spotifyAlbumId = song.albumId || song.spotifyAlbumId || '';
-    return spotifyAlbumId ? 'spotify:' + spotifyAlbumId : '';
-  }
-  if (provider === 'netease') {
-    var albumId = song.albumId || song.album_id || '';
-    return albumId ? 'netease:' + albumId : '';
-  }
-  if (provider === 'kugou') {
-    var kugouAlbumId = song.albumId || song.album_id || '';
-    return kugouAlbumId ? 'kugou:' + kugouAlbumId : '';
-  }
-  return '';
+  var albumId = song.albumId || song.album_id || song.spotifyAlbumId || '';
+  return albumId ? (provider + ':' + albumId) : '';
 }
 
 function albumGaplessCoverKey(song) {
@@ -488,155 +473,72 @@ function albumGaplessQueueCanAdvance(idx) {
   return currentKey === albumGaplessState.albumKey && nextKey === albumGaplessState.albumKey;
 }
 
-function qqPlaybackEvidenceQuery(song) {
-  song = song || {};
-  var vipRequired = !!(song.vipRequired || song.needVip || song.need_vip || song.onlyVipPlayable || song.only_vip_playable);
-  if (!vipRequired && typeof songRequiresVip === 'function') {
-    try { vipRequired = songRequiresVip(song); } catch (e) { vipRequired = false; }
-  }
-  return '&vipRequired=' + encodeURIComponent(vipRequired ? '1' : '') +
-    '&needVip=' + encodeURIComponent(song.needVip || song.need_vip ? '1' : '') +
-    '&onlyVipPlayable=' + encodeURIComponent(song.onlyVipPlayable || song.only_vip_playable ? '1' : '') +
-    '&privilege=' + encodeURIComponent(song.privilege || song.Privilege || song.mediaPrivilege || song.media_privilege || '') +
-    '&fee=' + encodeURIComponent(song.fee || song.Fee || '');
+function buildAudioProxyUrl(data, song) {
+  if (!data || !data.url) return '';
+  var rawUrl = String(data.url || '');
+  var isHls = data.protocol === 'hls' || /\.m3u8(?:$|\?)/i.test(rawUrl);
+  var isLive = Boolean(data.isLiveStream || data.source === 'radio' || (song && (song.isLiveStream || songProviderKey(song) === 'radio')));
+  return '/api/audio?url=' + encodeURIComponent(rawUrl) + (isHls ? '&protocol=hls' : '') + (isLive ? '&live=1' : '');
 }
 
-function neteasePlaybackMatchQuery(song, opts) {
+function buildSongUrlEndpoint(song, playbackProvider, requestedQuality, opts) {
   song = song || {};
   opts = opts || {};
-  var excludeIds = Array.isArray(opts.excludeIds)
-    ? opts.excludeIds.join(',')
-    : String(opts.excludeIds || '');
-  var artistId = song.artistId || song.artist_id || '';
-  if (!artistId && Array.isArray(song.artists) && song.artists[0]) artistId = song.artists[0].id || '';
-  if (!artistId && Array.isArray(song.ar) && song.ar[0]) artistId = song.ar[0].id || '';
-  var artistRecords = Array.isArray(song.artists) && song.artists.length ? song.artists : (Array.isArray(song.ar) ? song.ar : []);
-  var artistIds = artistRecords.map(function (artist) { return artist && artist.id || ''; }).filter(Boolean);
-  var artistNames = artistRecords.map(function (artist) { return artist && artist.name || ''; }).filter(Boolean);
-  if (!artistIds.length && artistId) artistIds = [artistId];
-  if (!artistNames.length && (song.artist || song.artistName)) artistNames = [song.artist || song.artistName];
-  var albumName = song.album || song.albumName || '';
-  if (albumName && typeof albumName === 'object') albumName = albumName.name || '';
-  return '&name=' + encodeURIComponent(song.name || song.title || '') +
-    '&artist=' + encodeURIComponent(song.artist || song.artistName || '') +
-    '&artistId=' + encodeURIComponent(artistId) +
-    '&artistIds=' + encodeURIComponent(artistIds.join(',')) +
-    '&artistNames=' + encodeURIComponent(artistNames.join('\u001f')) +
-    '&album=' + encodeURIComponent(albumName) +
-    '&duration=' + encodeURIComponent(song.durationMs || song.dt || song.duration || 0) +
-    '&excludeIds=' + encodeURIComponent(excludeIds) +
-    '&skipDirect=' + (opts.skipDirect ? '1' : '');
-}
-
-function clearNeteaseSourceMatchMetadata(song) {
-  if (!song) return song;
-  song.neteaseSourceMatched = false;
-  song.resolvedNeteaseId = '';
-  song.neteaseSourceMatchKind = '';
-  song.neteaseSourceMatchScore = 0;
-  song.neteaseSourceMatchAlbum = '';
-  song.neteaseSourceMatchNotified = false;
-  return song;
-}
-
-function applyNeteaseSourceMatchMetadata(song, data) {
-  if (!song || !data || !data.sourceMatch) return song;
-  song.neteaseSourceMatched = true;
-  song.resolvedNeteaseId = data.resolvedNeteaseId || data.resolvedSongId || song.resolvedNeteaseId || '';
-  song.neteaseSourceMatchKind = data.matchKind || 'netease_same_track_metadata';
-  song.neteaseSourceMatchScore = Number(data.matchScore || 0) || 0;
-  song.neteaseSourceMatchAlbum = data.matchedSong && data.matchedSong.album || '';
-  song.playbackSource = data.source || 'netease-same-track';
-  return song;
-}
-
-function neteaseSourceMatchTriedIds(data) {
-  var tried = Array.isArray(data && data.sourceMatchTriedIds) ? data.sourceMatchTriedIds.slice() : [];
-  var resolved = data && (data.resolvedNeteaseId || data.resolvedSongId);
-  if (resolved && tried.map(String).indexOf(String(resolved)) < 0) tried.push(String(resolved));
-  return tried.filter(Boolean).slice(0, 4);
-}
-
-async function retryNeteaseSourceMatchPlayback(song, data, idx, token, opts, requestedQuality) {
-  if (!song || !data || !data.sourceMatch) return null;
-  opts = opts || {};
-  var sourceRecovery = typeof sourceFallbackRecoveryFromOptions === 'function'
-    ? sourceFallbackRecoveryFromOptions(opts)
-    : null;
-  if (sourceRecovery && !sourceFallbackRecoveryCanContinue(sourceRecovery)) return null;
-  var retryDepth = Math.max(0, Number(opts.neteaseSourceMatchRetryDepth) || 0);
-  var triedIds = neteaseSourceMatchTriedIds(data);
-  if (retryDepth >= 3 || triedIds.length >= 4) return null;
-  var nextData = null;
-  try {
-    var nextDataPromise = apiJson(
-      '/api/song/url?id=' + encodeURIComponent(song.id || '') +
-      neteasePlaybackMatchQuery(song, { excludeIds: triedIds, skipDirect: true }) +
-      '&quality=' + encodeURIComponent(requestedQuality),
-      { timeoutMs: 10000 }
-    );
-    nextData = sourceRecovery
-      ? await awaitSourceFallbackBudget(nextDataPromise, sourceRecovery)
-      : await nextDataPromise;
-  } catch (err) {
-    console.warn('[NeteaseSourceMatch] next candidate lookup failed:', err);
-    return token === trackSwitchToken ? null : false;
+  playbackProvider = normalizePlaybackProvider(playbackProvider || songProviderKey(song));
+  requestedQuality = normalizePlaybackQualityForProvider(requestedQuality || getProviderPlaybackQuality(playbackProvider), playbackProvider);
+  var refreshSuffix = opts.forceRefresh && (playbackProvider === 'ytmusic' || playbackProvider === 'soundcloud') ? '&forceRefresh=1' : '';
+  if (playbackProvider === 'soundcloud') {
+    return '/api/soundcloud/song/url?id=' + encodeURIComponent(song.id || '') +
+      '&url=' + encodeURIComponent(song.url || song.permalink || '') +
+      refreshSuffix;
   }
-  if (token !== trackSwitchToken) return false;
-  if (sourceRecovery && (nextData === sourceFallbackBudgetTimeoutResult || !sourceFallbackRecoveryCanContinue(sourceRecovery))) return null;
-  if (!nextData || !nextData.url || !nextData.sourceMatch) return null;
-  var retryOpts = Object.assign({}, opts, {
-    albumGaplessHandoff: false,
-    albumGaplessMixed: false,
-    preloadedAudio: null,
-    preloadedData: null,
-    preloadedProxyAudioUrl: '',
-    preResolvedPlaybackData: nextData,
-    neteaseSourceMatchRetryDepth: retryDepth + 1,
-    qualityOverride: requestedQuality,
-    suppressPlayFailureNotice: true,
-  });
-  var retryPromise = playQueueAt(idx, retryOpts);
-  var retryToken = trackSwitchToken;
-  var retryStarted = await retryPromise;
-  if (retryToken !== trackSwitchToken) return false;
-  return retryStarted === true;
+  if (playbackProvider === 'audius') {
+    return '/api/audius/song/url?id=' + encodeURIComponent(song.id || '') +
+      '&name=' + encodeURIComponent(song.name || song.title || '') +
+      '&artist=' + encodeURIComponent(song.artist || '') +
+      '&quality=' + encodeURIComponent(requestedQuality);
+  }
+  if (playbackProvider === 'deezer') {
+    return '/api/deezer/song/url?id=' + encodeURIComponent(song.id || '') +
+      '&name=' + encodeURIComponent(song.name || song.title || '') +
+      '&artist=' + encodeURIComponent(song.artist || '') +
+      '&album=' + encodeURIComponent(song.album || '') +
+      '&duration=' + encodeURIComponent(Number(song.duration || song.dt || 0) || 0) +
+      '&quality=' + encodeURIComponent(requestedQuality);
+  }
+  if (playbackProvider === 'jiosaavn') {
+    return '/api/jiosaavn/song/url?id=' + encodeURIComponent(song.id || '') +
+      '&name=' + encodeURIComponent(song.name || song.title || '') +
+      '&artist=' + encodeURIComponent(song.artist || '') +
+      '&quality=' + encodeURIComponent(requestedQuality);
+  }
+  if (playbackProvider === 'radio') {
+    return '/api/radio/song/url?id=' + encodeURIComponent(song.id || song.stationuuid || '');
+  }
+  if (playbackProvider === 'nct') {
+    return '/api/nct/song/url?id=' + encodeURIComponent(song.id || '') +
+      '&quality=' + encodeURIComponent(requestedQuality);
+  }
+  if (playbackProvider === 'spotify') {
+    return '/api/spotify/song/url?id=' + encodeURIComponent(song.id || song.providerSongId || song.spotifyId || '') +
+      '&name=' + encodeURIComponent(song.name || song.title || '') +
+      '&artist=' + encodeURIComponent(song.artist || '') +
+      '&duration=' + encodeURIComponent(Math.round((Number(song.duration || song.dt || 0)) / 1000));
+  }
+  return '/api/ytmusic/song/url?id=' + encodeURIComponent(song.id || '') +
+    '&name=' + encodeURIComponent(song.name || song.title || '') +
+    '&artist=' + encodeURIComponent(song.artist || '') +
+    '&quality=' + encodeURIComponent(requestedQuality) +
+    refreshSuffix;
 }
 
 async function resolveAlbumGaplessPlaybackData(song) {
   if (!song || song.type === 'local' || song.source === 'local' || song.localUrl) return null;
   var playbackProvider = normalizePlaybackProvider(songProviderKey(song));
   var requestedQuality = normalizePlaybackQualityForProvider(getProviderPlaybackQuality(playbackProvider), playbackProvider);
-  if (playbackProvider === 'netease' && requestedQuality === 'jymaster' && !hasProviderSvip('netease', loginStatus)) requestedQuality = 'hires';
   var runtimeQualityCap = playbackQualityCapValue(song, playbackProvider);
   if (playbackQualityAboveCap(requestedQuality, playbackProvider, runtimeQualityCap)) requestedQuality = runtimeQualityCap;
-  var qualityParam = '&quality=' + encodeURIComponent(requestedQuality);
-  if (playbackProvider === 'qq') {
-    return apiJson('/api/qq/song/url?mid=' + encodeURIComponent(song.mid || song.songmid || song.id || '') + '&mediaMid=' + encodeURIComponent(song.mediaMid || song.media_mid || '') + qqPlaybackEvidenceQuery(song) + qualityParam, { timeoutMs: 15000 });
-  }
-  if (playbackProvider === 'kugou') {
-    return apiJson('/api/kugou/song/url?hash=' + encodeURIComponent(song.hash || song.fileHash || song.audioHash || song.id || '') +
-      '&albumId=' + encodeURIComponent(song.albumId || song.album_id || '') +
-      '&albumAudioId=' + encodeURIComponent(song.albumAudioId || song.album_audio_id || song.mixSongId || '') +
-      '&mixSongId=' + encodeURIComponent(song.mixSongId || '') +
-      '&hqHash=' + encodeURIComponent(song.hqHash || song.hq_hash || '') +
-      '&sqHash=' + encodeURIComponent(song.sqHash || song.sq_hash || '') +
-      '&resHash=' + encodeURIComponent(song.resHash || song.res_hash || '') +
-      '&vipRequired=' + encodeURIComponent(song.vipRequired || song.needVip || song.onlyVipPlayable || song.only_vip_playable ? '1' : '') +
-      '&privilege=' + encodeURIComponent(song.privilege || song.Privilege || song.mediaPrivilege || song.media_privilege || '') +
-      '&fee=' + encodeURIComponent(song.fee || song.Fee || '') +
-      qualityParam, { timeoutMs: 20000 });
-  }
-  if (playbackProvider === 'qishui') {
-    return apiJson('/api/qishui/song/url?id=' + encodeURIComponent(song.id || song.providerSongId || '') + qqPlaybackEvidenceQuery(song) + qualityParam, { timeoutMs: 15000 });
-  }
-  if (playbackProvider === 'spotify') {
-    return apiJson('/api/spotify/song/url?id=' + encodeURIComponent(song.id || song.providerSongId || song.spotifyId || '') +
-      '&spotifyId=' + encodeURIComponent(song.spotifyId || '') +
-      '&uri=' + encodeURIComponent(song.spotifyUri || song.uri || '') +
-      qualityParam, { timeoutMs: 9000 });
-  }
-  return apiJson('/api/song/url?id=' + encodeURIComponent(song.id || '') + neteasePlaybackMatchQuery(song) + qualityParam, { timeoutMs: 14000 });
+  return apiJson(buildSongUrlEndpoint(song, playbackProvider, requestedQuality), { timeoutMs: 18000 });
 }
 
 function consumeAlbumGaplessPreload(preload) {
@@ -815,7 +717,7 @@ async function scheduleAlbumGaplessPreloadForCurrent(token, reason) {
       || !albumGaplessQueueCanAdvance(currentIdx)
     ) return false;
     if (!data || !data.url) return false;
-    var proxyAudioUrl = '/api/audio?url=' + encodeURIComponent(data.url);
+    var proxyAudioUrl = buildAudioProxyUrl(data);
     var media = new Audio();
     media.crossOrigin = 'anonymous';
     media.preload = 'auto';
@@ -897,7 +799,7 @@ function applyLocalTrackLyricOnDemand(song, token) {
 async function playLocalQueueSong(song, idx, token, firstVisualPlay, opts, resumeAt) {
   opts = opts || {};
   if (!song || !song.localUrl) {
-    showToast('本地文件已失效，请重新导入后继续');
+    showToast('Tệp cục bộ đã hết hiệu lực, vui lòng nhập lại để tiếp tục');
     forcePlaybackControlsInteractive();
     return false;
   }
@@ -964,8 +866,8 @@ async function playLocalQueueSong(song, idx, token, firstVisualPlay, opts, resum
       return false;
     }
     if (!opts.suppressPlayFailureNotice) {
-      if (opts.manual) showToast('播放启动失败，请重新选择本地音乐');
-      else showSourceFallbackNotice('本地音乐已载入', '点击播放器中间的播放按钮继续播放。');
+      if (opts.manual) showToast('Khởi chạy phát thất bại, vui lòng chọn lại tệp nhạc cục bộ');
+      else showSourceFallbackNotice('Đã tải nhạc cục bộ', 'Nhấn nút Phát ở giữa trình phát để tiếp tục.');
     }
     return false;
   }
@@ -1099,6 +1001,7 @@ async function playQueueAt(idx, opts) {
       updateControlTrackInfo(song);
       document.getElementById('thumb-wrap').classList.add('visible');
     });
+    var isLiveRadio = !!(song && (song.isLiveStream || songProviderKey(song) === 'radio'));
     markPlayPhase('lyric-prep');
     safePlaybackStep('lyric-prep', function () {
       if (qualitySwitch) {
@@ -1112,8 +1015,10 @@ async function playQueueAt(idx, opts) {
           setOriginalLyricsState(initialLyricLines, false, 'fallback');
           applyPreferredLyricsForCurrent(true);
         }
-        startTrackLyricFetch();
-        if (typeof scheduleTrackSwitchFallbackLyrics === 'function') scheduleTrackSwitchFallbackLyrics(song, token, 1500);
+        if (!isLiveRadio && song.type !== 'podcast') {
+          startTrackLyricFetch();
+          if (typeof scheduleTrackSwitchFallbackLyrics === 'function') scheduleTrackSwitchFallbackLyrics(song, token, 1500);
+        }
       }
     });
 
@@ -1145,7 +1050,7 @@ async function playQueueAt(idx, opts) {
     safePlaybackStep('show-loading', function () { showLoading({ trackSwitch: true, seamlessCover: true }); });
     if (!qualitySwitch) lyricSunEnergy = 0; lyricSunTarget = 0; lyricSunHold = 0; lyricSunAvg = 0; lyricSunPeak = 0.55;
 
-    // 首次播放: 粒子从暗处浮出 (Apple 风格)
+    // Phát lần đầu: các hạt nổi dần lên
     if (firstVisualPlay) {
       safePlaybackStep('first-visual-alpha', function () {
         firstPlayDone = true;
@@ -1156,45 +1061,18 @@ async function playQueueAt(idx, opts) {
     try {
       markPlayPhase('source-url');
       var playbackProvider = normalizePlaybackProvider(songProviderKey(song));
-      var isQQPlayback = playbackProvider === 'qq';
-      var isKugouPlayback = playbackProvider === 'kugou';
-      var isQishuiPlayback = playbackProvider === 'qishui';
-      var isSpotifyPlayback = playbackProvider === 'spotify';
       var requestedQuality = normalizePlaybackQualityForProvider(opts.qualityOverride || getProviderPlaybackQuality(playbackProvider), playbackProvider);
-      if (playbackProvider === 'netease' && requestedQuality === 'jymaster' && !hasProviderSvip('netease', loginStatus)) requestedQuality = 'hires';
       var runtimeQualityCap = playbackQualityCapValue(song, playbackProvider);
       if (playbackQualityAboveCap(requestedQuality, playbackProvider, runtimeQualityCap)) {
         requestedQuality = runtimeQualityCap;
       }
-      var qualityParam = '&quality=' + encodeURIComponent(requestedQuality);
       var data;
       if (albumGaplessHandoff) {
         data = opts.preloadedData;
       } else if (opts.preResolvedPlaybackData && opts.preResolvedPlaybackData.url) {
         data = opts.preResolvedPlaybackData;
-      } else if (isQQPlayback) {
-        data = await apiJson('/api/qq/song/url?mid=' + encodeURIComponent(song.mid || song.songmid || song.id || '') + '&mediaMid=' + encodeURIComponent(song.mediaMid || song.media_mid || '') + qqPlaybackEvidenceQuery(song) + qualityParam, { timeoutMs: 15000 });
-      } else if (isKugouPlayback) {
-        data = await apiJson('/api/kugou/song/url?hash=' + encodeURIComponent(song.hash || song.fileHash || song.audioHash || song.id || '') +
-          '&albumId=' + encodeURIComponent(song.albumId || song.album_id || '') +
-          '&albumAudioId=' + encodeURIComponent(song.albumAudioId || song.album_audio_id || song.mixSongId || '') +
-          '&mixSongId=' + encodeURIComponent(song.mixSongId || '') +
-          '&hqHash=' + encodeURIComponent(song.hqHash || song.hq_hash || '') +
-          '&sqHash=' + encodeURIComponent(song.sqHash || song.sq_hash || '') +
-          '&resHash=' + encodeURIComponent(song.resHash || song.res_hash || '') +
-          '&vipRequired=' + encodeURIComponent(song.vipRequired || song.needVip || song.onlyVipPlayable || song.only_vip_playable ? '1' : '') +
-          '&privilege=' + encodeURIComponent(song.privilege || song.Privilege || song.mediaPrivilege || song.media_privilege || '') +
-          '&fee=' + encodeURIComponent(song.fee || song.Fee || '') +
-          qualityParam, { timeoutMs: 20000 });
-      } else if (isQishuiPlayback) {
-        data = await apiJson('/api/qishui/song/url?id=' + encodeURIComponent(song.id || song.providerSongId || '') + qqPlaybackEvidenceQuery(song) + qualityParam, { timeoutMs: 15000 });
-      } else if (isSpotifyPlayback) {
-        data = await apiJson('/api/spotify/song/url?id=' + encodeURIComponent(song.id || song.providerSongId || song.spotifyId || '') +
-          '&spotifyId=' + encodeURIComponent(song.spotifyId || '') +
-          '&uri=' + encodeURIComponent(song.spotifyUri || song.uri || '') +
-          qualityParam, { timeoutMs: 9000 });
       } else {
-        data = await apiJson('/api/song/url?id=' + encodeURIComponent(song.id || '') + neteasePlaybackMatchQuery(song) + qualityParam, { timeoutMs: 14000 });
+        data = await apiJson(buildSongUrlEndpoint(song, playbackProvider, requestedQuality, { forceRefresh: !!opts.forceRefresh }), { timeoutMs: 18000 });
       }
       if (token !== trackSwitchToken) return;
       if (
@@ -1205,26 +1083,11 @@ async function playQueueAt(idx, opts) {
         return settleExpiredSourceFallbackPlayback(idx, token, opts);
       }
       if (data) {
-        song.resolvedPlaybackProvider = playbackProvider;
+        song.resolvedPlaybackProvider = data.provider || playbackProvider;
         song.playbackLevel = data.level || song.playbackLevel || '';
-        if (!data.sourceMatch) song.playbackSource = data.source || data.provider || song.playbackSource || '';
-        if (playbackProvider === 'netease' && !data.sourceMatch) clearNeteaseSourceMatchMetadata(song);
+        song.playbackSource = data.source || data.provider || song.playbackSource || '';
         song.trial = !!(song.trial || data.trial);
-        song.vipRequired = !!(
-          song.vipRequired ||
-          data.trial ||
-          data.needVip ||
-          data.need_vip ||
-          data.vipRequired ||
-          data.onlyVipPlayable ||
-          data.only_vip_playable ||
-          (data.restriction && /vip_required|paid_required|trial_only|need_vip|only_vip/i.test(String(data.restriction.category || data.restriction.reason || data.restriction.message || ''))) ||
-          /vip_required|paid_required|trial_only|need_vip|only_vip/i.test(String(data.category || data.reason || data.error || data.message || '')) ||
-          (typeof songRequiresVip === 'function' && songRequiresVip(Object.assign({}, song, data)))
-        );
         if (typeof updateControlTrackInfo === 'function') updateControlTrackInfo(song);
-        if (isKugouPlayback && typeof applyKugouPlaybackStatusEvidence === 'function') applyKugouPlaybackStatusEvidence(data);
-        if (isQQPlayback && typeof applyQQPlaybackStatusEvidence === 'function') applyQQPlaybackStatusEvidence(data, song);
       }
       var retryPlaybackOpts = Object.assign({}, opts, { resumeAt: opts.resumeAt != null ? opts.resumeAt : restoreResumeAt });
       if (!data || !data.url) {
@@ -1240,27 +1103,23 @@ async function playQueueAt(idx, opts) {
       var resolvedQualityText = playbackResolvedQualityText(data, playbackProvider);
       var qualityDowngraded = !!(data && data.level && playbackQualityWasDowngraded(requestedQuality, data.level, playbackProvider));
       if (qualityDowngraded) markPlaybackQualityRuntimeCap(song, playbackProvider, data.level, 'resolved-lower');
-      if (!opts.startupAutoplay && !isQQPlayback && qualityDowngraded) {
-        showSourceFallbackNotice((isKugouPlayback ? '酷狗' : (isQishuiPlayback ? '汽水' : '网易云')) + '音质自动降级', '请求 ' + playbackQualityLabel(requestedQuality, playbackProvider) + '，实际播放 ' + resolvedQualityText + '。');
+      if (!opts.startupAutoplay && qualityDowngraded) {
+        showSourceFallbackNotice(playbackProviderLabel(song) + ' tự điều chỉnh chất lượng', 'Đã yêu cầu ' + playbackQualityLabel(requestedQuality, playbackProvider) + ', đang phát ' + resolvedQualityText + '.');
       } else if (!opts.startupAutoplay && opts.qualitySwitch) {
-        showSourceFallbackNotice('音质已切换', '实际播放: ' + resolvedQualityText + '。');
+        showSourceFallbackNotice('Đã chuyển chất lượng', 'Đang phát: ' + resolvedQualityText + '.');
       }
-      if (data.trial) {
-        var txt;
-        if (data.loggedIn && data.vipLevel === 'svip') txt = '此歌曲需要单曲、专辑购买或更高权限';
-        else if (data.loggedIn && data.vipLevel === 'vip') txt = '此歌曲需要 SVIP 或购买 · 当前仅播放试听片段';
-        else if (data.loggedIn) txt = '此歌曲需 VIP · 当前仅播放试听片段';
-        else txt = '当前未登录 · 仅播放试听片段';
-        document.getElementById('trial-text').textContent = txt;
+      if (data.trial || data.isPreview) {
+        document.getElementById('trial-text').textContent = data.isPreview
+          ? 'Đang phát đoạn nghe trước 30 giây từ Deezer (không tìm thấy bản đầy đủ phù hợp)'
+          : 'Bài hát chỉ hỗ trợ nghe trước một đoạn từ nguồn hiện tại';
         var trialLoginBtn = document.getElementById('trial-login-btn');
         if (trialLoginBtn) {
-          trialLoginBtn.style.display = data.loggedIn ? 'none' : '';
-          trialLoginBtn.onclick = function () { openProviderLogin(playbackProvider); };
+          trialLoginBtn.style.display = 'none';
         }
         document.getElementById('trial-banner').classList.add('show');
       }
       markPlayPhase('audio-element');
-      var proxyAudioUrl = opts.preloadedProxyAudioUrl || '/api/audio?url=' + encodeURIComponent(data.url);
+      var proxyAudioUrl = opts.preloadedProxyAudioUrl || buildAudioProxyUrl(data, song);
       if (albumGaplessHandoff) {
         audioFadeSerial++;
         clearAudioFadeTimers();
@@ -1337,7 +1196,7 @@ async function playQueueAt(idx, opts) {
       if (qualitySwitch) {
         if (typeof markStageLyricsPlaybackResume === 'function') markStageLyricsPlaybackResume('quality-switch-audio-ready');
       } else try {
-        // 重置 beatmap 状态
+        // Đặt lại trạng thái beatmap
         currentBeatMap = null;
         beatMapNextIdx = 0;
         resetAudioVisualState({ preserveEnvelope: albumGaplessMixed });
@@ -1345,8 +1204,12 @@ async function playQueueAt(idx, opts) {
         cancelBeatAnalysisTimer();
         beatMapToken++;
         var bmTok = beatMapToken;
-        if (podcastDjMode) {
-          // 播客走独立 DJ 离线锁拍系统, 不写入普通歌曲 beatMap.
+        if (isLiveRadio || data.isLiveStream) {
+          currentBeatMap = null;
+          beatMapNextIdx = 0;
+          hideBeatChip();
+        } else if (podcastDjMode) {
+          // Podcast dùng hệ thống khóa nhịp DJ ngoại tuyến độc lập, không ghi vào beatMap bài hát.
           djBeatMapToken++;
           cancelDjBeatAnalysisTimer();
           resetDjBeatMapState();
@@ -1360,21 +1223,21 @@ async function playQueueAt(idx, opts) {
             syncPodcastDjMapCursor(audio ? audio.currentTime : 0, true);
             hideBeatChip();
             notifyDesktopLyricsBeatMapReady();
-            console.log('podcast DJ beatmap 缓存命中:', currentDjBeatMap.cameraBeats.length, '个主拍');
+            console.log('podcast DJ beatmap cache hit:', currentDjBeatMap.cameraBeats.length, 'beats');
           } else {
-            showBeatChip('DJ 离线锁拍准备中…');
+            showBeatChip('Đang chuẩn bị khóa nhịp DJ...');
             var djDurationSec = Math.max(0, Number(song.duration) || 0);
             if (djDurationSec > 10000) djDurationSec /= 1000;
             schedulePodcastDjAnalysis(djKey, data.url, djTok, djDurationSec);
           }
           maybeAnnounceDjMode();
         } else if (bmKey && beatMapCache[bmKey]) {
-          // 如果缓存有, 直接用
+          // Dùng ngay nếu đã có trong bộ nhớ đệm
           currentBeatMap = beatMapCache[bmKey];
           applyCinemaProfileFromBeatMap(currentBeatMap);
           syncBeatMapPlaybackCursor(audio ? audio.currentTime : 0, albumGaplessMixed);
           notifyDesktopLyricsBeatMapReady();
-          console.log('beatmap 缓存命中:', currentBeatMap.kicks.length, '个鼓点');
+          console.log('beatmap cache hit:', currentBeatMap.kicks.length, 'kicks');
           scheduleQueueBeatPrefetch(idx, 2600);
         } else {
           var diskBeatMap = bmKey ? await readBeatDiskCache(bmKey) : null;
@@ -1387,10 +1250,10 @@ async function playQueueAt(idx, opts) {
             applyCinemaProfileFromBeatMap(currentBeatMap);
             syncBeatMapPlaybackCursor(audio ? audio.currentTime : 0, albumGaplessMixed);
             notifyDesktopLyricsBeatMapReady();
-            console.log('beatmap D盘缓存命中:', currentBeatMap.kicks.length, '个鼓点');
+            console.log('beatmap disk cache hit:', currentBeatMap.kicks.length, 'kicks');
             scheduleQueueBeatPrefetch(idx, 2600);
           } else {
-            // 后台延迟分析, 避免新歌刚开始播放时抢占解码和渲染资源
+            // Phân tích nền sau để tránh tranh tài nguyên giải mã lúc mới phát
             scheduleBeatAnalysis(bmKey || song.id, proxyAudioUrl, bmTok, song);
           }
         }
@@ -1402,7 +1265,7 @@ async function playQueueAt(idx, opts) {
       }
       markPlayPhase('audio-start');
       if (!playbackInvocationStillCurrent(playbackMedia)) return false;
-      var playbackStarted = await playAudio({ manual: !!opts.manual, silent: isQQPlayback || !!opts.startupAutoplay || !opts.manual, startupAutoplay: !!opts.startupAutoplay, trackSwitch: true, resumeRecovery: !!opts.resumeRecovery, fade: albumGaplessHandoff ? false : opts.fade, preserveGain: albumGaplessMixed, expectedMedia: playbackMedia, expectedToken: token });
+      var playbackStarted = await playAudio({ manual: !!opts.manual, silent: !!opts.startupAutoplay || !opts.manual, startupAutoplay: !!opts.startupAutoplay, trackSwitch: true, resumeRecovery: !!opts.resumeRecovery, fade: albumGaplessHandoff ? false : opts.fade, preserveGain: albumGaplessMixed, expectedMedia: playbackMedia, expectedToken: token });
       if (!playbackInvocationStillCurrent(playbackMedia)) return false;
       if (
         typeof sourceFallbackRecoveryFromOptions === 'function'
@@ -1412,21 +1275,26 @@ async function playQueueAt(idx, opts) {
         return settleExpiredSourceFallbackPlayback(idx, token, opts);
       }
       if (!playbackStarted) {
-        if (playbackProvider === 'netease' && data && data.sourceMatch) {
-          var sameSourceRetry = await retryNeteaseSourceMatchPlayback(song, data, idx, token, retryPlaybackOpts, requestedQuality);
-          if (sameSourceRetry !== null) return sameSourceRetry === true;
-          var matchedPlaybackFallback = await tryAutoPlaybackFallback(song, Object.assign({}, data, { url: null, reason: 'media_start_failed' }), idx, token, retryPlaybackOpts);
-          if (matchedPlaybackFallback !== null) return matchedPlaybackFallback === true;
-        }
-        if (isQQPlayback) {
-          var qqRetryStarted = await retryQQPlaybackWithCompatibleQuality(song, idx, token, retryPlaybackOpts, data, requestedQuality);
-          if (token !== trackSwitchToken) return qqRetryStarted === true;
-          if (qqRetryStarted) return true;
+        if (
+          !opts.refreshedStreamUrl
+          && !opts.fallbackDepth
+          && !opts.preloadedAudio
+          && !opts.startupAutoplay
+          && !opts.resumeRecovery
+          && (playbackProvider === 'ytmusic' || playbackProvider === 'soundcloud')
+        ) {
+          return await playQueueAt(idx, Object.assign({}, retryPlaybackOpts, {
+            forceRefresh: true,
+            refreshedStreamUrl: true,
+            skipShuffleOrder: true,
+            preResolvedPlaybackData: null,
+            preserveHomeState: true
+          }));
         }
         var mediaFailureRecovery = typeof sourceFallbackRecoveryFromOptions === 'function'
           ? sourceFallbackRecoveryFromOptions(retryPlaybackOpts)
           : null;
-        if (!opts.manual && (!opts.startupAutoplay || mediaFailureRecovery)) {
+        if (!opts.fallbackDepth && (!opts.startupAutoplay || mediaFailureRecovery)) {
           var mediaFailureFallback = await tryAutoPlaybackFallback(
             song,
             Object.assign({}, data || {}, { url: null, reason: 'media_start_failed' }),
@@ -1439,7 +1307,7 @@ async function playQueueAt(idx, opts) {
             return await skipFailedQueueItem(
               idx,
               token,
-              '当前歌曲无法启动播放，正在尝试队列里的下一首。',
+              'Bài hát hiện tại không khởi chạy được, đang chuyển sang bài tiếp theo trong hàng đợi.',
               sourceFallbackRecoveryFailureOptions(retryPlaybackOpts)
             );
           }
@@ -1450,22 +1318,14 @@ async function playQueueAt(idx, opts) {
         }
         if (!opts.suppressPlayFailureNotice) {
           if (opts.manual) {
-            showToast('播放启动失败，请重新选择歌曲');
+            showToast('Khởi chạy phát thất bại, vui lòng chọn lại bài hát');
           } else {
-            showSourceFallbackNotice('歌曲已载入', '点击播放器中间的播放按钮继续播放。');
+            showSourceFallbackNotice('Đã tải bài hát', 'Nhấn nút Phát ở giữa trình phát để tiếp tục.');
           }
         }
         return false;
       }
       forcePlaybackControlsInteractive();
-      if (playbackProvider === 'netease' && data && data.sourceMatch) {
-        applyNeteaseSourceMatchMetadata(song, data);
-        if (typeof updateControlTrackInfo === 'function') updateControlTrackInfo(song);
-      }
-      if (!opts.startupAutoplay && !opts.qualitySwitch && data && data.sourceMatch && !song.neteaseSourceMatchNotified && typeof showSourceFallbackNotice === 'function') {
-        song.neteaseSourceMatchNotified = true;
-        showSourceFallbackNotice('网易云已匹配可播音源', '已在网易云内切换到同一首歌的可播版本；歌词、封面、专辑和队列仍保持原曲。');
-      }
       if (albumGaplessHandoff && albumGaplessMixed && typeof rampAudioOutputGain === 'function') {
         rampAudioOutputGain(targetVolume, ALBUM_GAPLESS_ADOPT_SLEW_MS);
       }
@@ -1481,7 +1341,7 @@ async function playQueueAt(idx, opts) {
       markPlayPhase('session-begin');
       safePlaybackStep('listen-session-begin', function () { beginListenSession(song, playbackContext); });
       markPlayPhase('lyrics-fetch');
-      if (song.type === 'podcast') {
+      if (song.type === 'podcast' || isLiveRadio) {
         if (typeof cancelPendingTrackFallbackLyrics === 'function') cancelPendingTrackFallbackLyrics();
         safePlaybackStep('podcast-lyrics', function () {
           var podcastLyricLines = withLyricFallback([]);
@@ -1526,14 +1386,14 @@ async function playQueueAt(idx, opts) {
         return await skipFailedQueueItem(
           idx,
           token,
-          '当前歌曲加载失败，正在尝试队列里的下一首。',
+          'Tải bài hát hiện tại thất bại, đang thử bài tiếp theo trong hàng đợi.',
           catchRecovery ? sourceFallbackRecoveryFailureOptions(opts) : { playbackOpts: opts }
         );
       }
       if (opts.suppressPlayFailureNotice) return false;
       var failText = playbackFailureToastText(err);
       showToast(failText);
-      if (typeof showSourceFallbackNotice === 'function') showSourceFallbackNotice('播放失败', failText);
+      if (typeof showSourceFallbackNotice === 'function') showSourceFallbackNotice('Phát thất bại', failText);
       return false;
     }
   } catch (setupErr) {
@@ -1551,14 +1411,14 @@ async function playQueueAt(idx, opts) {
         return await skipFailedQueueItem(
           idx,
           token,
-          '当前歌曲切换失败，正在尝试队列里的下一首。',
+          'Chuyển bài hát hiện tại thất bại, đang thử bài tiếp theo trong hàng đợi.',
           setupRecovery ? sourceFallbackRecoveryFailureOptions(opts) : { playbackOpts: opts }
         );
     }
     if (opts.suppressPlayFailureNotice) return false;
     var setupFailText = playbackFailureToastText(setupErr);
     showToast(setupFailText);
-    if (typeof showSourceFallbackNotice === 'function') showSourceFallbackNotice('播放失败', setupFailText);
+    if (typeof showSourceFallbackNotice === 'function') showSourceFallbackNotice('Phát thất bại', setupFailText);
     return false;
   }
 }

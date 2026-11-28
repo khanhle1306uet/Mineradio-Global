@@ -10,7 +10,7 @@ var orbit = {
   recentering: false,
   recenterStartedAt: 0,
   centerLocked: false,
-  // v8: 镜头跟拍 (hover shelf / queue 时)
+  // v8: Bám theo tiêu điểm camera (khi rê chuột vào kệ 3D / hàng đợi)
   lookAt: new THREE.Vector3(0, 0, 0),
   focus: {
     active: false,
@@ -421,7 +421,7 @@ function resetFreeCameraToDefault() {
   if (freeCamera.velocity) freeCamera.velocity.set(0, 0, 0);
   releaseFreeCameraPointerLock();
   updateFreeCameraHint();
-  showToast('自由镜头正在平滑回正');
+  showToast('Camera tự do đang căn giữa mượt mà');
 }
 function toggleFreeCamera() {
   if (!freeCamera) freeCamera = defaultFreeCameraState();
@@ -433,7 +433,7 @@ function toggleFreeCamera() {
     releaseFreeCameraPointerLock();
     saveFreeCameraState();
     updateFreeCameraHint();
-    showToast('自由镜头已固定');
+    showToast('Đã cố định camera tự do');
     return;
   }
   captureFreeCameraFromCurrent();
@@ -449,7 +449,7 @@ function toggleFreeCamera() {
   saveFreeCameraState();
   updateFreeCameraHint();
   requestFreeCameraPointerLock('toggle');
-  showToast('自由镜头: WASD 移动 · 鼠标转向 · K 回正');
+  showToast('Camera tự do: WASD di chuyển · Chuột xoay góc · K căn giữa');
 }
 function updateFreeCamera(dt) {
   if (!freeCamera) return;
@@ -473,7 +473,7 @@ function updateFreeCamera(dt) {
       freeCamera.locked = false;
       saveFreeCameraState();
       updateFreeCameraHint();
-      showToast('自由镜头已回正');
+      showToast('Đã căn giữa camera tự do');
     }
     return;
   }

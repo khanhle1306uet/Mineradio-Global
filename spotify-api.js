@@ -304,10 +304,10 @@ function getSpotifyConfig() {
   const tokenConfigured = !!(token.accessToken || token.refreshToken);
   const localConfigMissing = !tokenConfigured && !oauth.clientId && !credentialsFileExists;
   const spotifyConfigMessage = clientCredentialsConfigured || tokenConfigured
-    ? 'Spotify Web API 已接入；播放仍会按匹配源自动换源。'
+    ? 'Đã kết nối Spotify Web API; khi phát nhạc hệ thống sẽ tự động khớp nguồn phát khả dụng.'
     : (localConfigMissing
-      ? 'Spotify 未连接：请先粘贴一次 Client ID 保存配置，再打开官方 OAuth 授权。'
-      : 'Spotify 已保存 Client ID，可直接打开官方 OAuth 授权；桌面端使用 PKCE，不保存 Client Secret。');
+      ? 'Chưa kết nối Spotify: vui lòng dán Client ID để lưu cấu hình trước khi mở ủy quyền OAuth chính thức.'
+      : 'Đã lưu Client ID Spotify, có thể mở ủy quyền OAuth chính thức; bản desktop dùng PKCE nên không lưu Client Secret.');
   const missing = [];
   if (!oauth.clientId) missing.push('SPOTIFY_CLIENT_ID');
   const clientCredentialsMissing = [];
@@ -412,23 +412,23 @@ function spotifyErrorDetails(err) {
   const statusCode = Number(err.statusCode || apiStatus || 0) || 0;
   const oauthCode = normalizeText(spotifyTokenErrorBody(err).error);
   const code = normalizeText(err.code || oauthCode || (statusCode ? ('SPOTIFY_HTTP_' + statusCode) : err.message)) || 'SPOTIFY_ERROR';
-  let message = apiMessage || normalizeText(err.message) || 'Spotify 请求失败';
+  let message = apiMessage || normalizeText(err.message) || 'Yêu cầu Spotify thất bại';
   const reauthRequired = !!err.reauthRequired || code === 'SPOTIFY_REAUTH_REQUIRED' || oauthCode === 'invalid_grant';
   if (reauthRequired || statusCode === 401 || code === 'SPOTIFY_REFRESH_TOKEN_MISSING') {
-    message = 'Spotify 登录已过期，请重新连接 Spotify。';
+    message = 'Phiên đăng nhập Spotify đã hết hạn, vui lòng kết nối lại Spotify.';
   } else if (statusCode === 429) {
     const seconds = Math.max(1, Math.ceil(Number(err.retryAfterMs || spotifyRetryAfterMs(err)) / 1000));
     message = apiReason === 'QUOTA_EXCEEDED'
-      ? 'Spotify 开发者账号的共享 API 配额已用完，请稍后再试。'
-      : 'Spotify 请求过于频繁，请约 ' + seconds + ' 秒后重试。';
+      ? 'Hạn mức API dùng chung của tài khoản nhà phát triển Spotify đã hết, vui lòng thử lại sau.'
+      : 'Gửi yêu cầu Spotify quá nhanh, vui lòng thử lại sau khoảng ' + seconds + ' giây.';
   } else if (statusCode === 403) {
-    message = 'Spotify 拒绝了当前开发应用。请确认 App 所有者是 Premium，并且当前登录账号已加入 Users Management。';
+    message = 'Spotify đã từ chối ứng dụng phát triển hiện tại. Hãy xác nhận chủ sở hữu App dùng gói Premium và tài khoản đăng nhập đã được thêm vào Users Management.';
   } else if (statusCode === 404) {
-    message = 'Spotify 没找到这个歌单，可能已删除、未公开或当前账号无权访问。';
+    message = 'Không tìm thấy playlist Spotify này; có thể playlist đã bị xóa, đặt riêng tư hoặc tài khoản hiện tại không có quyền truy cập.';
   } else if (statusCode === 500 || statusCode === 502 || statusCode === 503) {
-    message = 'Spotify 服务暂时不可用，Mineradio 已完成有限重试，请稍后再试。';
+    message = 'Dịch vụ Spotify tạm thời không khả dụng, Mineradio đã thử lại giới hạn, vui lòng thử lại sau.';
   } else if (/scope|permission|insufficient/i.test(apiMessage || code)) {
-    message = 'Spotify 授权权限不够，请重新连接 Spotify 后再同步歌单。';
+    message = 'Quyền ủy quyền Spotify chưa đủ, vui lòng kết nối lại Spotify rồi đồng bộ lại playlist.';
   }
   return {
     error: code,
@@ -772,7 +772,7 @@ function mapSpotifyTrack(track, index, query) {
     restriction: {
       category: 'provider_limited',
       reason: 'spotify_metadata_only',
-      message: 'Spotify 官方 Web API 当前作为搜索/歌单资料源接入，播放会自动寻找其它可播版本。',
+      message: 'Spotify Web API chính thức hiện đóng vai trò nguồn tìm kiếm và playlist; khi phát hệ thống sẽ tự động tìm bản phát khả dụng khác.',
       action: 'switch_source',
     },
   };
@@ -803,7 +803,7 @@ function normalizeSpotifyProfile(profile) {
     product: product || 'unknown',
     vipType: isPremium ? 1 : 0,
     vipLevel: isPremium ? 'vip' : 'none',
-    vipLabel: isPremium ? 'Premium' : (product ? product.toUpperCase() : '方案未知'),
+    vipLabel: isPremium ? 'Premium' : (product ? product.toUpperCase() : 'Chưa rõ gói'),
     membershipKnown: !!product,
     isVip: isPremium,
     isSvip: false,
@@ -931,8 +931,8 @@ async function handleSpotifyStatus() {
     accountWriteReady: loggedIn && missingWriteScopes.length === 0,
     message: loggedIn
       ? (missingWriteScopes.length
-        ? 'Spotify 已连接；重新授权一次后可写入喜欢和歌单。播放仍会自动换源。'
-        : 'Spotify 登录态已保存，可同步会员状态、喜欢和歌单；播放仍会自动换源。')
+        ? 'Đã kết nối Spotify; hãy ủy quyền lại một lần để bật quyền lưu bài hát yêu thích và playlist. Khi phát vẫn tự động chuyển nguồn.'
+        : 'Đã lưu phiên đăng nhập Spotify, có thể đồng bộ gói tài khoản, bài yêu thích và playlist; khi phát vẫn tự động chuyển nguồn.')
       : config.message,
   });
 }
@@ -950,22 +950,22 @@ async function handleSpotifySetupDiagnostics() {
     'client',
     !!(config.clientId && config.clientIdValid),
     'Client ID',
-    config.clientId && config.clientIdValid ? 'Client ID 格式有效并已安全保存在本机。' : '请粘贴 Spotify Dashboard 中的 Client ID。'
+    config.clientId && config.clientIdValid ? 'Định dạng Client ID hợp lệ và đã được lưu an toàn trên máy.' : 'Vui lòng dán Client ID từ Spotify Dashboard.'
   );
   push(
     'redirect',
     !!config.redirectValid,
-    '回调地址',
+    'Địa chỉ callback',
     config.redirectValid
-      ? '回调地址符合 Spotify 的 127.0.0.1 精确匹配规则。'
-      : '回调必须使用 Mineradio 显示的 127.0.0.1 地址。',
+      ? 'Địa chỉ callback khớp chính xác với quy tắc 127.0.0.1 của Spotify.'
+      : 'Địa chỉ callback bắt buộc phải dùng đúng địa chỉ 127.0.0.1 do Mineradio hiển thị.',
     { redirectUri: config.redirectUri }
   );
   push(
     'token',
     !!(token.accessToken || token.refreshToken),
-    'OAuth 授权',
-    token.accessToken || token.refreshToken ? '已取得并保存 PKCE 用户授权。' : '尚未从 Spotify 收到用户授权。'
+    'Ủy quyền OAuth',
+    token.accessToken || token.refreshToken ? 'Đã nhận và lưu ủy quyền người dùng PKCE.' : 'Chưa nhận được ủy quyền người dùng từ Spotify.'
   );
 
   let profile = null;
@@ -973,13 +973,13 @@ async function handleSpotifySetupDiagnostics() {
   if (token.accessToken || token.refreshToken) {
     try {
       profile = await getSpotifyProfile({ force: true, timeoutMs: 9000 });
-      push('profile', true, '账号验证', '已通过 Spotify /me 验证：' + normalizeText(profile.display_name || profile.id || 'Spotify 用户') + '。');
+      push('profile', true, 'Xác minh tài khoản', 'Đã xác minh qua Spotify /me: ' + normalizeText(profile.display_name || profile.id || 'Người dùng Spotify') + '.');
     } catch (err) {
       profileDetail = spotifyErrorDetails(err);
-      push('profile', false, '账号验证', profileDetail.message, profileDetail);
+      push('profile', false, 'Xác minh tài khoản', profileDetail.message, profileDetail);
     }
   } else {
-    push('profile', false, '账号验证', '完成 OAuth 授权后由 Mineradio 自动验证。');
+    push('profile', false, 'Xác minh tài khoản', 'Sau khi hoàn tất ủy quyền OAuth, Mineradio sẽ tự động xác minh.');
   }
 
   const requiredReadScopes = ['user-read-private', 'user-library-read', 'playlist-read-private'];
@@ -987,10 +987,10 @@ async function handleSpotifySetupDiagnostics() {
   push(
     'scopes',
     !!profile && missingReadScopes.length === 0,
-    '权限范围',
+    'Phạm vi quyền',
     !profile
-      ? '等待账号验证。'
-      : (missingReadScopes.length ? '缺少权限：' + missingReadScopes.join(', ') + '，请重新授权。' : '账号方案、喜欢歌曲和私人歌单权限齐全。'),
+      ? 'Đang chờ xác minh tài khoản.'
+      : (missingReadScopes.length ? 'Thiếu quyền: ' + missingReadScopes.join(', ') + ', vui lòng ủy quyền lại.' : 'Đã đủ quyền đọc gói tài khoản, bài hát yêu thích và playlist riêng tư.'),
     { missingScopes: missingReadScopes }
   );
 
@@ -1000,22 +1000,22 @@ async function handleSpotifySetupDiagnostics() {
     try {
       await spotifyUserGet('/me/tracks', { limit: 1, offset: 0, market: config.market }, { timeoutMs: 9000 });
       libraryReady = true;
-      push('library', true, '喜欢歌曲', 'Liked Songs 接口已接通。');
+      push('library', true, 'Bài hát yêu thích', 'API Liked Songs đã thông suốt.');
     } catch (err) {
       const detail = spotifyErrorDetails(err);
-      push('library', false, '喜欢歌曲', detail.message, detail);
+      push('library', false, 'Bài hát yêu thích', detail.message, detail);
     }
     try {
       await spotifyUserGet('/me/playlists', { limit: 1, offset: 0 }, { timeoutMs: 9000 });
       playlistsReady = true;
-      push('playlists', true, '歌单接口', '个人歌单接口已接通。');
+      push('playlists', true, 'API Playlist', 'API playlist cá nhân đã thông suốt.');
     } catch (err) {
       const detail = spotifyErrorDetails(err);
-      push('playlists', false, '歌单接口', detail.message, detail);
+      push('playlists', false, 'API Playlist', detail.message, detail);
     }
   } else {
-    push('library', false, '喜欢歌曲', '权限验证通过后自动检测。');
-    push('playlists', false, '歌单接口', '权限验证通过后自动检测。');
+    push('library', false, 'Bài hát yêu thích', 'Sẽ tự động kiểm tra sau khi xác minh quyền thành công.');
+    push('playlists', false, 'API Playlist', 'Sẽ tự động kiểm tra sau khi xác minh quyền thành công.');
   }
 
   const ready = !!(profile && !missingReadScopes.length && libraryReady && playlistsReady);
@@ -1034,8 +1034,8 @@ async function handleSpotifySetupDiagnostics() {
     checks,
     currentStep: !config.oauthConfigured ? 1 : (!(token.accessToken || token.refreshToken) ? 3 : (ready ? 4 : 3)),
     message: ready
-      ? 'Spotify 账号、喜欢歌曲和歌单接口均已接通。'
-      : (profileDetail && profileDetail.message || '按当前步骤继续，Mineradio 会在每一步自动检测。'),
+      ? 'Tài khoản Spotify, bài hát yêu thích và API playlist đều đã sẵn sàng.'
+      : (profileDetail && profileDetail.message || 'Tiếp tục theo các bước hiện tại, Mineradio sẽ tự động kiểm tra ở mỗi bước.'),
   };
 }
 
@@ -1090,7 +1090,7 @@ async function handleSpotifySearch(keywords, limit, offset) {
       limit,
       nextOffset: offset + pages.length,
       hasMore,
-      message: songs.length ? '' : 'Spotify 没有返回匹配结果。',
+      message: songs.length ? '' : 'Spotify không trả về kết quả phù hợp.',
     };
   });
 }
@@ -1108,7 +1108,7 @@ async function handleSpotifyRecommendations(limit) {
       mode: 'unavailable',
       provenance: 'spotify-web-api',
       error: 'SPOTIFY_AUTH_REQUIRED',
-      message: '连接 Spotify 后显示你的常听歌曲。',
+      message: 'Kết nối Spotify để hiển thị các bài hát bạn thường nghe.',
     };
   }
   let items = [];
@@ -1148,7 +1148,7 @@ async function handleSpotifyRecommendations(limit) {
     mode: mode || 'unavailable',
     provenance: 'spotify-web-api',
     updatedAt: Date.now(),
-    message: songs.length ? '' : '当前授权没有可读取的常听或喜欢歌曲；重新连接 Spotify 可启用个人推荐。',
+    message: songs.length ? '' : 'Ủy quyền hiện tại chưa có bài hát thường nghe hoặc yêu thích để đọc; hãy kết nối lại Spotify để bật gợi ý cá nhân.',
   };
 }
 
@@ -1187,7 +1187,7 @@ async function buildSpotifyLikedPlaylistCard(profile) {
       source: 'spotify',
       id: SPOTIFY_LIKED_PLAYLIST_ID,
       virtual: true,
-      name: 'Spotify 喜欢的歌曲',
+      name: 'Bài hát yêu thích trên Spotify',
       cover: first ? spotifyImage(first.album && first.album.images) : '',
       creator: normalizeText(profile && (profile.display_name || profile.id)) || 'Spotify',
       trackCount: Number(json && json.total) || 0,
@@ -1202,7 +1202,7 @@ async function buildSpotifyLikedPlaylistCard(profile) {
       source: 'spotify',
       id: SPOTIFY_LIKED_PLAYLIST_ID,
       virtual: true,
-      name: 'Spotify 喜欢的歌曲',
+      name: 'Bài hát yêu thích trên Spotify',
       cover: '',
       creator: normalizeText(profile && (profile.display_name || profile.id)) || 'Spotify',
       trackCount: 0,
@@ -1286,7 +1286,7 @@ async function handleSpotifyPlaylistTracks(playlistId, opts) {
         playlist: {
           provider: 'spotify',
           id: SPOTIFY_LIKED_PLAYLIST_ID,
-          name: 'Spotify 喜欢的歌曲',
+          name: 'Bài hát yêu thích trên Spotify',
           trackCount: 0,
         },
         tracks: [],
@@ -1306,7 +1306,7 @@ async function handleSpotifyPlaylistTracks(playlistId, opts) {
       playlist: {
         provider: 'spotify',
         id: SPOTIFY_LIKED_PLAYLIST_ID,
-        name: 'Spotify 喜欢的歌曲',
+        name: 'Bài hát yêu thích trên Spotify',
         trackCount: Number(json && json.total) || tracks.length,
       },
       tracks,
@@ -1328,11 +1328,11 @@ async function handleSpotifyPlaylistTracks(playlistId, opts) {
       const requiredScopes = ['playlist-read-private', 'playlist-read-collaborative'];
       const missingScopes = requiredScopes.filter(scope => !storedScopes.includes(scope));
       if (missingScopes.length) {
-        detail.message = 'Spotify 当前授权缺少歌单读取范围，请在账号页重新授权后再试。';
+        detail.message = 'Ủy quyền Spotify hiện tại thiếu quyền đọc playlist, vui lòng ủy quyền lại trong trang tài khoản rồi thử lại.';
         detail.error = 'SPOTIFY_PLAYLIST_SCOPE_REQUIRED';
         detail.missingScopes = missingScopes;
       } else {
-        detail.message = 'Spotify 当前只允许展开本账号自己创建或参与协作的歌单；关注的他人歌单只能同步名称和封面。';
+        detail.message = 'Spotify hiện chỉ cho phép mở danh sách bài hát của playlist do chính bạn tạo hoặc cộng tác; playlist theo dõi của người khác chỉ đồng bộ được tên và ảnh bìa.';
         detail.error = 'SPOTIFY_PLAYLIST_ITEMS_RESTRICTED';
       }
     }
@@ -1567,7 +1567,7 @@ async function handleSpotifySongUrl(track) {
     restriction: {
       category: 'provider_limited',
       reason: 'spotify_metadata_only',
-      message: 'Spotify 官方 Web API 不提供可交给 Mineradio 播放的音频直链，正在自动换源。',
+      message: 'Spotify Web API chính thức không cung cấp liên kết âm thanh trực tiếp cho Mineradio phát, hệ thống đang tự động chuyển nguồn.',
       action: 'switch_source',
     },
   };
@@ -1582,7 +1582,7 @@ async function handleSpotifyLyric(id) {
     yrc: '',
     ytlrc: '',
     source: 'none',
-    message: 'Spotify Web API 不提供歌词，Mineradio 会沿用跨平台歌词兜底。',
+    message: 'Spotify Web API không cung cấp lời bài hát; Mineradio sẽ dùng nguồn lời đa nền tảng dự phòng.',
   };
 }
 

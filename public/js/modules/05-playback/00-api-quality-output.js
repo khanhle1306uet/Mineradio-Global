@@ -24,25 +24,31 @@ function normalizePlaybackQuality(value) {
   if (value === 'hires' || value === 'hi-res' || value === 'highres' || value === 'highest') return 'hires';
   if (value === 'lossless' || value === 'flac' || value === 'sq') return 'lossless';
   if (value === 'exhigh' || value === 'high' || value === '320k' || value === 'hq') return 'exhigh';
-  if (value === 'standard' || value === 'normal' || value === 'std') return 'standard';
+  if (value === 'standard' || value === 'normal' || value === 'std' || value === '128k') return 'standard';
   return 'hires';
 }
 function normalizePlaybackProvider(provider) {
-  if (provider === 'qq') return 'qq';
-  if (provider === 'kugou') return 'kugou';
-  if (provider === 'qishui') return 'qishui';
-  if (provider === 'spotify') return 'spotify';
-  return 'netease';
+  var p = String(provider || '').trim().toLowerCase();
+  if (p === 'soundcloud' || p === 'sc') return 'soundcloud';
+  if (p === 'audius' || p === 'aud') return 'audius';
+  if (p === 'deezer' || p === 'dz') return 'deezer';
+  if (p === 'jiosaavn' || p === 'saavn' || p === 'jio') return 'jiosaavn';
+  if (p === 'radio' || p === 'radiobrowser') return 'radio';
+  if (p === 'nct' || p === 'nhaccuatui') return 'nct';
+  if (p === 'spotify') return 'spotify';
+  if (p === 'local') return 'local';
+  return 'ytmusic';
 }
 function normalizePlaybackQualityForProvider(value, provider) {
   provider = normalizePlaybackProvider(provider);
   var q = normalizePlaybackQuality(value);
-  if (provider === 'qq' && q === 'jymaster') return 'hires';
+  if (q === 'jymaster') return 'hires';
   return q;
 }
 function playbackQualityOptions(provider) {
   provider = normalizePlaybackProvider(provider);
-  return PLAYBACK_QUALITY_OPTIONS[provider] || PLAYBACK_QUALITY_OPTIONS.netease;
+  if (typeof PLAYBACK_QUALITY_OPTIONS !== 'object' || !PLAYBACK_QUALITY_OPTIONS) return [];
+  return PLAYBACK_QUALITY_OPTIONS[provider] || PLAYBACK_QUALITY_OPTIONS.ytmusic || [];
 }
 function currentPlaybackQualityProvider() {
   var song = Array.isArray(playQueue) && currentIdx >= 0 && currentIdx < playQueue.length ? playQueue[currentIdx] : null;
@@ -51,7 +57,8 @@ function currentPlaybackQualityProvider() {
 function getProviderPlaybackQuality(provider) {
   provider = normalizePlaybackProvider(provider);
   var prefs = playbackQualityPrefs || {};
-  return normalizePlaybackQualityForProvider(prefs[provider] || PLAYBACK_QUALITY_DEFAULTS[provider], provider);
+  var def = (typeof PLAYBACK_QUALITY_DEFAULTS === 'object' && PLAYBACK_QUALITY_DEFAULTS && PLAYBACK_QUALITY_DEFAULTS[provider]) || 'hires';
+  return normalizePlaybackQualityForProvider(prefs[provider] || def, provider);
 }
 function setProviderPlaybackQuality(provider, value) {
   provider = normalizePlaybackProvider(provider);
@@ -67,54 +74,49 @@ function getPlaybackQualityForSong(song) {
 function playbackQualityLabel(value, provider) {
   provider = normalizePlaybackProvider(provider || currentPlaybackQualityProvider());
   value = normalizePlaybackQualityForProvider(value, provider);
-  if (provider === 'spotify') return 'Spotify 匹配源';
-  if (provider === 'qishui') return '汽水音质';
-  if (provider === 'qq') {
-    if (value === 'hires') return 'Hi-Res FLAC';
-    if (value === 'lossless') return '无损 FLAC';
-    if (value === 'exhigh') return '320k MP3';
-    if (value === 'standard') return '128k MP3';
-    return '无损 FLAC';
+  if (provider === 'spotify') return 'Spotify · Stream khớp';
+  if (provider === 'radio') return 'Radio FM · Trực tiếp';
+  if (provider === 'audius') return 'Audius HQ 320k';
+  if (provider === 'deezer') return 'Deezer · Full / Preview';
+  if (provider === 'jiosaavn') {
+    if (value === 'standard') return 'JioSaavn 128k AAC';
+    return 'JioSaavn 320k AAC';
   }
-  if (provider === 'kugou') {
-    if (value === 'hires') return '酷狗 Hi-Res';
-    if (value === 'lossless') return '酷狗无损';
-    if (value === 'exhigh') return '酷狗 320k';
-    if (value === 'standard') return '酷狗 128k';
-    return '酷狗无损';
+  if (provider === 'soundcloud') {
+    if (value === 'standard') return 'SoundCloud 128k';
+    return 'SoundCloud HLS / HQ';
   }
-  if (value === 'jymaster') return '超清母带';
-  if (value === 'hires') return '高清臻音';
-  if (value === 'lossless') return '无损';
-  if (value === 'exhigh') return '极高';
-  if (value === 'standard') return '标准';
-  return '高清臻音';
+  if (provider === 'nct') {
+    if (value === 'lossless' || value === 'hires') return 'NhacCuaTui Lossless';
+    if (value === 'exhigh') return 'NhacCuaTui 320k';
+    if (value === 'standard') return 'NhacCuaTui 128k';
+    return 'NhacCuaTui 320k';
+  }
+  if (value === 'hires') return 'Chất lượng cao (Opus / M4A)';
+  if (value === 'lossless') return 'Lossless / HQ';
+  if (value === 'exhigh') return 'Cao 320k';
+  if (value === 'standard') return 'Tiêu chuẩn 128k';
+  return 'Chất lượng cao';
 }
 function playbackQualityShortLabel(value, provider) {
   provider = normalizePlaybackProvider(provider || currentPlaybackQualityProvider());
   value = normalizePlaybackQualityForProvider(value, provider);
   if (provider === 'spotify') return 'SP';
-  if (provider === 'qishui') return 'QS';
-  if (provider === 'qq') {
-    if (value === 'hires') return 'QQ Hires';
-    if (value === 'lossless') return 'QQ SQ';
-    if (value === 'exhigh') return 'QQ 320';
-    if (value === 'standard') return 'QQ 128';
-    return 'QQ SQ';
+  if (provider === 'radio') return 'LIVE';
+  if (provider === 'audius') return 'AUD';
+  if (provider === 'deezer') return 'DZ';
+  if (provider === 'jiosaavn') return value === 'standard' ? 'JIO 128' : 'JIO 320';
+  if (provider === 'soundcloud') return 'SC';
+  if (provider === 'nct') {
+    if (value === 'lossless' || value === 'hires') return 'NCT SQ';
+    if (value === 'standard') return 'NCT 128';
+    return 'NCT 320';
   }
-  if (provider === 'kugou') {
-    if (value === 'hires') return 'KG Hires';
-    if (value === 'lossless') return 'KG SQ';
-    if (value === 'exhigh') return 'KG 320';
-    if (value === 'standard') return 'KG 128';
-    return 'KG SQ';
-  }
-  if (value === 'jymaster') return '母带';
-  if (value === 'hires') return '臻音';
+  if (value === 'hires') return 'HQ';
   if (value === 'lossless') return 'SQ';
-  if (value === 'exhigh') return 'HQ';
+  if (value === 'exhigh') return '320k';
   if (value === 'standard') return 'STD';
-  return '臻音';
+  return 'HQ';
 }
 function playbackQualityRank(value, provider) {
   value = normalizePlaybackQualityForProvider(value, provider);
@@ -182,19 +184,19 @@ function playbackBitrateLabel(br) {
 function playbackResolvedQualityText(data, provider) {
   data = data || {};
   provider = normalizePlaybackProvider(provider || data.provider || currentPlaybackQualityProvider());
-  var label = provider === 'qq' && data.quality
+  var label = data.quality
     ? String(data.quality)
     : playbackQualityLabel(data.level || getProviderPlaybackQuality(provider), provider);
   var br = playbackBitrateLabel(data.br);
   return br ? (label + ' · ' + br) : label;
 }
 function readPlaybackQualityPreference() {
+  var defs = (typeof PLAYBACK_QUALITY_DEFAULTS === 'object' && PLAYBACK_QUALITY_DEFAULTS) || {};
   var fallback = {
-    netease: PLAYBACK_QUALITY_DEFAULTS.netease,
-    qq: PLAYBACK_QUALITY_DEFAULTS.qq,
-    kugou: PLAYBACK_QUALITY_DEFAULTS.kugou,
-    qishui: PLAYBACK_QUALITY_DEFAULTS.qishui,
-    spotify: PLAYBACK_QUALITY_DEFAULTS.spotify
+    ytmusic: defs.ytmusic || 'hires',
+    soundcloud: defs.soundcloud || 'exhigh',
+    nct: defs.nct || 'lossless',
+    spotify: defs.spotify || 'exhigh'
   };
   try {
     var raw = localStorage.getItem(PLAYBACK_QUALITY_STORE_KEY) || '';
@@ -202,21 +204,19 @@ function readPlaybackQualityPreference() {
     if (raw.trim().charAt(0) !== '{') {
       var legacy = normalizePlaybackQuality(raw);
       return {
-        netease: normalizePlaybackQualityForProvider(legacy, 'netease'),
-        qq: normalizePlaybackQualityForProvider(legacy, 'qq'),
-        kugou: normalizePlaybackQualityForProvider(legacy, 'kugou'),
-        qishui: normalizePlaybackQualityForProvider(fallback.qishui, 'qishui'),
+        ytmusic: normalizePlaybackQualityForProvider(legacy, 'ytmusic'),
+        soundcloud: normalizePlaybackQualityForProvider(legacy, 'soundcloud'),
+        nct: normalizePlaybackQualityForProvider(legacy, 'nct'),
         spotify: normalizePlaybackQualityForProvider(fallback.spotify, 'spotify')
       };
     }
     var parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return fallback;
     return {
-      netease: normalizePlaybackQualityForProvider(parsed.netease || fallback.netease, 'netease'),
-      qq: normalizePlaybackQualityForProvider(parsed.qq || fallback.qq, 'qq'),
-      kugou: normalizePlaybackQualityForProvider(parsed.kugou || fallback.kugou || 'lossless', 'kugou'),
-      qishui: normalizePlaybackQualityForProvider(parsed.qishui || fallback.qishui || 'standard', 'qishui'),
-      spotify: normalizePlaybackQualityForProvider(parsed.spotify || fallback.spotify || 'standard', 'spotify')
+      ytmusic: normalizePlaybackQualityForProvider(parsed.ytmusic || fallback.ytmusic, 'ytmusic'),
+      soundcloud: normalizePlaybackQualityForProvider(parsed.soundcloud || fallback.soundcloud, 'soundcloud'),
+      nct: normalizePlaybackQualityForProvider(parsed.nct || fallback.nct, 'nct'),
+      spotify: normalizePlaybackQualityForProvider(parsed.spotify || fallback.spotify, 'spotify')
     };
   } catch (e) {
     return fallback;
@@ -235,34 +235,35 @@ function updatePlaybackQualityUi() {
   var label = document.getElementById('quality-btn-label');
   var btn = document.getElementById('quality-btn');
   var list = document.getElementById('quality-option-list');
-  var canUseSvip = provider === 'netease' && hasProviderSvip('netease', loginStatus);
-  var displayQuality = provider === 'netease' && effectiveQuality === 'jymaster' && !canUseSvip ? 'hires' : effectiveQuality;
+  var displayQuality = effectiveQuality;
   if (label) label.textContent = playbackQualityShortLabel(displayQuality, provider);
-  var qualityProviderTitle = provider === 'spotify' ? 'Spotify 匹配源: ' : (provider === 'qishui' ? '汽水音质: ' : (provider === 'qq' ? 'QQ 音质: ' : (provider === 'kugou' ? '酷狗音质: ' : '网易云音质: ')));
-  if (btn) btn.title = qualityProviderTitle + playbackQualityLabel(displayQuality, provider) +
-    (provider === 'netease' && currentQuality === 'jymaster' && !canUseSvip ? ' · 超清母带需网易云 SVIP' : '');
-  if (btn && runtimeCapQuality) btn.title += ' | 当前歌曲最高: ' + playbackQualityLabel(runtimeCapQuality, provider);
+  var qualityProviderTitle = provider === 'spotify'
+    ? 'Spotify: '
+    : (provider === 'soundcloud'
+      ? 'SoundCloud: '
+      : (provider === 'nct' ? 'NhacCuaTui: ' : 'YouTube Music: '));
+  if (btn) btn.title = qualityProviderTitle + playbackQualityLabel(displayQuality, provider);
+  if (btn && runtimeCapQuality) btn.title += ' | Tối đa bài hiện tại: ' + playbackQualityLabel(runtimeCapQuality, provider);
   if (list) {
     list.innerHTML = playbackQualityOptions(provider).map(function (item) {
       var capLocked = playbackQualityAboveCap(item.key, provider, runtimeCapQuality);
-      var locked = !!(item.svip && !canUseSvip) || capLocked;
-      return '<button class="quality-option' + (item.svip ? ' svip-only' : '') + (capLocked ? ' cap-locked' : '') + (locked ? ' locked' : '') + '" data-quality="' + item.key + '" data-svip="' + (item.svip ? '1' : '0') + '" ' + (locked ? 'disabled ' : '') + 'onclick="setPlaybackQuality(\'' + item.key + '\')"><span>' + escHtml(item.title) + '</span><small>' + escHtml(capLocked ? ('当前最高 ' + playbackQualityLabel(runtimeCapQuality, provider)) : item.sub) + '</small></button>';
+      var locked = capLocked;
+      return '<button class="quality-option' + (capLocked ? ' cap-locked' : '') + (locked ? ' locked' : '') + '" data-quality="' + item.key + '" data-svip="0" ' + (locked ? 'disabled ' : '') + 'onclick="setPlaybackQuality(\'' + item.key + '\')"><span>' + escHtml(item.title) + '</span><small>' + escHtml(capLocked ? ('Tối đa ' + playbackQualityLabel(runtimeCapQuality, provider)) : item.sub) + '</small></button>';
     }).join('');
   }
   document.querySelectorAll('.quality-option').forEach(function (option) {
     var q = normalizePlaybackQualityForProvider(option.dataset.quality, provider);
     var capLocked = playbackQualityAboveCap(q, provider, runtimeCapQuality);
-    var locked = (option.dataset.svip === '1' && !canUseSvip) || capLocked;
+    var locked = capLocked;
     option.classList.toggle('active', q === displayQuality);
     option.classList.toggle('locked', locked);
     option.classList.toggle('cap-locked', capLocked);
     option.disabled = locked;
-    if (capLocked) option.title = '当前歌曲最高: ' + playbackQualityLabel(runtimeCapQuality, provider);
-    option.title = locked ? '需要网易云 SVIP 账号' : playbackQualityLabel(q, provider);
+    option.title = capLocked ? ('Tối đa bài hiện tại: ' + playbackQualityLabel(runtimeCapQuality, provider)) : playbackQualityLabel(q, provider);
   });
   if (runtimeCapQuality) {
     document.querySelectorAll('.quality-option.cap-locked').forEach(function (option) {
-      option.title = '当前歌曲最高: ' + playbackQualityLabel(runtimeCapQuality, provider);
+      option.title = 'Tối đa bài hiện tại: ' + playbackQualityLabel(runtimeCapQuality, provider);
     });
   }
 }
@@ -272,13 +273,8 @@ function setPlaybackQuality(value) {
   var next = normalizePlaybackQualityForProvider(value, provider);
   var cap = playbackQualityCapValue(currentSong, provider);
   if (playbackQualityAboveCap(next, provider, cap)) {
-    showSourceFallbackNotice('音质已锁定上限', '当前歌曲最高可播 ' + playbackQualityLabel(cap, provider) + '，更高档位已禁用。');
+    showSourceFallbackNotice('Đã giới hạn chất lượng', 'Bài hiện tại chỉ phát tối đa ' + playbackQualityLabel(cap, provider) + ', các mức cao hơn đã tạm khóa.');
     updatePlaybackQualityUi();
-    return;
-  }
-  if (provider === 'netease' && next === 'jymaster' && !hasProviderSvip('netease', loginStatus)) {
-    showToast(hasPlatformLogin('netease') ? '超清母带需要网易云 SVIP' : '登录网易云 SVIP 后可用超清母带');
-    if (!hasPlatformLogin('netease')) openProviderLogin('netease');
     return;
   }
   setProviderPlaybackQuality(provider, next);
@@ -292,18 +288,19 @@ function canReloadCurrentTrackForQuality() {
   if (!audio || !audio.src || audio.paused || audio.ended) return false;
   var song = playQueue[currentIdx];
   if (!song || song.type === 'local' || song.source === 'local') return false;
-  return songProviderKey(song) === 'netease' || songProviderKey(song) === 'qq' || songProviderKey(song) === 'kugou';
+  var p = songProviderKey(song);
+  return p === 'ytmusic' || p === 'nct';
 }
 function applyPlaybackQualityToCurrentTrack(nextQuality, provider) {
   var song = currentIdx >= 0 && currentIdx < playQueue.length ? playQueue[currentIdx] : null;
   provider = normalizePlaybackProvider(provider || songProviderKey(song));
   var label = playbackQualityLabel(nextQuality || getProviderPlaybackQuality(provider), provider);
   if (!canReloadCurrentTrackForQuality()) {
-    showToast('音质偏好: ' + label + ' · 下次播放生效');
+    showToast('Chất lượng ưu tiên: ' + label + ' · Áp dụng ở bài tiếp theo');
     return;
   }
   var resumeAt = audio && isFinite(audio.currentTime) ? audio.currentTime : 0;
-  showToast('正在切换音质: ' + label);
+  showToast('Đang đổi chất lượng: ' + label);
   Promise.resolve(playQueueAt(currentIdx, {
     qualityOverride: nextQuality || getProviderPlaybackQuality(provider),
     qualitySwitch: true,
@@ -311,7 +308,7 @@ function applyPlaybackQualityToCurrentTrack(nextQuality, provider) {
     preserveHomeState: true,
   })).catch(function (e) {
     console.warn('[QualitySwitch]', e);
-    showToast('音质切换失败，已保留偏好');
+    showToast('Đổi chất lượng thất bại, đã giữ nguyên thiết lập');
   }).finally(forcePlaybackControlsInteractive);
 }
 function toggleQualityPanel(e) {
@@ -508,11 +505,11 @@ function audioOutputMirrorSinkSupported() {
 }
 function audioOutputMirrorReadableError(e) {
   var name = e && e.name ? String(e.name) : '';
-  if (name === 'NotAllowedError') return '没有输出权限';
-  if (name === 'NotFoundError') return '设备不可用';
-  if (name === 'AbortError') return '切换失败';
-  if (name === 'NotSupportedError') return '内核不支持';
-  return '播放失败';
+  if (name === 'NotAllowedError') return 'Không có quyền xuất âm thanh';
+  if (name === 'NotFoundError') return 'Thiết bị không khả dụng';
+  if (name === 'AbortError') return 'Chuyển đổi thất bại';
+  if (name === 'NotSupportedError') return 'Trình duyệt không hỗ trợ';
+  return 'Phát thất bại';
 }
 function markAudioOutputMirrorRuntime(id, state, message) {
   id = String(id || '');
@@ -547,20 +544,20 @@ function audioOutputMirrorRouteClass(id) {
   return 'workflow-link pending mirror';
 }
 function audioOutputMirrorStatusText(id, active, disabled) {
-  if (disabled) return '已作为主输出，不能再镜像';
-  if (!active) return '实验：复制播放流，不是系统级路由';
-  if (!audioOutputMirrorSinkSupported()) return '当前内核不支持镜像监听';
+  if (disabled) return 'Đang là đầu ra chính, không thể nhân bản';
+  if (!active) return 'Thử nghiệm: sao chép luồng phát, không phải định tuyến hệ thống';
+  if (!audioOutputMirrorSinkSupported()) return 'Nhân bản đầu ra không được hỗ trợ trên nhân hiện tại';
   var src = audio && (audio.currentSrc || audio.src || '');
-  if (!audio || !src) return '待播放时尝试镜像';
+  if (!audio || !src) return 'Sẽ thử nhân bản khi phát nhạc';
   var rt = audioOutputMirrorRuntimeFor(id);
-  if (!rt) return '待确认镜像监听';
-  if (rt.state === 'playing') return '镜像监听已确认';
-  if (rt.state === 'paused') return '随主播放器暂停';
-  if (rt.state === 'sink-ready') return '设备已选，等待播放';
-  if (rt.state === 'sink-pending' || rt.state === 'play-pending') return '正在尝试镜像监听';
-  if (rt.state === 'waiting') return '待播放时尝试镜像';
-  if (rt.state === 'sink-error' || rt.state === 'play-error' || rt.state === 'unsupported') return '镜像失败：' + (rt.message || '请换接口');
-  return '待确认镜像监听';
+  if (!rt) return 'Đang chờ xác nhận nhân bản';
+  if (rt.state === 'playing') return 'Đã xác nhận nhân bản';
+  if (rt.state === 'paused') return 'Tạm dừng theo trình phát chính';
+  if (rt.state === 'sink-ready') return 'Đã chọn thiết bị, chờ phát';
+  if (rt.state === 'sink-pending' || rt.state === 'play-pending') return 'Đang thử nhân bản âm thanh';
+  if (rt.state === 'waiting') return 'Sẽ thử nhân bản khi phát nhạc';
+  if (rt.state === 'sink-error' || rt.state === 'play-error' || rt.state === 'unsupported') return 'Nhân bản thất bại: ' + (rt.message || 'Vui lòng đổi cổng');
+  return 'Đang chờ xác nhận nhân bản';
 }
 function readAudioInputBridgePreference() {
   try {
@@ -579,7 +576,7 @@ function audioOutputDeviceById(deviceId) {
 }
 function isVirtualMicOutputDevice(device) {
   var label = String(device && device.label || '').toLowerCase();
-  return /cable input|vb-audio|voicemeeter|virtual|loopback|blackhole|sonar|stereo mix|立体声混音|虚拟|线缆/.test(label);
+  return /cable input|vb-audio|voicemeeter|virtual|loopback|blackhole|sonar|stereo mix/.test(label);
 }
 function recommendedAudioInputBridgeDeviceId() {
   var selected = audioInputBridgeState && audioInputBridgeState.deviceId;
@@ -588,28 +585,28 @@ function recommendedAudioInputBridgeDeviceId() {
   return virtual && virtual.deviceId || '';
 }
 function audioInputDeviceLabel(device, index) {
-  if (!device || !device.deviceId) return '输入设备';
-  return device.label || ('输入设备 ' + (index + 1));
+  if (!device || !device.deviceId) return 'Thiết bị đầu vào';
+  return device.label || ('Thiết bị đầu vào ' + (index + 1));
 }
 function audioOutputDeviceStatusText() {
   if (audioInputBridgeState && audioInputBridgeState.enabled) {
     var bridgeDevice = audioOutputDeviceById(audioInputBridgeState.deviceId);
-    return bridgeDevice ? ('已桥接到 ' + audioOutputDeviceLabel(bridgeDevice, 0)) : '输入桥接等待虚拟设备';
+    return bridgeDevice ? ('Đã nối tới ' + audioOutputDeviceLabel(bridgeDevice, 0)) : 'Cầu nối đầu vào đang chờ thiết bị ảo';
   }
   if (audioOutputDeviceId) {
     var primary = audioOutputDeviceById(audioOutputDeviceId);
-    return primary ? ('当前输出 ' + audioOutputDeviceLabel(primary, 0)) : '当前输出设备待恢复';
+    return primary ? ('Đầu ra hiện tại: ' + audioOutputDeviceLabel(primary, 0)) : 'Đang chờ khôi phục thiết bị đầu ra';
   }
-  return '当前输出系统默认';
+  return 'Đang dùng mặc định hệ thống';
 }
 function audioOutputDeviceLabel(device, index) {
-  if (!device || !device.deviceId) return '系统默认';
-  return device.label || ('输出设备 ' + (index + 1));
+  if (!device || !device.deviceId) return 'Mặc định hệ thống';
+  return device.label || ('Thiết bị đầu ra ' + (index + 1));
 }
 function renderAudioOutputDeviceUi() {
   var list = document.getElementById('audio-output-list');
   if (!list) return;
-  var outputs = [{ deviceId: '', label: '系统默认' }].concat(audioOutputDevices || []);
+  var outputs = [{ deviceId: '', label: 'Mặc định hệ thống' }].concat(audioOutputDevices || []);
   var bridgeId = recommendedAudioInputBridgeDeviceId();
   var bridgeEnabled = !!(audioInputBridgeState && audioInputBridgeState.enabled);
   var mirrorIds = normalizeAudioOutputIdList(audioOutputMirrorDeviceIds);
@@ -626,7 +623,7 @@ function renderAudioOutputDeviceUi() {
       var ra = rank(a);
       var rb = rank(b);
       if (ra !== rb) return ra - rb;
-      return String(a.label || '').localeCompare(String(b.label || ''), 'zh-Hans-CN');
+      return String(a.label || '').localeCompare(String(b.label || ''), 'vi-VN');
     });
   }
   var primaryItems = sortedRouteItems(outputItems, function (item) {
@@ -647,7 +644,7 @@ function renderAudioOutputDeviceUi() {
     var active = id === (audioOutputDeviceId || '');
     var virtualClass = device && device.deviceId && isVirtualMicOutputDevice(device) ? ' virtual' : '';
     return '<button class="audio-route-node output workflow-node' + virtualClass + (active ? ' active connected' : '') + '" type="button" data-output-primary="' + escHtml(id) + '" title="' + escHtml(audioOutputDeviceLabel(device, index)) + '">' +
-      '<span class="flow-port in" data-output-primary-target="' + escHtml(id) + '" title="连接为主输出"></span><span class="route-node-icon">' + (id ? 'OUT' : 'SYS') + '</span><span class="route-node-text"><b>' + escHtml(audioOutputDeviceLabel(device, index)) + '</b><small>' + (active ? '主输出已连接' : '拖线连接主输出') + '</small></span>' +
+      '<span class="flow-port in" data-output-primary-target="' + escHtml(id) + '" title="Kết nối làm đầu ra chính"></span><span class="route-node-icon">' + (id ? 'OUT' : 'SYS') + '</span><span class="route-node-text"><b>' + escHtml(audioOutputDeviceLabel(device, index)) + '</b><small>' + (active ? 'Đã nối đầu ra chính' : 'Kéo dây để chọn đầu ra chính') + '</small></span>' +
       '<span class="route-node-pulse"></span></button>';
   }).join('');
   var mirrorHtml = mirrorItems.map(function (item) {
@@ -660,39 +657,39 @@ function renderAudioOutputDeviceUi() {
     var pendingClass = active && (!rt || rt.state !== 'playing') ? ' pending' : '';
     var warningClass = active && rt && (rt.state === 'sink-error' || rt.state === 'play-error' || rt.state === 'unsupported') ? ' warning' : '';
     return '<button class="audio-route-node mirror workflow-node' + (active ? ' active connected' : '') + pendingClass + warningClass + (disabled ? ' disabled' : '') + '" type="button" data-output-mirror="' + escHtml(id) + '" title="' + escHtml(audioOutputDeviceLabel(device, index)) + '">' +
-      '<span class="flow-port in" data-output-mirror-target="' + escHtml(id) + '" title="连接为实验镜像监听"></span><span class="route-node-icon">MON</span><span class="route-node-text"><b>' + escHtml(audioOutputDeviceLabel(device, index)) + '</b><small>' + escHtml(audioOutputMirrorStatusText(id, active, disabled)) + '</small></span>' +
+      '<span class="flow-port in" data-output-mirror-target="' + escHtml(id) + '" title="Kết nối làm đầu ra nhân bản"></span><span class="route-node-icon">MON</span><span class="route-node-text"><b>' + escHtml(audioOutputDeviceLabel(device, index)) + '</b><small>' + escHtml(audioOutputMirrorStatusText(id, active, disabled)) + '</small></span>' +
       '<span class="route-node-pulse"></span></button>';
   }).join('');
   var bridgeDevice = bridgeId ? audioOutputDeviceById(bridgeId) : null;
-  var bridgeLabel = bridgeDevice ? audioOutputDeviceLabel(bridgeDevice, 0) : '未检测到 VB-CABLE / VoiceMeeter';
+  var bridgeLabel = bridgeDevice ? audioOutputDeviceLabel(bridgeDevice, 0) : 'Chưa phát hiện VB-CABLE / VoiceMeeter';
   var inputHint = (audioInputDevices || []).slice(0, 2).map(function (device, index) { return audioInputDeviceLabel(device, index); }).join(' / ');
   var activePrimary = audioOutputDeviceId ? audioOutputDeviceById(audioOutputDeviceId) : null;
   var summaryText = audioOutputDeviceStatusText();
   var mirrorCount = mirrorIds.filter(function (id) { return id && id !== (audioOutputDeviceId || ''); }).length;
   var mirrorConfirmedCount = audioOutputMirrorConfirmedCount(mirrorIds);
-  var mirrorStateLabel = mirrorCount ? (mirrorConfirmedCount ? ('已确认 ' + mirrorConfirmedCount + '/' + mirrorCount) : ('待确认 ' + mirrorCount + ' 路')) : '关闭';
+  var mirrorStateLabel = mirrorCount ? (mirrorConfirmedCount ? ('Đã xác nhận ' + mirrorConfirmedCount + '/' + mirrorCount) : ('Chờ xác nhận ' + mirrorCount + ' kênh')) : 'Tắt';
   var workflowHtml =
     '<div class="audio-route-graph' + (bridgeEnabled ? ' bridge-on' : '') + '">' +
       '<svg id="audio-route-workflow-svg" class="workflow-link-layer audio-link-layer" aria-hidden="true"></svg>' +
       '<div class="audio-flow-source workflow-node" data-audio-node="player">' +
-        '<span class="route-node-kicker">SOURCE</span><span class="route-node-icon">MR</span><span class="route-node-text"><b>Mineradio Player</b><small>' + escHtml(summaryText) + '</small></span><span class="audio-source-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="flow-port out" data-audio-route-source="player" title="Mineradio 输出"></span>' +
+        '<span class="route-node-kicker">SOURCE</span><span class="route-node-icon">MR</span><span class="route-node-text"><b>Mineradio Player</b><small>' + escHtml(summaryText) + '</small></span><span class="audio-source-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="flow-port out" data-audio-route-source="player" title="Đầu ra Mineradio"></span>' +
       '</div>' +
-      '<div class="audio-route-status"><span class="route-energy-dot"></span><b>Patch Bay</b><small>' + escHtml(audioOutputDeviceId ? '主监听已指定' : '主监听跟随系统默认') + '</small></div>' +
+      '<div class="audio-route-status"><span class="route-energy-dot"></span><b>Patch Bay</b><small>' + escHtml(audioOutputDeviceId ? 'Đã chỉ định đầu ra chính' : 'Đầu ra chính theo mặc định hệ thống') + '</small></div>' +
       '<div class="audio-route-board">' +
         '<div class="audio-route-board-head">' +
-          '<span class="route-board-title"><b>路由矩阵</b><small>Patch Bay</small></span>' +
-          '<span class="route-board-badges"><span class="audio-route-chip active">主监听 ' + escHtml(activePrimary ? audioOutputDeviceLabel(activePrimary, 0) : '系统默认') + '</span>' +
-          '<span class="audio-route-chip">镜像监听 ' + escHtml(mirrorStateLabel) + '</span>' +
-          '<span class="audio-route-chip' + (bridgeEnabled ? ' active' : '') + '">虚拟麦克风 ' + (bridgeEnabled ? '已接入' : '未接入') + '</span></span>' +
+          '<span class="route-board-title"><b>Ma trận định tuyến</b><small>Patch Bay</small></span>' +
+          '<span class="route-board-badges"><span class="audio-route-chip active">Đầu ra chính: ' + escHtml(activePrimary ? audioOutputDeviceLabel(activePrimary, 0) : 'Mặc định hệ thống') + '</span>' +
+          '<span class="audio-route-chip">Nhân bản: ' + escHtml(mirrorStateLabel) + '</span>' +
+          '<span class="audio-route-chip' + (bridgeEnabled ? ' active' : '') + '">Mic ảo: ' + (bridgeEnabled ? 'Đã kết nối' : 'Chưa kết nối') + '</span></span>' +
         '</div>' +
         '<div class="audio-route-lanes">' +
-          '<div class="route-lane primary"><div class="route-lane-head"><span class="route-lane-index">01</span><span><b>主监听</b><small>播放器默认输出端</small></span><em class="route-lane-state">' + escHtml(activePrimary ? '已指定' : '系统默认') + '</em></div><div class="route-node-grid">' + primaryHtml + '</div></div>' +
-          '<div class="route-lane mirror"><div class="route-lane-head"><span class="route-lane-index">02</span><span><b>镜像监听</b><small>实验功能：复制播放流到另一输出</small></span><em class="route-lane-state">' + escHtml(mirrorStateLabel) + '</em></div><div class="route-node-grid mirror-grid">' + (mirrorHtml || '<div class="audio-route-empty">没有可镜像的输出设备</div>') + '</div><div class="audio-route-note">镜像监听不是系统级多输出，可能有轻微延迟或因平台音源失效；直播/语音输入建议走虚拟声卡桥接。</div></div>' +
-          '<div class="route-lane bridge"><div class="route-lane-head"><span class="route-lane-index">03</span><span><b>虚拟麦克风</b><small>' + escHtml(inputHint || '游戏 / 语音软件从对应输入端接收') + '</small></span><em class="route-lane-state">' + escHtml(bridgeEnabled ? '已桥接' : '未接入') + '</em></div>' +
+          '<div class="route-lane primary"><div class="route-lane-head"><span class="route-lane-index">01</span><span><b>Đầu ra chính</b><small>Cổng phát mặc định của trình phát</small></span><em class="route-lane-state">' + escHtml(activePrimary ? 'Đã chỉ định' : 'Mặc định hệ thống') + '</em></div><div class="route-node-grid">' + primaryHtml + '</div></div>' +
+          '<div class="route-lane mirror"><div class="route-lane-head"><span class="route-lane-index">02</span><span><b>Nhân bản âm thanh</b><small>Thử nghiệm: sao chép luồng phát ra thiết bị khác</small></span><em class="route-lane-state">' + escHtml(mirrorStateLabel) + '</em></div><div class="route-node-grid mirror-grid">' + (mirrorHtml || '<div class="audio-route-empty">Không có thiết bị để nhân bản</div>') + '</div><div class="audio-route-note">Nhân bản không phải đa đầu ra cấp hệ thống, có thể trễ nhẹ; để phát livestream/voice nên dùng cầu nối card âm thanh ảo.</div></div>' +
+          '<div class="route-lane bridge"><div class="route-lane-head"><span class="route-lane-index">03</span><span><b>Micrô ảo</b><small>' + escHtml(inputHint || 'Game / ứng dụng thoại nhận từ cổng vào tương ứng') + '</small></span><em class="route-lane-state">' + escHtml(bridgeEnabled ? 'Đã nối cầu' : 'Chưa kết nối') + '</em></div>' +
             '<div class="route-node-grid bridge-grid"><button class="audio-route-node bridge workflow-node' + (bridgeEnabled ? ' active connected' : '') + (!bridgeId ? ' disabled' : '') + '" type="button" data-input-bridge="' + escHtml(bridgeId) + '">' +
-              '<span class="flow-port in" data-input-bridge-target="' + escHtml(bridgeId) + '" title="虚拟麦克风输入"></span><span class="route-node-icon">MIC</span><span class="route-node-text"><b>' + escHtml(bridgeLabel) + '</b><small>' + escHtml(bridgeEnabled ? '已送入虚拟输入链路' : (bridgeId ? '可接入虚拟输入链路' : '需要虚拟声卡线缆')) + '</small></span><span class="route-node-pulse"></span>' +
+              '<span class="flow-port in" data-input-bridge-target="' + escHtml(bridgeId) + '" title="Đầu vào micrô ảo"></span><span class="route-node-icon">MIC</span><span class="route-node-text"><b>' + escHtml(bridgeLabel) + '</b><small>' + escHtml(bridgeEnabled ? 'Đang đưa vào luồng đầu vào ảo' : (bridgeId ? 'Có thể nối vào luồng đầu vào ảo' : 'Cần cài cáp âm thanh ảo')) + '</small></span><span class="route-node-pulse"></span>' +
             '</button></div>' +
-            '<div class="audio-route-note">' + escHtml(inputHint ? ('输入端: ' + inputHint) : '真实麦克风不能被直接写入；请在游戏或语音软件里选择虚拟声卡的输入端。') + '</div>' +
+            '<div class="audio-route-note">' + escHtml(inputHint ? ('Đầu vào: ' + inputHint) : 'Không thể ghi trực tiếp vào mic vật lý; hãy chọn đầu vào của card âm thanh ảo trong game hoặc ứng dụng thoại.') + '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -703,9 +700,9 @@ function renderAudioOutputDeviceUi() {
     '<button class="audio-output-summary-card" type="button" onclick="openAudioOutputWorkflowPanel()">' +
       '<span class="route-node-icon">MR</span>' +
       '<span class="audio-output-summary-copy"><b>' + escHtml(summaryText) + '</b><small>' +
-        escHtml((activePrimary ? '主输出已指定' : '主输出使用系统默认') + ' / 镜像监听 ' + mirrorStateLabel + ' / 桥接 ' + (bridgeEnabled ? '开启' : '关闭')) +
+        escHtml((activePrimary ? 'Đã chọn đầu ra chính' : 'Đầu ra theo hệ thống') + ' / Nhân bản ' + mirrorStateLabel + ' / Cầu nối ' + (bridgeEnabled ? 'Bật' : 'Tắt')) +
       '</small></span>' +
-      '<span class="audio-output-summary-action">路由</span>' +
+      '<span class="audio-output-summary-action">Định tuyến</span>' +
     '</button>';
   var workflowBody = document.getElementById('audio-output-workflow-body');
   if (workflowBody) workflowBody.innerHTML = workflowHtml;
@@ -731,7 +728,7 @@ async function refreshAudioOutputDevices(showNotice) {
     audioOutputDevices = [];
     audioInputDevices = [];
     renderAudioOutputDeviceUi();
-    if (showNotice) showToast('当前环境不支持输出接口选择');
+    if (showNotice) showToast('Môi trường hiện tại không hỗ trợ chọn cổng đầu ra');
     return;
   }
   try {
@@ -743,12 +740,12 @@ async function refreshAudioOutputDevices(showNotice) {
       saveAudioInputBridgePreference();
     }
     renderAudioOutputDeviceUi();
-    if (showNotice) showToast('输出接口已刷新');
+    if (showNotice) showToast('Đã làm mới danh sách cổng đầu ra');
   } catch (e) {
     audioOutputDevices = [];
     audioInputDevices = [];
     renderAudioOutputDeviceUi();
-    if (showNotice) showToast('输出接口读取失败');
+    if (showNotice) showToast('Không thể đọc danh sách cổng đầu ra');
   }
 }
 function bindAudioOutputMirrorEvents(media) {
@@ -776,13 +773,13 @@ function clearAudioOutputMirrors() {
 }
 async function applyAudioOutputMirrorSink(mirror, sinkId) {
   if (!mirror || typeof mirror.setSinkId !== 'function') {
-    markAudioOutputMirrorRuntime(sinkId, 'unsupported', '内核不支持');
+    markAudioOutputMirrorRuntime(sinkId, 'unsupported', 'Trình duyệt không hỗ trợ');
     return false;
   }
   try {
-    markAudioOutputMirrorRuntime(sinkId, 'sink-pending', '正在选择设备');
+    markAudioOutputMirrorRuntime(sinkId, 'sink-pending', 'Đang chọn thiết bị');
     await mirror.setSinkId(sinkId);
-    markAudioOutputMirrorRuntime(sinkId, 'sink-ready', '设备已选');
+    markAudioOutputMirrorRuntime(sinkId, 'sink-ready', 'Đã chọn thiết bị');
     return true;
   } catch (e) {
     markAudioOutputMirrorRuntime(sinkId, 'sink-error', audioOutputMirrorReadableError(e));
@@ -802,12 +799,12 @@ function syncAudioOutputMirrors(reason) {
   }
   if (!audioOutputMirrorSinkSupported()) {
     clearAudioOutputMirrors();
-    ids.forEach(function (id) { markAudioOutputMirrorRuntime(id, 'unsupported', '内核不支持'); });
+    ids.forEach(function (id) { markAudioOutputMirrorRuntime(id, 'unsupported', 'Trình duyệt không hỗ trợ'); });
     return;
   }
   if (!audio || !src) {
     clearAudioOutputMirrors();
-    ids.forEach(function (id) { markAudioOutputMirrorRuntime(id, 'waiting', '待播放时尝试'); });
+    ids.forEach(function (id) { markAudioOutputMirrorRuntime(id, 'waiting', 'Chờ phát để thử'); });
     return;
   }
   Object.keys(audioOutputMirrorElements || {}).forEach(function (id) {
@@ -847,20 +844,20 @@ function syncAudioOutputMirrors(reason) {
     if (!mirror._mineradioSinkReady) return;
     if (audio.paused || audio.ended) {
       try { mirror.pause(); } catch (e) { }
-      markAudioOutputMirrorRuntime(id, 'paused', '随主播放器暂停');
+      markAudioOutputMirrorRuntime(id, 'paused', 'Tạm dừng theo trình phát chính');
     } else {
       var rt = audioOutputMirrorRuntimeFor(id);
-      if (!rt || rt.state !== 'playing') markAudioOutputMirrorRuntime(id, 'play-pending', '正在播放');
+      if (!rt || rt.state !== 'playing') markAudioOutputMirrorRuntime(id, 'play-pending', 'Đang phát');
       var p = mirror.play();
       if (p && p.then) {
         p.then(function () {
-          markAudioOutputMirrorRuntime(id, 'playing', '已确认');
+          markAudioOutputMirrorRuntime(id, 'playing', 'Đã xác nhận');
         }).catch(function (e) {
           markAudioOutputMirrorRuntime(id, 'play-error', audioOutputMirrorReadableError(e));
           console.warn('[AudioOutputMirror] play failed:', e);
         });
       } else {
-        markAudioOutputMirrorRuntime(id, 'playing', '已确认');
+        markAudioOutputMirrorRuntime(id, 'playing', 'Đã xác nhận');
       }
     }
   });
@@ -927,23 +924,23 @@ function setAudioOutputDevice(deviceId, showNotice) {
   renderAudioOutputDeviceUi();
   Promise.resolve(applyAudioOutputDevice(audio)).then(function (ok) {
     if (!showNotice) return;
-    if (!requestedDeviceId) showToast('已切回系统默认输出');
-    else if (ok === true) showToast('输出接口已切换');
-    else if (ok === null) showToast('输出接口已保存，播放时自动启用');
-    else if (audioReady && audioCtx && typeof audioCtx.setSinkId !== 'function') showToast('当前内核不支持频谱输出实时切换，已保存选择');
-    else showToast('当前输出接口暂不可用，已保存选择');
+    if (!requestedDeviceId) showToast('Đã chuyển về đầu ra mặc định hệ thống');
+    else if (ok === true) showToast('Đã chuyển cổng đầu ra');
+    else if (ok === null) showToast('Đã lưu cổng đầu ra, sẽ tự kích hoạt khi phát');
+    else if (audioReady && audioCtx && typeof audioCtx.setSinkId !== 'function') showToast('Trình duyệt không hỗ trợ đổi cổng Web Audio trực tiếp, đã lưu lựa chọn');
+    else showToast('Cổng đầu ra hiện chưa khả dụng, đã lưu lựa chọn');
   });
 }
 function toggleAudioOutputMirrorDevice(deviceId) {
   deviceId = String(deviceId || '');
   if (!deviceId) return;
   if (!audioOutputMirrorSinkSupported()) {
-    markAudioOutputMirrorRuntime(deviceId, 'unsupported', '内核不支持');
-    showToast('当前内核不支持实验镜像监听');
+    markAudioOutputMirrorRuntime(deviceId, 'unsupported', 'Trình duyệt không hỗ trợ');
+    showToast('Môi trường hiện tại không hỗ trợ nhân bản đầu ra');
     return;
   }
   if (deviceId === (audioOutputDeviceId || '')) {
-    showToast('这个接口已经是主输出');
+    showToast('Cổng này đang là đầu ra chính');
     return;
   }
   var ids = normalizeAudioOutputIdList(audioOutputMirrorDeviceIds);
@@ -951,11 +948,11 @@ function toggleAudioOutputMirrorDevice(deviceId) {
   if (pos >= 0) {
     ids.splice(pos, 1);
     removeAudioOutputMirror(deviceId);
-    showToast('已关闭实验镜像监听');
+    showToast('Đã tắt nhân bản đầu ra');
   } else {
     ids.push(deviceId);
-    markAudioOutputMirrorRuntime(deviceId, audio && (audio.currentSrc || audio.src || '') ? 'sink-pending' : 'waiting', audio && (audio.currentSrc || audio.src || '') ? '正在尝试' : '待播放时尝试');
-    showToast(audio && (audio.currentSrc || audio.src || '') ? '正在尝试实验镜像监听' : '已保存实验镜像监听，播放时尝试启用');
+    markAudioOutputMirrorRuntime(deviceId, audio && (audio.currentSrc || audio.src || '') ? 'sink-pending' : 'waiting', audio && (audio.currentSrc || audio.src || '') ? 'Đang thử' : 'Chờ phát để thử');
+    showToast(audio && (audio.currentSrc || audio.src || '') ? 'Đang thử nhân bản đầu ra' : 'Đã lưu nhân bản đầu ra, sẽ thử khi phát');
   }
   audioOutputMirrorDeviceIds = normalizeAudioOutputIdList(ids);
   saveAudioOutputMirrorPreference();
@@ -965,7 +962,7 @@ function toggleAudioOutputMirrorDevice(deviceId) {
 function setAudioInputBridgeDevice(deviceId, showNotice) {
   deviceId = String(deviceId || '');
   if (!deviceId) {
-    if (showNotice) showToast('未检测到虚拟麦克风线缆输出端');
+    if (showNotice) showToast('Chưa phát hiện cổng ra cáp micrô ảo');
     renderAudioOutputDeviceUi();
     return;
   }
@@ -978,7 +975,7 @@ function setAudioInputBridgeDevice(deviceId, showNotice) {
     saveAudioOutputMirrorPreference();
     saveAudioOutputDevicePreference();
     Promise.resolve(applyAudioOutputDevice(audio)).then(function () {
-      if (showNotice) showToast('已连接到虚拟麦克风桥接');
+      if (showNotice) showToast('Đã nối cầu tới micrô ảo');
     });
   } else {
     if (audioOutputDeviceId === deviceId) {
@@ -986,7 +983,7 @@ function setAudioInputBridgeDevice(deviceId, showNotice) {
       saveAudioOutputDevicePreference();
       Promise.resolve(applyAudioOutputDevice(audio));
     }
-    if (showNotice) showToast('已关闭虚拟麦克风桥接');
+    if (showNotice) showToast('Đã tắt cầu nối micrô ảo');
   }
   renderAudioOutputDeviceUi();
 }

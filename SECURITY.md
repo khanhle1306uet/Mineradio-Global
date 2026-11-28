@@ -2,28 +2,43 @@
 
 ## Supported Versions
 
-当前只维护最新公开版本。
+Only the latest public release of **Mineradio Global** is actively supported with security updates.
 
-## Installer Safety Notice
+| Version | Supported | Notes |
+| --- | --- | --- |
+| `v3.0.x` (Global Edition) | :white_check_mark: Yes | Active security & provider maintenance |
+| `v2.2.x` | :warning: Upstream legacy | Upgrade to `v3.0.0+` |
+| `v1.0.10` and earlier | :x: No | **Legacy installer advisory** — do not install or redistribute old `.exe` packages; perform a clean install from `v3.0.0+` |
 
-`v1.0.10` 及更早旧安装包不再建议继续安装或传播。请将旧 `.exe` 安装包视为不可信历史产物并隔离保留；需要安装 Mineradio 时，请使用 `v1.1.0` 或更新版本的 GitHub Release 安装包。
+## Security Architecture Highlights (v3.0.0)
 
-`v1.1.0` 不作为 `v1.0.10` 的软件内本地更新包发布。旧版本用户请手动下载新版安装包，卸载旧版本后进行纯净安装。
+Mineradio Global enforces defense-in-depth across its local Node.js server, provider adapters, and Electron desktop shell:
+
+- **SSRF & DNS-Rebinding Protection**: Outgoing media and HLS proxy routes validate `http`/`https` schemes and resolve DNS (`dns.lookup(..., { all: true })`) before initiating upstream requests, blocking private RFC 1918, loopback, link-local, and multicast IP ranges.
+- **Fail-Closed `yt-dlp` Verification**: When `yt-dlp` is downloaded on demand, its binary is checked against official `SHA2-256SUMS` digests and executable magic-byte headers; verification failures abort execution.
+- **Electron Isolation & Trust Boundaries**: Browser windows run with `contextIsolation: true` and validate IPC senders before executing privileged desktop/DWM or file-system operations.
 
 ## Reporting a Vulnerability
 
-如果你发现安全问题，请通过 GitHub Issues 或仓库作者主页联系作者。
+If you discover a security vulnerability in Mineradio Global:
 
-请不要在公开 Issue 中直接贴出 Cookie、Token、账号信息、私密链接或可复现的敏感数据。
+1. **Do NOT open a public GitHub Issue** with exploit details, private tokens, or reproducible sensitive payloads.
+2. Report privately via **GitHub Security Advisories** (`Security` tab -> `Report a vulnerability`) at:
+   `https://github.com/khanhle1306uet/Mineradio-Global/security/advisories/new`
+3. Include:
+   - Affected component (`desktop/main.js`, `server.js`, `*-api.js`, `public/**`, or installer)
+   - Reproduction steps or proof-of-concept
+   - Impact assessment and suggested remediation (if available)
 
-## Sensitive Data
+We aim to acknowledge vulnerability reports within **72 hours** and coordinate a fix before public disclosure.
 
-Mineradio 不应收集或上传用户 Cookie。用户登录状态应保存在本地用户数据目录中。
+## Sensitive Data Hygiene
 
-如果你要提交问题反馈，请先确认没有附带：
+Mineradio Global stores optional local session data only on your machine. **Never** attach or commit any of the following to issues, pull requests, or logs:
 
-- `.cookie`
-- `.qq-cookie`
-- 本地音乐文件
-- 用户账号截图
-- 调试日志中的 Cookie、Token 或隐私路径
+- `.cookie`, `.qq-cookie`, `.kugou-cookie`, `.qishui-*`
+- `.spotify-credentials.json`, `.spotify-token.json`
+- Personal music files or local filesystem paths containing private usernames
+- Unredacted crash logs containing OAuth tokens, cookies, or auth headers
+
+See [PRIVACY.md](./PRIVACY.md) for local data handling details.

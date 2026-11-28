@@ -37,40 +37,31 @@ function namedFunctionSource(text, name) {
   return '';
 }
 
-test('daily recommendation mapper preserves every valid upstream song in order', () => {
-  const mapperSource = namedFunctionSource(source, 'mapDailyRecommendationSongs');
-  assert.ok(mapperSource, 'expected mapDailyRecommendationSongs()');
-  const mapper = vm.runInNewContext(`(${mapperSource})`, {
-    mapSongRecord(song) {
-      return song && song.valid === false ? null : {
-        id: song && song.id,
-        name: song && song.name,
-      };
-    },
+test('interleaveUniqueTracks preserves valid tracks from ytmusic, nct, and soundcloud', () => {
+  const interleaveSource = namedFunctionSource(source, 'interleaveUniqueTracks');
+  assert.ok(interleaveSource, 'expected interleaveUniqueTracks()');
+  const interleave = vm.runInNewContext(`(${interleaveSource})`, {
+    Set,
   });
-  const upstream = Array.from({ length: 37 }, (_, index) => ({
-    id: String(index + 1),
-    name: `daily-${index + 1}`,
-  }));
-  const mapped = mapper(upstream);
-  assert.equal(mapped.length, 37);
-  assert.deepEqual(
-    Array.from(mapped, song => String(song.id)),
-    upstream.map(song => song.id),
-  );
+  const yt = Array.from({ length: 15 }, (_, index) => ({ provider: 'ytmusic', id: `yt-${index + 1}`, name: `YT ${index + 1}`, artist: `A${index}` }));
+  const nct = Array.from({ length: 15 }, (_, index) => ({ provider: 'nct', id: `nct-${index + 1}`, name: `NCT ${index + 1}`, artist: `B${index}` }));
+  const sc = Array.from({ length: 15 }, (_, index) => ({ provider: 'soundcloud', id: `sc-${index + 1}`, name: `SC ${index + 1}`, artist: `C${index}` }));
+  const merged = interleave([yt, nct, sc], 36);
+  assert.equal(merged.length, 36);
+  assert.ok(merged.some(s => s.provider === 'ytmusic'));
+  assert.ok(merged.some(s => s.provider === 'nct'));
+  assert.ok(merged.some(s => s.provider === 'soundcloud'));
 });
 
-test('discover home returns the complete mapped daily list without a fixed song cap', () => {
+test('discover home aggregates ytmusic, nct, and soundcloud without requiring login', () => {
   const discoverSource = namedFunctionSource(source, 'handleDiscoverHome');
   assert.ok(discoverSource, 'expected handleDiscoverHome()');
-  assert.match(discoverSource, /dailySongs\s*=\s*mapDailyRecommendationSongs\(raw\)/);
-  assert.doesNotMatch(discoverSource, /dailySongs[\s\S]{0,300}\.slice\s*\(\s*0\s*,\s*(?:8|12)\s*\)/);
+  assert.match(discoverSource, /ytmusic\.getYtMusicHome/);
+  assert.match(discoverSource, /nct\.getNctCharts/);
+  assert.match(discoverSource, /soundcloud\.getSoundCloudCharts/);
+  assert.match(discoverSource, /interleaveUniqueTracks\(\[ytTracks,\s*nctTracks,\s*scTracks\]/);
   assert.match(discoverSource, /dailySongTotal:\s*dailySongs\.length/);
   assert.match(discoverSource, /dailySongsComplete:\s*true/);
-});
-
-test('discover home does not request or return recommended podcasts', () => {
-  const discoverSource = namedFunctionSource(source, 'handleDiscoverHome');
+  assert.match(discoverSource, /guestReady:\s*true/);
   assert.doesNotMatch(discoverSource, /\bdj_hot\s*\(/);
-  assert.match(discoverSource, /podcasts:\s*\[\]/);
 });

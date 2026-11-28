@@ -259,7 +259,7 @@ body.desktop-mode-controls-open.desktop-shell.desktop-wallpaper-mode.desktop-wal
   }
 }
 
-/* Mineradio 内置跨平台歌单：仅扩展歌单面板与收藏弹窗，不触碰播放器玻璃层。 */
+/* Mineradio built-in cross-platform playlists: extends only the playlist panel and collect modal without touching player glass layers. */
 .tag-source.mineradio {
   color: #fff1bb;
   border-color: rgba(244, 210, 138, .42);
@@ -365,7 +365,7 @@ html.desktop-shell-root body {
 }
 
 :root {
-  --font-sans: "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Alibaba PuHuiTi", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", "Geist Mono", "SF Mono", ui-monospace, monospace;
   --fc-bg: #08090B;
   --fc-paper: #0E1014;
@@ -692,6 +692,67 @@ body.desktop-shell #desktop-titlebar #visual-guide-btn {
   font-size: 14px
 }
 
+.titlebar-lang-select {
+  -webkit-app-region: no-drag;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(4, 8, 10, .42);
+  color: rgba(224, 250, 255, .82);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  margin-right: 4px;
+  transition: border-color .2s, background .2s, color .2s
+}
+
+.titlebar-lang-select:hover,
+.titlebar-lang-select:focus {
+  background: rgba(0, 245, 212, .10);
+  border-color: rgba(0, 245, 212, .32);
+  color: #fff
+}
+
+.titlebar-lang-select option,
+.fx-lang-select option {
+  background: #10141c;
+  color: #eef6ff
+}
+
+.fx-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+  margin-bottom: 8px
+}
+
+.fx-lang-row label {
+  font-size: 12px;
+  color: rgba(235, 246, 255, .84)
+}
+
+.fx-lang-select {
+  height: 28px;
+  min-width: 142px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(12, 16, 24, .75);
+  color: #eef8ff;
+  font-family: inherit;
+  font-size: 11.5px;
+  outline: none;
+  cursor: pointer
+}
+
 body.desktop-shell #desktop-titlebar #update-entry.available {
   display: flex
 }
@@ -834,7 +895,7 @@ body.desktop-shell.desktop-fullscreen #top-right {
   }
 }
 
-/* ---------- 背景 ---------- */
+/* ---------- Background ---------- */
 #custom-bg {
   position: fixed;
   inset: 0;
@@ -1245,7 +1306,7 @@ body.idle-guide-dragging #canvas-container {
   font-weight: 780
 }
 
-/* ---------- 启动页 ---------- */
+/* ---------- Splash Screen ---------- */
 #splash {
   position: fixed;
   inset: 0;
@@ -1675,7 +1736,7 @@ body.idle-guide-dragging #canvas-container {
   }
 }
 
-/* ---------- 主提示 ---------- */
+/* ---------- Main Hint ---------- */
 #hint {
   display: none;
   position: fixed;
@@ -1771,7 +1832,7 @@ body.startup-fast-skip-revealing #bottom-bar {
   transition-duration: 420ms !important
 }
 
-/* ---------- 顶部搜索 (半隐藏) ---------- */
+/* ---------- Top Search (Auto-hide) ---------- */
 #search-area {
   --search-offset: 0px;
   position: fixed;
@@ -1855,21 +1916,31 @@ body.startup-fast-skip-revealing #bottom-bar {
 
 .search-mode-tabs {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 4px;
   width: max-content;
+  max-width: min(94vw, 760px);
+  overflow-x: auto;
+  scrollbar-width: none;
   margin-top: 8px;
-  padding: 3px;
-  border-radius: 999px;
+  padding: 4px 6px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, .045);
   border: 1px solid rgba(var(--fc-accent-rgb), .12);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px)
 }
 
+.search-mode-tabs::-webkit-scrollbar {
+  display: none
+}
+
 .search-mode-tabs button {
+  flex: 0 0 auto;
   height: 24px;
-  padding: 0 12px;
+  padding: 0 11px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1877,7 +1948,8 @@ body.startup-fast-skip-revealing #bottom-bar {
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 650;
-  letter-spacing: .7px;
+  letter-spacing: .25px;
+  white-space: nowrap;
   cursor: pointer;
   transition: background .22s, color .22s, box-shadow .22s, transform .22s
 }
@@ -2135,6 +2207,62 @@ body.empty-home-active.diy-mode #search-area:not(.has-results) #search-mode-tabs
   background: rgba(30, 215, 96, .085)
 }
 
+.tag-source.audius {
+  color: #f4d8ff;
+  border-color: rgba(204, 15, 224, .34);
+  background: rgba(204, 15, 224, .085)
+}
+
+.tag-source.deezer {
+  color: #e6d8ff;
+  border-color: rgba(162, 56, 255, .36);
+  background: rgba(162, 56, 255, .09)
+}
+
+.tag-source.jiosaavn {
+  color: #d5fff4;
+  border-color: rgba(43, 197, 180, .36);
+  background: rgba(43, 197, 180, .09)
+}
+
+.tag-source.radio {
+  color: #ffe2cc;
+  border-color: rgba(255, 138, 61, .38);
+  background: rgba(255, 138, 61, .10)
+}
+
+.tag-live {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 94, 108, .48);
+  background: rgba(255, 72, 92, .16);
+  color: #ffd9df;
+  font-size: 8.5px;
+  font-weight: 850;
+  letter-spacing: .6px;
+  line-height: 1;
+  flex-shrink: 0
+}
+
+.search-result.audius-source:hover {
+  background: rgba(204, 15, 224, .052)
+}
+
+.search-result.deezer-source:hover {
+  background: rgba(162, 56, 255, .052)
+}
+
+.search-result.jiosaavn-source:hover {
+  background: rgba(43, 197, 180, .052)
+}
+
+.search-result.radio-source:hover {
+  background: rgba(255, 138, 61, .052)
+}
+
 .search-result.qq-source:hover {
   background: rgba(191, 214, 107, .052)
 }
@@ -2310,7 +2438,7 @@ body.simple-mode .mini-queue-popover {
   }
 }
 
-/* ---------- 空场 Home ---------- */
+/* ---------- Empty Home Dashboard ---------- */
 #empty-home {
   position: fixed;
   z-index: 4;
@@ -2455,12 +2583,14 @@ body.home-wallpaper-preview #canvas-container {
 
 .home-weather-pill {
   height: 28px;
-  padding: 0 10px;
+  max-width: 100%;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .10);
   background: rgba(255, 255, 255, .050);
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   color: rgba(255, 255, 255, .70);
   font-size: 11px;
   font-weight: 680
@@ -3492,7 +3622,7 @@ body.empty-home-active.controls-visible #empty-home {
   }
 }
 
-/* ---------- 顶部右侧按钮 ---------- */
+/* ---------- Top Right Buttons ---------- */
 #top-right {
   position: fixed;
   z-index: 10;
@@ -4940,7 +5070,7 @@ body.desktop-shell.empty-home-active.controls-visible #empty-home {
   color: rgba(255, 212, 170, .82)
 }
 
-/* ---------- 左下小封面 ---------- */
+/* ---------- Bottom-left Thumbnail ---------- */
 #thumb-wrap {
   position: fixed;
   z-index: 6;
@@ -5007,7 +5137,7 @@ body.desktop-shell.empty-home-active.controls-visible #empty-home {
   text-shadow: 0 0 16px rgba(244, 210, 138, .22)
 }
 
-/* ---------- 底部控件 ---------- */
+/* ---------- Bottom Controls ---------- */
 .control-glass-filter-svg {
   position: absolute;
   width: 0;
@@ -6739,12 +6869,12 @@ body:not(.controls-visible) .lyric-timing-control::before,
 }
 
 .quality-option.locked:not(.cap-locked) small::after {
-  content: ' · 需网易云SVIP';
+  content: ' · Cần VIP';
   color: rgba(244, 210, 138, .88)
 }
 
 .quality-option.cap-locked small::after {
-  content: ' · 已探测';
+  content: ' · Đã kiểm tra';
   color: rgba(168, 211, 255, .86)
 }
 
@@ -6976,10 +7106,11 @@ body:not(.controls-visible) .lyric-timing-control::before,
 
 .lyrics-word-icon {
   font-weight: 800;
-  font-size: 20px;
+  font-size: 13px;
   line-height: 1;
+  letter-spacing: -.02em;
   color: currentColor;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif
+  font-family: var(--font-sans)
 }
 
 #play-btn {
@@ -7188,7 +7319,7 @@ body.diy-mode #bottom-bar.stage-mode {
   }
 }
 
-/* ---------- 控制栏自适应实验：中轴固定 + 左右等宽弹性 ---------- */
+/* ---------- Adaptive Control Bar: Centered transport + flexible flanks ---------- */
 #bottom-bar,
 #bottom-bar.stage-mode,
 body.simple-mode #bottom-bar {
@@ -7537,7 +7668,7 @@ body.immersive-mode::after {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .16))
 }
 
-/* ---------- 试听提醒 ---------- */
+/* ---------- Trial Notice ---------- */
 #trial-banner {
   position: fixed;
   z-index: 8;
@@ -7601,7 +7732,7 @@ body.immersive-mode::after {
   color: #fff
 }
 
-/* ---------- 模态 ---------- */
+/* ---------- Modals ---------- */
 #login-guide-canvas {
   position: fixed;
   inset: 0;
@@ -7805,7 +7936,7 @@ body.login-guide-active #login-guide-canvas {
 .login-easter-egg-wish h1 {
   margin: 0 0 28px;
   color: rgba(255, 255, 255, .96);
-  font-family: SimHei, 'Microsoft YaHei', sans-serif;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
   font-size: clamp(42px, 6vw, 58px);
   font-weight: 900;
   line-height: 1;
@@ -7859,7 +7990,7 @@ body.login-guide-active #login-guide-canvas {
   background: rgba(255, 255, 255, .035);
   color: rgba(255, 255, 255, .94);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .055), 0 12px 28px rgba(0, 0, 0, .16);
-  font-family: SimHei, 'Microsoft YaHei', sans-serif;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
   font-size: 28px;
   font-weight: 800;
   transition: border-color .22s ease, background .22s ease, transform .22s ease, color .22s ease
@@ -7966,7 +8097,7 @@ body.login-guide-active #login-guide-canvas {
   justify-content: center;
   gap: .06em;
   color: #fff;
-  font-family: SimSun, SimHei, monospace;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", monospace;
   font-size: clamp(72px, 9.4vw, 132px);
   font-weight: 900;
   line-height: 1;
@@ -8139,7 +8270,7 @@ body.login-guide-active #login-guide-canvas {
 
 .login-easter-achievement-copy small {
   color: #ffd85a;
-  font-family: SimSun, 'Microsoft YaHei', monospace;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", monospace;
   font-size: 12px;
   font-weight: 900;
   line-height: 1;
@@ -8149,7 +8280,7 @@ body.login-guide-active #login-guide-canvas {
 .login-easter-achievement-copy b {
   overflow: hidden;
   color: #fff;
-  font-family: SimSun, SimHei, 'Microsoft YaHei', monospace;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", monospace;
   font-size: 17px;
   font-weight: 900;
   line-height: 1.1;
@@ -8369,7 +8500,7 @@ body.login-guide-active #login-guide-canvas {
   border-radius: 9px;
   background: rgba(92, 25, 31, .28);
   color: rgba(255, 226, 226, .78);
-  font: 700 11px/1 'Microsoft YaHei', sans-serif;
+  font: 700 11px/1 "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", sans-serif;
   letter-spacing: .05em;
   cursor: pointer;
   transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, opacity .18s ease
@@ -10827,7 +10958,7 @@ body.login-guide-active #login-guide-canvas {
   background: rgba(255, 255, 255, .045);
   color: rgba(255, 255, 255, .92);
   padding: 13px 14px;
-  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
   font-size: 12.5px;
   line-height: 1.65;
   outline: none;
@@ -10878,7 +11009,7 @@ body.login-guide-active #login-guide-canvas {
   box-shadow: 0 0 10px rgba(126, 226, 168, .50)
 }
 
-/* ---------- 加载/拖放 ---------- */
+/* ---------- Loading / Drag & Drop ---------- */
 #loading-overlay {
   position: fixed;
   inset: 0;
@@ -10926,7 +11057,7 @@ body.login-guide-active #login-guide-canvas {
   border-radius: 20px
 }
 
-/* ---------- AI 深度加载角标 ---------- */
+/* ---------- AI Depth Chip ---------- */
 #ai-depth-chip {
   position: fixed;
   z-index: 7;
@@ -11475,7 +11606,7 @@ body.login-guide-active #login-guide-canvas {
 }
 
 /* ============================================================ */
-/*  控制台 — 简化版                                              */
+/*  Visual FX Console                                              */
 /* ============================================================ */
 #fx-panel {
   position: fixed;
@@ -11877,7 +12008,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
   margin-top: 0
 }
 
-/* --- 预设卡片网格 --- */
+/* --- Preset Grid --- */
 .preset-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -11980,7 +12111,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 
 .preset-card[data-preset="6"] .pc-name,
 .preset-card[data-preset="6"] .pc-desc {
-  font-family: "黑体", "SimHei", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "SimHei", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
   font-weight: 800;
   letter-spacing: .4px
 }
@@ -11997,7 +12128,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 
 .preset-card[data-preset="6"] .pc-yui7w {
   color: #3257f7;
-  font-family: "Microsoft Yi Baiti", "SimHei", "Microsoft YaHei", sans-serif;
+  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
   font-weight: 900;
   font-style: italic;
   letter-spacing: .7px
@@ -12328,12 +12459,12 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
   color: rgba(255, 255, 255, .42)
 }
 
-/* --- 主滑块 --- */
+/* --- Main Sliders --- */
 .fx-slider {
   display: grid;
-  grid-template-columns: minmax(78px, 92px) minmax(0, 1fr) 44px 28px;
+  grid-template-columns: minmax(94px, 114px) minmax(0, 1fr) 44px 28px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   margin: 8px 0;
   padding: 9px 10px;
@@ -13564,7 +13695,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 
 .fx-font-grid button[data-font="stone-song"],
 .fx-font-grid button[data-font="bold-song"] {
-  font-family: "Source Han Serif SC", "Noto Serif SC", "STZhongsong", "SimSun", serif;
+  font-family: "Noto Serif", "Source Han Serif SC", "Noto Serif SC", "STZhongsong", "SimSun", serif;
   font-weight: 800
 }
 
@@ -13630,7 +13761,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
   letter-spacing: .35px
 }
 
-/* --- 开关组 --- */
+/* --- Toggle Grid --- */
 .fx-toggle-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13737,7 +13868,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
   cursor: not-allowed
 }
 
-/* --- 三态分段 --- */
+/* --- Segmented Controls --- */
 .fx-seg {
   display: flex;
   border-radius: 11px;
@@ -13816,7 +13947,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
   border-bottom: none
 }
 
-/* --- 高级折叠 --- */
+/* --- Advanced Fold --- */
 .fx-advanced {
   margin-top: 16px;
   border: 1px solid rgba(255, 255, 255, .055);
@@ -14025,14 +14156,16 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 .fx-mini-btn {
   flex: 1;
   height: 30px;
+  padding: 0 9px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, .12);
   background: rgba(255, 255, 255, .04);
   color: rgba(255, 255, 255, .78);
-  font-size: 11.5px;
+  font-size: 11px;
+  white-space: nowrap;
   cursor: pointer;
   font-family: inherit;
-  letter-spacing: .3px
+  letter-spacing: .15px
 }
 
 .fx-mini-btn:hover {
@@ -14342,7 +14475,7 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 }
 
 /* ============================================================ */
-/*  歌单/队列面板                                                 */
+/*  Playlist / Queue Panel                                         */
 /* ============================================================ */
 #playlist-panel {
   --playlist-panel-open-ms: var(--mineradio-playlist-panel-open-ms, 280ms);
@@ -16341,12 +16474,14 @@ html.control-glass-svg-ok #visual-guide-btn:hover {
 .fx-panel-tabs button {
   min-width: 0;
   height: 30px;
+  padding: 0 8px;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: rgba(255, 255, 255, .52);
   font: 700 11px/1 var(--font-sans);
-  letter-spacing: .02em;
+  letter-spacing: .01em;
+  white-space: nowrap;
   cursor: pointer;
   transition: background .18s, color .18s, box-shadow .18s, transform .18s;
 }
@@ -16533,7 +16668,7 @@ html.control-glass-svg-ok #visual-guide-btn:hover {
 }
 
 /* ============================================================ */
-/*  舞台歌词 (大字 + 3D 入场 + 呼吸)                              */
+/*  Stage Lyrics (3D + Breathing Motion)                           */
 /* ============================================================ */
 #stage-lyrics {
   display: none
@@ -16623,7 +16758,7 @@ html.control-glass-svg-ok #visual-guide-btn:hover {
 }
 
 /* ============================================================ */
-/*  手势 HUD + 手骨架                                            */
+/*  Gesture HUD + Hand Skeleton                                    */
 /* ============================================================ */
 .gesture-hud {
   position: fixed;
@@ -16806,7 +16941,7 @@ html.control-glass-svg-ok #visual-guide-btn:hover {
 }
 
 /* ============================================================ */
-/*  响应式                                                        */
+/*  Responsive                                                     */
 /* ============================================================ */
 @media (max-width:720px) {
 
@@ -16918,7 +17053,7 @@ body.panel-reordering .mini-queue-item.is-reordering {
   border-color: rgba(var(--fc-accent-rgb), .28) !important
 }
 
-/* 左侧歌单详情与整栏共用一条滚动轴：保留虚拟行性能，不再出现内嵌小滚动窗。 */
+/* Left playlist detail shares the outer panel scroll axis while keeping virtualized row performance. */
 #playlist-panel .pl-inline-detail {
   min-height: 0;
   display: block;
@@ -17090,13 +17225,15 @@ body.panel-reordering .mini-queue-item.is-reordering {
   display: none
 }
 
-.fx-console-toolbar .fx-panel-tabs button {
-  flex: 1 0 52px;
-  min-width: 52px;
+.fx-console-toolbar .fx-panel-tabs button,
+.fx-tab {
+  flex: 0 0 auto;
+  min-width: max-content;
   height: 27px;
-  padding: 0 7px;
+  padding: 0 10px;
   border-radius: 8px;
-  font-size: 10.5px
+  font-size: 10.5px;
+  white-space: nowrap
 }
 
 .fx-console-popover {
@@ -17341,10 +17478,11 @@ body.panel-reordering .mini-queue-item.is-reordering {
     top: auto
   }
 
-  .fx-console-toolbar .fx-panel-tabs button {
-    flex: 0 0 56px;
-    min-width: 56px;
-    padding: 0 8px
+  .fx-console-toolbar .fx-panel-tabs button,
+  .fx-tab {
+    flex: 0 0 auto;
+    min-width: max-content;
+    padding: 0 10px
   }
 }
 
@@ -18573,4 +18711,540 @@ body.desktop-shell.desktop-wallpaper-mode.diy-mode #bottom-bar.stage-mode {
   body.desktop-shell.desktop-wallpaper-mode.diy-mode #bottom-bar.stage-mode {
     width: calc(100vw - var(--desktop-safe-left) - var(--desktop-safe-right) - 24px);
   }
+}
+
+/* ---------- Import Playlist by URL & Sources/Account Status ---------- */
+#import-playlist-url-bar {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .03);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05)
+}
+
+.import-playlist-url-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .64);
+  letter-spacing: .01em
+}
+
+.import-playlist-url-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0
+}
+
+#import-playlist-url-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(0, 0, 0, .28);
+  color: rgba(255, 255, 255, .90);
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+  transition: border-color .18s ease, background .18s ease
+}
+
+#import-playlist-url-input:focus {
+  border-color: rgba(var(--fc-accent-rgb), .42);
+  background: rgba(0, 0, 0, .42)
+}
+
+#import-playlist-url-input::placeholder {
+  color: rgba(255, 255, 255, .30)
+}
+
+#import-playlist-url-btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--fc-accent-rgb), .32);
+  background: rgba(var(--fc-accent-rgb), .12);
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease
+}
+
+#import-playlist-url-btn:hover {
+  background: rgba(var(--fc-accent-rgb), .22);
+  border-color: rgba(var(--fc-accent-rgb), .52);
+  transform: translateY(-1px)
+}
+
+.source-status-section {
+  margin-bottom: 14px;
+  text-align: left
+}
+
+.source-status-heading {
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .44)
+}
+
+.source-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px
+}
+
+.source-status-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .075);
+  background: rgba(255, 255, 255, .028);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045)
+}
+
+.source-status-logo {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .06)
+}
+
+.source-status-card[data-source="ytmusic"] .source-status-logo {
+  background: rgba(255, 68, 68, .16);
+  border-color: rgba(255, 92, 92, .28);
+  color: #ffd3d3
+}
+
+.source-status-card[data-source="soundcloud"] .source-status-logo {
+  background: rgba(255, 125, 45, .16);
+  border-color: rgba(255, 145, 70, .28);
+  color: #ffe0cc
+}
+
+.source-status-card[data-source="nct"] .source-status-logo {
+  background: rgba(66, 175, 255, .16);
+  border-color: rgba(88, 188, 255, .28);
+  color: #d6efff
+}
+
+.source-status-card[data-source="lrclib"] .source-status-logo {
+  background: rgba(168, 128, 255, .16);
+  border-color: rgba(182, 148, 255, .28);
+  color: #ebe0ff
+}
+
+.source-status-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px
+}
+
+.source-status-copy b {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.source-status-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(112, 240, 176, .88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.source-status-badge::before {
+  content: '● ';
+  font-size: 8px;
+  vertical-align: 1px
+}
+
+@media (max-width:600px) {
+  .source-status-grid {
+    grid-template-columns: 1fr
+  }
+}
+
+/* ============================================================ */
+/*  Performance & Compositor Optimization                       */
+/* ============================================================ */
+
+/* 1. Kill hidden off-screen compositor layers & idle backdrop-filter blurs */
+#fx-panel:not(.show):not(.peek):not(.closing),
+#playlist-panel:not(.show):not(.peek):not(.pinned):not(.closing):not(.playlist-panel-closing),
+#upload-panel:not(.show):not(.closing),
+.modal-mask:not(.show),
+.volume-popover:not(.show),
+html.control-glass-svg-ok .volume-popover:not(.show),
+.quality-popover:not(.show),
+html.control-glass-svg-ok .quality-popover:not(.show),
+.lyric-timing-popover:not(.show),
+html.control-glass-svg-ok .lyric-timing-popover:not(.show),
+.mini-queue-popover:not(.show),
+html.control-glass-svg-ok .mini-queue-popover:not(.show),
+#search-results:not(.show),
+html.control-glass-svg-ok #search-results:not(.show),
+#search-area:not(.peek) .search-mode-tabs button,
+html.control-glass-svg-ok #search-area:not(.peek) .search-mode-tabs button,
+#upload-tip:not(.show),
+html.control-glass-svg-ok #upload-tip:not(.show),
+#trial-banner:not(.show),
+html.control-glass-svg-ok #trial-banner:not(.show),
+#gesture-hud:not(.show),
+#drop-overlay:not(.show),
+#drop-overlay:not(.show) .drop-text,
+html.control-glass-svg-ok #drop-overlay:not(.show) .drop-text,
+#free-camera-hint:not(.show),
+#cuefield-feedback:not(.show),
+html.control-glass-svg-ok #cuefield-feedback:not(.show),
+#visual-guide:not(.show) .visual-guide-card,
+html.control-glass-svg-ok #visual-guide:not(.show) .visual-guide-card,
+#cover-color-pop:not(.show),
+html.control-glass-svg-ok #cover-color-pop:not(.show),
+#color-lab-pop:not(.show),
+html.control-glass-svg-ok #color-lab-pop:not(.show),
+#hotkey-modal:not(.show),
+#update-entry:not(.show),
+#toast:not(.show),
+html.control-glass-svg-ok #toast:not(.show),
+#source-fallback-notice:not(.show),
+html.control-glass-svg-ok #source-fallback-notice:not(.show),
+.cookie-export-prompt:not(.show) .cookie-export-card,
+body:not(.desktop-wallpaper-mode) #desktop-mode-control-handle,
+body:not(.desktop-wallpaper-mode) #desktop-mode-control-panel,
+#top-right:not(:hover):not(:focus-within) .user-capsule-hide-btn:not(.on),
+html.control-glass-svg-ok #top-right:not(:hover):not(:focus-within) .user-capsule-hide-btn:not(.on) {
+  visibility: hidden;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+#fx-panel:not(.show):not(.peek):not(.closing) *,
+.modal-mask:not(.show) *,
+html.control-glass-svg-ok .modal-mask:not(.show) *,
+#playlist-panel:not(.show):not(.peek):not(.pinned):not(.closing):not(.playlist-panel-closing) *,
+#search-area:not(.peek) .search-mode-tabs * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+#fx-panel:not(.show):not(.peek):not(.closing),
+.modal-mask:not(.show) {
+  content-visibility: hidden
+}
+
+body:not(.empty-home-active) #empty-home,
+body.splash-active #empty-home,
+body.immersive-mode #empty-home {
+  visibility: hidden;
+  content-visibility: hidden;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+body:not(.empty-home-active) #empty-home *,
+body.splash-active #empty-home *,
+body.immersive-mode #empty-home * {
+  visibility: hidden;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+body.empty-home-active:not(.splash-active):not(.immersive-mode) #empty-home {
+  visibility: visible;
+  content-visibility: visible
+}
+
+#fx-panel.show,
+#fx-panel.peek,
+#fx-panel.closing,
+.modal-mask.show {
+  visibility: visible;
+  content-visibility: visible
+}
+
+#playlist-panel.show,
+#playlist-panel.peek,
+#playlist-panel.pinned,
+#playlist-panel.closing,
+#playlist-panel.playlist-panel-closing,
+#upload-panel.show,
+#upload-panel.closing,
+.mini-queue-popover.show,
+#search-results.show,
+#toast.show,
+#source-fallback-notice.show {
+  visibility: visible
+}
+
+/* Preserve hover/open/focus-within popover visibility & glass in default mode */
+.volume-popover.show,
+.quality-popover.show,
+.lyric-timing-popover.show,
+.volume-control.open:not(.sibling-suppressed):not(.handoff-closing) .volume-popover,
+.volume-control:hover:not(.sibling-suppressed):not(.handoff-closing) .volume-popover,
+.volume-control:focus-within:not(.sibling-suppressed):not(.handoff-closing) .volume-popover,
+.quality-control.open .quality-popover,
+.quality-control:hover .quality-popover,
+.quality-control:focus-within .quality-popover,
+.lyric-timing-control:hover:not(.closing) .lyric-timing-popover,
+.lyric-timing-control:focus-within:not(.closing) .lyric-timing-popover {
+  visibility: visible;
+  backdrop-filter: blur(22px) saturate(1.16) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.16) !important
+}
+
+#bottom-bar.soft-hidden .volume-popover,
+#bottom-bar.soft-hidden .quality-popover,
+#bottom-bar.soft-hidden .lyric-timing-popover,
+body:not(.controls-visible) .lyric-timing-popover {
+  visibility: hidden;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+/* 2. Eliminate nested backdrop-filter layers inside open #fx-panel & #bottom-bar #play-btn */
+#fx-panel *,
+html.control-glass-svg-ok #fx-panel *,
+#bottom-bar #play-btn,
+html.control-glass-svg-ok #bottom-bar #play-btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+/* 3. Pre-blurred ambient album backdrop (identical visual blur, zero per-frame blur pass) */
+#album-bg.preblurred,
+#album-bg-next.preblurred {
+  filter: none !important
+}
+
+/* 4. Ultra-Lite 2D Stage Mode (html.perf-ultra-lite / body.ultra-lite-2d) */
+html.perf-ultra-lite #album-bg,
+html.perf-ultra-lite #album-bg-next,
+body.ultra-lite-2d #album-bg,
+body.ultra-lite-2d #album-bg-next {
+  display: none !important;
+  filter: none !important
+}
+html.perf-ultra-lite *,
+html.perf-ultra-lite *::before,
+html.perf-ultra-lite *::after,
+body.ultra-lite-2d *,
+body.ultra-lite-2d *::before,
+body.ultra-lite-2d *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+html.perf-ultra-lite #canvas-container canvas,
+body.ultra-lite-2d #canvas-container canvas {
+  display: none !important
+}
+
+html.perf-ultra-lite #search-area.peek #search-box,
+html.perf-ultra-lite.control-glass-svg-ok #search-area.peek #search-box,
+body.ultra-lite-2d #search-area.peek #search-box,
+html.perf-ultra-lite #search-results.show,
+html.perf-ultra-lite.control-glass-svg-ok #search-results.show,
+body.ultra-lite-2d #search-results.show,
+html.perf-ultra-lite .search-mode-tabs button,
+html.perf-ultra-lite.control-glass-svg-ok .search-mode-tabs button,
+body.ultra-lite-2d .search-mode-tabs button,
+html.perf-ultra-lite .search-history-chip,
+html.perf-ultra-lite.control-glass-svg-ok .search-history-chip,
+body.ultra-lite-2d .search-history-chip,
+html.perf-ultra-lite .top-account-pill::before,
+html.perf-ultra-lite.control-glass-svg-ok .top-account-pill::before,
+body.ultra-lite-2d .top-account-pill::before,
+html.perf-ultra-lite .home-hero,
+html.perf-ultra-lite.control-glass-svg-ok .home-hero,
+body.ultra-lite-2d .home-hero,
+html.perf-ultra-lite .home-card,
+html.perf-ultra-lite.control-glass-svg-ok .home-card,
+body.ultra-lite-2d .home-card,
+html.perf-ultra-lite .home-tile,
+html.perf-ultra-lite.control-glass-svg-ok .home-tile,
+body.ultra-lite-2d .home-tile,
+html.perf-ultra-lite .home-mosaic-cell,
+html.perf-ultra-lite.control-glass-svg-ok .home-mosaic-cell,
+body.ultra-lite-2d .home-mosaic-cell,
+html.perf-ultra-lite #empty-home .home-insight-card,
+html.perf-ultra-lite #empty-home .home-discovery-strip,
+html.perf-ultra-lite #empty-home button,
+html.perf-ultra-lite #play-btn,
+body.ultra-lite-2d #play-btn,
+html.perf-ultra-lite #bottom-bar.visible,
+body.ultra-lite-2d #bottom-bar.visible,
+html.perf-ultra-lite #fx-panel,
+body.ultra-lite-2d #fx-panel,
+html.perf-ultra-lite #playlist-panel,
+body.ultra-lite-2d #playlist-panel,
+html.perf-ultra-lite #upload-panel,
+body.ultra-lite-2d #upload-panel,
+html.perf-ultra-lite .modal,
+body.ultra-lite-2d .modal,
+html.perf-ultra-lite #home-btn,
+body.ultra-lite-2d #home-btn,
+html.perf-ultra-lite #upload-btn,
+body.ultra-lite-2d #upload-btn,
+html.perf-ultra-lite #fx-fab,
+body.ultra-lite-2d #fx-fab,
+html.perf-ultra-lite .icon-btn:not(.multi-account),
+body.ultra-lite-2d .icon-btn:not(.multi-account),
+html.perf-ultra-lite.control-glass-svg-ok #home-btn,
+html.perf-ultra-lite.control-glass-svg-ok #upload-btn,
+html.perf-ultra-lite.control-glass-svg-ok #fx-fab,
+html.perf-ultra-lite.control-glass-svg-ok #top-right > button.icon-btn:not(.multi-account),
+html.perf-ultra-lite .volume-popover,
+html.perf-ultra-lite .volume-control .volume-popover,
+body.ultra-lite-2d .volume-popover,
+body.ultra-lite-2d .volume-control .volume-popover,
+html.perf-ultra-lite .quality-popover,
+html.perf-ultra-lite .quality-control .quality-popover,
+body.ultra-lite-2d .quality-popover,
+body.ultra-lite-2d .quality-control .quality-popover,
+html.perf-ultra-lite .lyric-timing-popover,
+html.perf-ultra-lite .lyric-timing-control .lyric-timing-popover,
+body.ultra-lite-2d .lyric-timing-popover,
+body.ultra-lite-2d .lyric-timing-control .lyric-timing-popover,
+html.perf-ultra-lite .mini-queue-popover,
+body.ultra-lite-2d .mini-queue-popover,
+html.perf-ultra-lite .control-source-switcher,
+body.ultra-lite-2d .control-source-switcher,
+html.perf-ultra-lite #toast,
+body.ultra-lite-2d #toast,
+html.perf-ultra-lite #source-fallback-notice,
+body.ultra-lite-2d #source-fallback-notice,
+html.perf-ultra-lite #ai-depth-chip,
+body.ultra-lite-2d #ai-depth-chip,
+html.perf-ultra-lite #beat-chip,
+body.ultra-lite-2d #beat-chip {
+  background: rgba(13, 16, 23, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important
+}
+
+#ultra-lite-stage {
+  display: none
+}
+
+body.ultra-lite-2d #ultra-lite-stage {
+  position: fixed;
+  inset: 0 0 112px 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px 24px;
+  background: radial-gradient(circle at 50% 38%, rgba(28, 34, 52, 0.72), #0b0d14 72%);
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  text-align: center;
+  pointer-events: none
+}
+
+body.ultra-lite-2d.empty-home-active #ultra-lite-stage,
+body.ultra-lite-2d.splash-active #ultra-lite-stage {
+  display: none
+}
+
+#ultra-lite-cover {
+  width: 220px;
+  height: 220px;
+  border-radius: 22px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.55)
+}
+
+#ultra-lite-title {
+  max-width: min(760px, 88vw);
+  margin: 0;
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #f6f8fc
+}
+
+#ultra-lite-artist {
+  max-width: min(680px, 84vw);
+  margin-top: -8px;
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(226, 232, 244, 0.62)
+}
+
+#ultra-lite-lyric-active {
+  max-width: min(840px, 90vw);
+  margin-top: 8px;
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-size: clamp(22px, 2.8vw, 34px);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45)
+}
+
+#ultra-lite-lyric-next {
+  max-width: min(760px, 86vw);
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-size: clamp(15px, 1.7vw, 20px);
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(226, 232, 244, 0.52)
+}
+
+/* 5. GPU-composited wave bars & layout containment */
+#home-wave-track span,
+.home-wave-track span {
+  height: 18px;
+  transform-origin: bottom center;
+  will-change: transform;
+  transition: transform .08s linear, opacity .08s linear
+}
+
+.home-card,
+.home-tile,
+.pl-card,
+.queue-item,
+.search-result,
+#fx-panel,
+#playlist-panel {
+  contain: layout style
 }

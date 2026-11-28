@@ -4,6 +4,7 @@ document.body.classList.add('splash-active');
 var splashAnimating = true;
 var splashCanvas = null, splashCtx = null;
 var splashGl = null, splashGlProgram = null, splashGlBuffer = null, splashGlUniforms = null;
+var splashResizeHandler = null;
 var splashW = 0, splashH = 0;
 var splashDust = [];
 var splashStreaks = [];
@@ -238,13 +239,15 @@ function drawMineradioSplashWebgl(elapsed) {
 (function initMineradioSplashCanvas() {
   splashCanvas = document.getElementById('splash-canvas');
   if (!splashCanvas) return;
-  if (!reduceSplashMotion && initMineradioSplashWebgl(splashCanvas)) {
+  var preferLiteSplash = !!(typeof isUltraLite2dMode === 'function' && isUltraLite2dMode());
+  if (!reduceSplashMotion && !preferLiteSplash && initMineradioSplashWebgl(splashCanvas)) {
     splashCtx = null;
   } else {
     splashCtx = splashCanvas.getContext('2d');
   }
   function resize() {
-    splashPixelRatio = Math.min(1.6, Math.max(1, window.devicePixelRatio || 1));
+    var dpr = window.devicePixelRatio || 1;
+    splashPixelRatio = preferLiteSplash ? Math.min(1.0, Math.max(0.75, dpr)) : Math.min(1.6, Math.max(1, dpr));
     splashW = window.innerWidth;
     splashH = window.innerHeight;
     splashCanvas.width = Math.max(1, Math.floor(splashW * splashPixelRatio));
@@ -301,10 +304,39 @@ function drawMineradioSplashWebgl(elapsed) {
       });
     }
   }
+  splashResizeHandler = resize;
   resize();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', splashResizeHandler);
   drawMineradioSplash();
 })();
+
+function disposeMineradioSplashCanvas() {
+  splashAnimating = false;
+  if (splashResizeHandler) {
+    window.removeEventListener('resize', splashResizeHandler);
+    splashResizeHandler = null;
+  }
+  if (splashGl) {
+    try {
+      if (splashGlBuffer) splashGl.deleteBuffer(splashGlBuffer);
+      if (splashGlProgram) splashGl.deleteProgram(splashGlProgram);
+      var loseExt = splashGl.getExtension && splashGl.getExtension('WEBGL_lose_context');
+      if (loseExt && typeof loseExt.loseContext === 'function') loseExt.loseContext();
+    } catch (e) { }
+  }
+  splashGl = null;
+  splashGlProgram = null;
+  splashGlBuffer = null;
+  splashGlUniforms = null;
+  splashCtx = null;
+  splashDust = [];
+  splashStreaks = [];
+  splashShards = [];
+  if (splashCanvas) {
+    splashCanvas.width = 1;
+    splashCanvas.height = 1;
+  }
+}
 
 function drawMineradioSplash() {
   if (!splashAnimating || (!splashCtx && !splashGl)) return;
@@ -610,7 +642,7 @@ function dismissSplash(opts) {
   if (instant) {
     s.classList.add('hide');
     s.style.display = 'none';
-    splashAnimating = false;
+    disposeMineradioSplashCanvas();
     document.body.classList.remove('splash-active');
     document.body.classList.remove('splash-revealing');
     revealIdleParticles(0, 520);
@@ -635,7 +667,7 @@ function dismissSplash(opts) {
 
   setTimeout(function () {
     s.classList.add('hide');
-    splashAnimating = false;
+    disposeMineradioSplashCanvas();
     document.body.classList.remove('splash-active');
     document.body.classList.remove('splash-revealing');
     if (s && s.parentNode) s.style.display = 'none';
@@ -652,7 +684,7 @@ function markSplashReadyToEnter() {
   s.classList.add('ready');
   s.setAttribute('role', 'button');
   s.setAttribute('tabindex', '0');
-  s.setAttribute('aria-label', '点击进入 Mineradio');
+  s.setAttribute('aria-label', 'Nhấp để vào Mineradio');
 }
 
 document.addEventListener('DOMContentLoaded', function () {

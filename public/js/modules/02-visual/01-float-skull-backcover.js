@@ -11,11 +11,11 @@ function createFloatLayer() {
   if (floatGroup) return;
   var fgeo = new THREE.BufferGeometry();
   floatPositionsArr = new Float32Array(FLOAT_COUNT * 3);
-  floatBaseArr = new Float32Array(FLOAT_COUNT * 3);  // 基准位置
-  floatPhaseArr = new Float32Array(FLOAT_COUNT * 3);  // 每粒子相位 (0..2π)
+  floatBaseArr = new Float32Array(FLOAT_COUNT * 3);  // Vị trí gốc
+  floatPhaseArr = new Float32Array(FLOAT_COUNT * 3);  // Pha mỗi hạt (0..2pi)
   floatColorArr = new Float32Array(FLOAT_COUNT * 3);
   var floatRandArr = new Float32Array(FLOAT_COUNT);
-  var floatAmpArr = new Float32Array(FLOAT_COUNT);      // 漂移幅度 (0.15-0.45)
+  var floatAmpArr = new Float32Array(FLOAT_COUNT);      // Biên độ trôi (0.15-0.45)
   for (var i = 0; i < FLOAT_COUNT; i++) {
     var halo = i < FLOAT_COUNT * 0.76;
     var bx, by, bz;
@@ -49,7 +49,7 @@ function createFloatLayer() {
   fgeo.setAttribute('aColor', new THREE.BufferAttribute(floatColorArr, 3));
   fgeo.setAttribute('aRand', new THREE.BufferAttribute(floatRandArr, 1));
 
-  // 把 amp + phase 存到 attribute 让 shader 端做漂移 (避免 JS 每帧改 buffer)
+  // Lưu amp + phase vào attribute để shader xử lý trôi (tránh JS sửa buffer mỗi khung hình)
   fgeo.setAttribute('aAmp', new THREE.BufferAttribute(floatAmpArr, 1));
   fgeo.setAttribute('aPhase', new THREE.BufferAttribute(floatPhaseArr, 3));
 
@@ -116,7 +116,7 @@ function destroyFloatLayer() {
 }
 
 // ============================================================
-//  安魂 — 3D 粒子建模层
+//  Chiêu Hồn — Lớp dựng hạt 3D
 // ============================================================
 var SKULL_PRESET_INDEX = 6;
 var SKULL_MODEL_BASE_ROTATION_X = -0.26;
@@ -681,12 +681,12 @@ function updateSkullParticleLayer(dt) {
 }
 
 // ============================================================
-//  封面背面粒子层 (v7.2)
-//   - 独立 Points, 放在 z=-1.5 (主封面平面背面)
-//   - 颜色取自封面镜像 UV
-//   - 慢呼吸 + 小幅 noise 漂移
-//   - 跟主粒子同步旋转 (在主循环里赋值)
-//   - 视角转到背面才能看到 — 不需要手动控制 visible
+//  Lớp hạt mặt sau ảnh bìa (v7.2)
+//   - Points độc lập, đặt ở z=-1.5 (mặt sau mặt phẳng bìa chính)
+//   - Lấy màu từ UV đối xứng của ảnh bìa
+//   - Nhịp thở chậm + trôi nhẹ theo noise
+//   - Xoay đồng bộ với hạt chính (gán trong vòng lặp chính)
+//   - Chỉ thấy khi xoay góc nhìn ra phía sau — không cần điều khiển visible thủ công
 // ============================================================
 var BACK_COVER_COUNT = 3000;
 var backCoverGroup = null;
@@ -698,18 +698,18 @@ function createBackCoverLayer() {
   var bp = new Float32Array(BACK_COVER_COUNT * 3);
   var bc = new Float32Array(BACK_COVER_COUNT * 3);
   var br = new Float32Array(BACK_COVER_COUNT);
-  var bu = new Float32Array(BACK_COVER_COUNT * 2);  // 镜像 UV 用于采样封面
+  var bu = new Float32Array(BACK_COVER_COUNT * 2);  // UV đối xứng để lấy mẫu ảnh bìa
   for (var i = 0; i < BACK_COVER_COUNT; i++) {
     var u = Math.random();
     var v = Math.random();
-    // 在 PLANE_SIZE 范围内分布
+    // Phân bố trong phạm vi PLANE_SIZE
     bp[i * 3] = (u - 0.5) * PLANE_SIZE;
     bp[i * 3 + 1] = (v - 0.5) * PLANE_SIZE;
-    bp[i * 3 + 2] = -1.5 - Math.random() * 0.4;  // 在主平面后方
-    bu[i * 2] = 1.0 - u;  // 镜像 X
+    bp[i * 3 + 2] = -1.5 - Math.random() * 0.4;  // Phía sau mặt phẳng chính
+    bu[i * 2] = 1.0 - u;  // Đối xứng trục X
     bu[i * 2 + 1] = v;
     br[i] = Math.random();
-    bc[i * 3] = 0.7; bc[i * 3 + 1] = 0.6; bc[i * 3 + 2] = 0.8;  // 占位
+    bc[i * 3] = 0.7; bc[i * 3 + 1] = 0.6; bc[i * 3 + 2] = 0.8;  // Màu giữ chỗ
   }
   bg.setAttribute('position', new THREE.BufferAttribute(bp, 3));
   bg.setAttribute('aColor', new THREE.BufferAttribute(bc, 3));
@@ -726,7 +726,7 @@ varying vec3 vC;
 varying float vA;
 void main(){
   vec3 pos = position;
-  // 缓慢呼吸
+  // Nhịp thở chậm
   pos.x += sin(uTime * 0.20 + aRand * 8.0) * 0.20;
   pos.y += cos(uTime * 0.18 + aRand * 6.0) * 0.22;
   pos.z += sin(uTime * 0.12 + aRand * 5.0) * 0.18 + uBass * 0.12 * sin(aRand * 11.0);
@@ -777,7 +777,7 @@ function destroyBackCoverLayer() {
 
 function refreshBackCoverColorsFromCanvas(coverCanvas) {
   if (!backCoverGroup || !coverCanvas || !backCoverColorArr) return;
-  var ctx = coverCanvas.getContext('2d');
+  var ctx = coverCanvas.getContext('2d', { willReadFrequently: true }) || coverCanvas.getContext('2d');
   var img = ctx.getImageData(0, 0, coverCanvas.width, coverCanvas.height).data;
   var w = coverCanvas.width, h = coverCanvas.height;
   var attr = backCoverGroup.geometry.attributes;
@@ -794,11 +794,11 @@ function refreshBackCoverColorsFromCanvas(coverCanvas) {
   attr.aColor.needsUpdate = true;
 }
 function updateFloatLayer(dt) {
-  // 漂移已在 shader 中完成, JS 不需要每帧改 buffer
+  // Trôi đã được xử lý trong shader, JS không cần sửa buffer mỗi khung hình
 }
 function refreshFloatColorsFromCover(coverCanvas) {
   if (!floatGroup || !coverCanvas) return;
-  var ctx = coverCanvas.getContext('2d');
+  var ctx = coverCanvas.getContext('2d', { willReadFrequently: true }) || coverCanvas.getContext('2d');
   var img = ctx.getImageData(0, 0, coverCanvas.width, coverCanvas.height).data;
   var w = coverCanvas.width, h = coverCanvas.height;
   for (var i = 0; i < FLOAT_COUNT; i++) {
@@ -823,4 +823,4 @@ function resetFloatColorsToIdle() {
 }
 
 // ============================================================
-//  舞台歌词系统 v9 — Three.js 文字平面, 跟随专辑粒子 3D 运动
+//  Hệ thống lời bài hát sân khấu v9 — Mặt phẳng chữ Three.js, chuyển động 3D theo hạt album

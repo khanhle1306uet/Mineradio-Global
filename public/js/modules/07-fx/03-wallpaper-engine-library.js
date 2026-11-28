@@ -275,7 +275,7 @@ function normalizeWallpaperEngineProject(item) {
     hasPreview: item.hasPreview === true,
     previewAnimated: item.previewAnimated === true,
     source: String(item.source || '').slice(0, 32),
-    sourceLabel: String(item.sourceLabel || '本地项目').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80),
+    sourceLabel: String(item.sourceLabel || 'Dự án cục bộ').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80),
     workshopId: String(item.workshopId || '').replace(/\D/g, '').slice(0, 32),
     propertyCount: Math.max(0, Math.min(256, Number(item.propertyCount) || 0)),
     audioPropertyCount: Math.max(0, Math.min(256, Number(item.audioPropertyCount) || 0)),
@@ -301,13 +301,13 @@ function wallpaperEngineMediaUrl(item, kind) {
 
 function wallpaperEngineProjectLabel(item) {
   item = item || {};
-  if (item.playable && item.mediaType === 'video') return 'Video · 动态播放';
-  if (item.playable && item.mediaType === 'image') return '图片 · 原图显示';
-  if (item.projectType === 'scene' && item.enginePlayable) return 'Scene · Wallpaper Engine 原生实时运行';
-  if (item.projectType === 'scene') return 'Scene · 预览（未找到有效 PKGV 场景包）';
-  if (item.projectType === 'web') return 'Web · 安全预览（未执行 HTML）';
-  if (item.projectType === 'application') return 'Application · 安全预览（未运行程序）';
-  return '本地项目 · 安全预览';
+  if (item.playable && item.mediaType === 'video') return 'Video · Phát động';
+  if (item.playable && item.mediaType === 'image') return 'Ảnh · Hiển thị ảnh gốc';
+  if (item.projectType === 'scene' && item.enginePlayable) return 'Scene · Wallpaper Engine chạy gốc thời gian thực';
+  if (item.projectType === 'scene') return 'Scene · Xem trước (không tìm thấy gói cảnh PKGV hợp lệ)';
+  if (item.projectType === 'web') return 'Web · Xem trước an toàn (không thực thi HTML)';
+  if (item.projectType === 'application') return 'Application · Xem trước an toàn (không chạy ứng dụng)';
+  return 'Dự án cục bộ · Xem trước an toàn';
 }
 
 function updateWallpaperEngineEntryUi(message) {
@@ -316,14 +316,14 @@ function updateWallpaperEngineEntryUi(message) {
   var active = !!wallpaperEngineSelection.active;
   if (value) {
     if (message) value.textContent = message;
-    else if (active && wallpaperEngineRuntimeError) value.textContent = wallpaperEngineRuntimeError + ' · 已显示原背景';
+    else if (active && wallpaperEngineRuntimeError) value.textContent = wallpaperEngineRuntimeError + ' · Đã hiện nền gốc';
     else if (active && wallpaperEngineSelection.kind === 'engine' && wallpaperEngineDesktopPreviewActive) {
-      value.textContent = (wallpaperEngineSelection.title || '已选择')
-        + (wallpaperEngineDesktopPreviewUsesAsset ? ' · 桌面被动模式 · 项目预览' : ' · 桌面被动模式 · 原背景');
+      value.textContent = (wallpaperEngineSelection.title || 'Đã chọn')
+        + (wallpaperEngineDesktopPreviewUsesAsset ? ' · Chế độ thụ động desktop · Xem trước dự án' : ' · Chế độ thụ động desktop · Nền gốc');
     }
-    else if (active && wallpaperEngineSelection.kind === 'engine') value.textContent = (wallpaperEngineSelection.title || '已选择') + ' · WE 引擎实时运行';
-    else if (active) value.textContent = (wallpaperEngineSelection.title || '已选择') + ' · 原背景保留';
-    else value.textContent = '未启用 · 原背景保留';
+    else if (active && wallpaperEngineSelection.kind === 'engine') value.textContent = (wallpaperEngineSelection.title || 'Đã chọn') + ' · Engine WE chạy thời gian thực';
+    else if (active) value.textContent = (wallpaperEngineSelection.title || 'Đã chọn') + ' · Giữ nền gốc';
+    else value.textContent = 'Chưa bật · Giữ nền gốc';
   }
   if (restore) restore.disabled = !active;
 }
@@ -902,7 +902,7 @@ window.__mineradioPrepareWallpaperEngineDesktopPreview = function (sessionId, re
   clearWallpaperEngineLayerMedia(0);
 
   if (!item || !item.hasPreview) {
-    updateWallpaperEngineEntryUi('桌面被动模式 · 已显示原背景');
+    updateWallpaperEngineEntryUi('Chế độ thụ động desktop · Đã hiện nền gốc');
     return Promise.resolve({
       ok: true,
       preview: false,
@@ -915,7 +915,7 @@ window.__mineradioPrepareWallpaperEngineDesktopPreview = function (sessionId, re
   var layer = document.getElementById('wallpaper-engine-layer');
   var image = document.getElementById('wallpaper-engine-image');
   if (!layer || !image) {
-    updateWallpaperEngineEntryUi('桌面被动模式 · 已显示原背景');
+    updateWallpaperEngineEntryUi('Chế độ thụ động desktop · Đã hiện nền gốc');
     return Promise.resolve({
       ok: true,
       preview: false,
@@ -925,7 +925,7 @@ window.__mineradioPrepareWallpaperEngineDesktopPreview = function (sessionId, re
     });
   }
 
-  updateWallpaperEngineEntryUi('正在准备桌面壁纸预览…');
+  updateWallpaperEngineEntryUi('Đang chuẩn bị xem trước hình nền desktop…');
   return new Promise(function (resolve) {
     var settled = false;
     var timer = 0;
@@ -950,7 +950,7 @@ window.__mineradioPrepareWallpaperEngineDesktopPreview = function (sessionId, re
       }
       restoreOriginalBackgroundAfterWallpaperEngine();
       clearWallpaperEngineLayerMedia(0);
-      updateWallpaperEngineEntryUi('桌面被动模式 · 已显示原背景');
+      updateWallpaperEngineEntryUi('Chế độ thụ động desktop · Đã hiện nền gốc');
       finish({
         ok: true,
         preview: false,
@@ -975,7 +975,7 @@ window.__mineradioPrepareWallpaperEngineDesktopPreview = function (sessionId, re
       }
       wallpaperEngineDesktopPreviewUsesAsset = true;
       wallpaperEngineLayerReady('image', token);
-      updateWallpaperEngineEntryUi('桌面被动模式 · 项目预览');
+      updateWallpaperEngineEntryUi('Chế độ thụ động desktop · Xem trước dự án');
       finish({
         ok: true,
         preview: true,
@@ -1405,25 +1405,25 @@ function wallpaperEnginePlayWasInterrupted(error) {
 
 function wallpaperEngineRuntimeErrorText(error) {
   var code = String(error && (error.code || error.message) || error || '');
-  if (/WALLPAPER_ENGINE_HOST_ELEVATED/.test(code)) return 'Mineradio 正以管理员身份运行，无法捕获 WE 实时窗口；请取消“以管理员身份运行”后重启播放器';
-  if (/WALLPAPER_ENGINE_NOT_INSTALLED/.test(code)) return '未找到 Wallpaper Engine 本体';
-  if (/WALLPAPER_ENGINE_SIGNATURE_INVALID/.test(code)) return 'Wallpaper Engine 运行时签名无效';
-  if (/WALLPAPER_ENGINE_WINDOW_CLOSE_FAILED/.test(code)) return '上一次 Mineradio 实时壁纸窗口仍在收尾，请稍后重试；Wallpaper Engine 本体会保留';
-  if (/WALLPAPER_ENGINE_DWM_SURFACE_FAILED|WALLPAPER_ENGINE_PARALLAX_RELAY_FAILED/.test(code)) return 'WE 原生鼠标视差连接失败，本次会话已关闭；请再次点击重连';
-  if (/WALLPAPER_ENGINE_CONTROL_FAILED/.test(code)) return 'WE 场景控制暂时未就绪，请稍后重试';
-  if (/WALLPAPER_ENGINE_WINDOW_TIMEOUT/.test(code)) return 'WE 场景窗口启动超时';
-  if (/WALLPAPER_ENGINE_CAPTURE_UNAVAILABLE|WALLPAPER_CAPTURE_UNSUPPORTED/.test(code)) return '当前系统不支持实时窗口捕获';
-  if (/InvalidStateError/.test(code)) return 'WE 实时画面连接需要 Mineradio 保持在前台';
-  if (/NotAllowedError|Permission denied|PermissionDismissed/i.test(code)) return 'WE 实时画面捕获权限被拒绝';
-  if (/NotReadableError/.test(code)) return 'WE 实时捕获通道暂时忙，已清理本次会话；请再次点击重连';
-  if (/WALLPAPER_ENGINE_REFRESH_SUPERSEDED/.test(code)) return 'WE 实时窗口正在切换，请重试';
-  if (/WALLPAPER_CAPTURE_PREPARE_TIMEOUT/.test(code)) return 'WE 实时画面连接超时';
-  if (/WALLPAPER_CAPTURE_PREPARE_HANDLER_MISSING|WALLPAPER_CAPTURE_PREPARED_STREAM_MISSING/.test(code)) return 'WE 实时画面连接尚未准备完成';
-  if (/WALLPAPER_CAPTURE_FAILED|WALLPAPER_CAPTURE_STREAM_EMPTY/.test(code)) return 'WE 实时画面连接失败';
-  if (/WALLPAPER_SCENE_PACKAGE_INVALID/.test(code)) return '所选 .pkg/.pak 不是有效的 Wallpaper Engine PKGV 场景包';
-  if (/WALLPAPER_SCENE_MANIFEST_INVALID/.test(code)) return '该场景缺少有效的 project.json';
-  if (/WALLPAPER_SCENE_NOT_FOUND/.test(code)) return '没有找到该项目的有效场景包';
-  return 'WE 引擎运行失败';
+  if (/WALLPAPER_ENGINE_HOST_ELEVATED/.test(code)) return 'Mineradio đang chạy với quyền Quản trị viên nên không thể thu cửa sổ WE thời gian thực; vui lòng bỏ chọn "Chạy với quyền quản trị viên" rồi khởi động lại trình phát';
+  if (/WALLPAPER_ENGINE_NOT_INSTALLED/.test(code)) return 'Không tìm thấy ứng dụng gốc Wallpaper Engine';
+  if (/WALLPAPER_ENGINE_SIGNATURE_INVALID/.test(code)) return 'Chữ ký thời gian chạy Wallpaper Engine không hợp lệ';
+  if (/WALLPAPER_ENGINE_WINDOW_CLOSE_FAILED/.test(code)) return 'Cửa sổ hình nền thời gian thực Mineradio trước đó vẫn đang đóng, vui lòng thử lại sau; ứng dụng Wallpaper Engine vẫn được giữ lại';
+  if (/WALLPAPER_ENGINE_DWM_SURFACE_FAILED|WALLPAPER_ENGINE_PARALLAX_RELAY_FAILED/.test(code)) return 'Kết nối thị sai chuột gốc WE thất bại, phiên này đã đóng; hãy nhấp lại để kết nối lại';
+  if (/WALLPAPER_ENGINE_CONTROL_FAILED/.test(code)) return 'Điều khiển cảnh WE tạm thời chưa sẵn sàng, vui lòng thử lại sau';
+  if (/WALLPAPER_ENGINE_WINDOW_TIMEOUT/.test(code)) return 'Quá thời gian khởi động cửa sổ cảnh WE';
+  if (/WALLPAPER_ENGINE_CAPTURE_UNAVAILABLE|WALLPAPER_CAPTURE_UNSUPPORTED/.test(code)) return 'Hệ thống hiện tại không hỗ trợ thu cửa sổ thời gian thực';
+  if (/InvalidStateError/.test(code)) return 'Kết nối hình ảnh thời gian thực WE yêu cầu Mineradio luôn ở tiền cảnh';
+  if (/NotAllowedError|Permission denied|PermissionDismissed/i.test(code)) return 'Quyền thu hình ảnh thời gian thực WE bị từ chối';
+  if (/NotReadableError/.test(code)) return 'Kênh thu thời gian thực WE tạm bận, đã dọn phiên hiện tại; hãy nhấp lại để kết nối lại';
+  if (/WALLPAPER_ENGINE_REFRESH_SUPERSEDED/.test(code)) return 'Cửa sổ thời gian thực WE đang chuyển đổi, vui lòng thử lại';
+  if (/WALLPAPER_CAPTURE_PREPARE_TIMEOUT/.test(code)) return 'Quá thời gian kết nối hình ảnh thời gian thực WE';
+  if (/WALLPAPER_CAPTURE_PREPARE_HANDLER_MISSING|WALLPAPER_CAPTURE_PREPARED_STREAM_MISSING/.test(code)) return 'Kết nối hình ảnh thời gian thực WE chưa sẵn sàng';
+  if (/WALLPAPER_CAPTURE_FAILED|WALLPAPER_CAPTURE_STREAM_EMPTY/.test(code)) return 'Kết nối hình ảnh thời gian thực WE thất bại';
+  if (/WALLPAPER_SCENE_PACKAGE_INVALID/.test(code)) return 'Tệp .pkg/.pak đã chọn không phải gói cảnh PKGV Wallpaper Engine hợp lệ';
+  if (/WALLPAPER_SCENE_MANIFEST_INVALID/.test(code)) return 'Cảnh này thiếu tệp project.json hợp lệ';
+  if (/WALLPAPER_SCENE_NOT_FOUND/.test(code)) return 'Không tìm thấy gói cảnh hợp lệ cho dự án này';
+  return 'Chạy engine WE thất bại';
 }
 
 function requestWallpaperEngineVideoPlayback(video, item, kind, token, revealLayer, attempt) {
@@ -1564,7 +1564,7 @@ function wallpaperEngineLayerFailed(item, attemptedKind, token) {
       wallpaperEngineRuntimeError = '';
       restoreOriginalBackgroundAfterWallpaperEngine();
       clearWallpaperEngineLayerMedia(0);
-      updateWallpaperEngineEntryUi('正在恢复 ' + (item && item.title || 'Wallpaper Engine') + '…');
+      updateWallpaperEngineEntryUi('Đang khôi phục ' + (item && item.title || 'Wallpaper Engine') + '…');
       Promise.resolve(nativeStopPromise).finally(function () {
         if (!wallpaperEngineHostRecoveryInFlight || wallpaperEngineHostRecoveryRetryTimer) return;
         wallpaperEngineHostRecoveryRetryTimer = setTimeout(function () {
@@ -1584,24 +1584,24 @@ function wallpaperEngineLayerFailed(item, attemptedKind, token) {
   if ((attemptedKind === 'media' || attemptedKind === 'engine') && item && item.hasPreview) {
     wallpaperEngineSelection.kind = 'preview';
     wallpaperEngineSelection.mediaType = 'image';
-    showToast(attemptedKind === 'engine' ? ((wallpaperEngineRuntimeError || 'Wallpaper Engine 实时运行失败') + '，已切换到项目预览；再次点击可重试') : '动态媒体解码失败，已切换到安全预览');
+    showToast(attemptedKind === 'engine' ? ((wallpaperEngineRuntimeError || 'Wallpaper Engine chạy thời gian thực thất bại') + ', đã chuyển sang xem trước dự án; nhấp lại để thử lại') : 'Giải mã phương tiện động thất bại, đã chuyển sang xem trước an toàn');
     applyWallpaperEngineBackground(item, true);
     return;
   }
-  wallpaperEngineRuntimeError = attemptedKind === 'engine' ? 'WE 引擎运行失败' : '媒体不可用';
+  wallpaperEngineRuntimeError = attemptedKind === 'engine' ? 'Chạy engine WE thất bại' : 'Phương tiện không khả dụng';
   restoreOriginalBackgroundAfterWallpaperEngine();
   clearWallpaperEngineLayerMedia(0);
   updateWallpaperEngineEntryUi();
-  showToast('壁纸媒体不可用，已恢复原背景');
+  showToast('Phương tiện hình nền không khả dụng, đã khôi phục nền gốc');
 }
 
 function applyWallpaperEngineBackground(item, quiet) {
   item = item || wallpaperEngineProjectById(wallpaperEngineSelection.id);
   if (!item || !wallpaperEngineSelection.active) {
-    wallpaperEngineRuntimeError = item ? '' : '项目离线';
+    wallpaperEngineRuntimeError = item ? '' : 'Dự án ngoại tuyến';
     restoreOriginalBackgroundAfterWallpaperEngine();
     clearWallpaperEngineLayerMedia(0);
-    updateWallpaperEngineEntryUi(item ? '' : '项目离线 · 已显示原背景');
+    updateWallpaperEngineEntryUi(item ? '' : 'Dự án ngoại tuyến · Đã hiện nền gốc');
     return false;
   }
   var kind = wallpaperEngineSelection.kind === 'engine' && item.enginePlayable
@@ -1620,7 +1620,7 @@ function applyWallpaperEngineBackground(item, quiet) {
   if (kind !== 'engine') stopWallpaperEngineNativeSession();
   restoreOriginalBackgroundAfterWallpaperEngine();
   if (!layer || !image || !video) return false;
-  updateWallpaperEngineEntryUi('正在加载 ' + (item.title || '壁纸') + '…');
+  updateWallpaperEngineEntryUi('Đang tải ' + (item.title || 'hình nền') + '…');
 
   function beginWallpaperEngineMediaLoad() {
     if (token !== wallpaperEngineLayerToken || !wallpaperEngineSelection.active || wallpaperEngineSelection.id !== item.id) return;
@@ -1663,14 +1663,14 @@ function applyWallpaperEngineBackground(item, quiet) {
     clearWallpaperEngineLayerMedia(0);
     beginWallpaperEngineMediaLoad();
   }
-  if (!quiet) showToast(kind === 'engine' ? '正在用 Wallpaper Engine 原生引擎载入 Scene…' : (kind === 'media' ? 'Wallpaper Engine 壁纸已启用' : '已启用安全预览，原背景仍保留'));
+  if (!quiet) showToast(kind === 'engine' ? 'Đang nạp Scene bằng engine gốc Wallpaper Engine…' : (kind === 'media' ? 'Đã bật hình nền Wallpaper Engine' : 'Đã bật xem trước an toàn, vẫn giữ nền gốc'));
   return true;
 }
 
 function activateWallpaperEngineItem(id) {
   var item = wallpaperEngineProjectById(id);
   if (!item || (!item.playable && !item.enginePlayable && !item.hasPreview)) {
-    showToast('该项目没有可安全导入的媒体');
+    showToast('Dự án này không có phương tiện để nhập an toàn');
     return;
   }
   wallpaperEngineSelection = normalizeWallpaperEngineSelection({
@@ -1721,7 +1721,7 @@ function deactivateWallpaperEngineBackground(quiet) {
   clearWallpaperEngineLayerMedia(0);
   updateWallpaperEngineEntryUi();
   renderWallpaperEngineLibrary();
-  if (!quiet) showToast('已恢复原背景媒体，原设置没有被覆盖');
+  if (!quiet) showToast('Đã khôi phục phương tiện nền gốc, cài đặt gốc không bị ghi đè');
 }
 
 function restartWallpaperEngineAfterHostBoundsChange() {
@@ -1742,7 +1742,7 @@ function restartWallpaperEngineAfterHostBoundsChange() {
   wallpaperEngineHostRecoveryInFlight = true;
   wallpaperEngineHostRecoveryAttempt += 1;
   wallpaperEngineRuntimeError = '';
-  updateWallpaperEngineEntryUi('正在恢复 ' + (item.title || 'Wallpaper Engine') + '…');
+  updateWallpaperEngineEntryUi('Đang khôi phục ' + (item.title || 'Wallpaper Engine') + '…');
   startWallpaperEngineNativeBackground(item, token).catch(function (error) {
     if (token !== wallpaperEngineLayerToken) return;
     if (wallpaperEngineNativeHostUnavailable() || /WALLPAPER_ENGINE_START_SUPERSEDED/.test(String(error && (error.code || error.message) || error || ''))) return;
@@ -1805,7 +1805,7 @@ function wallpaperEngineFilteredProjects() {
     var activeB = wallpaperEngineSelection.active && wallpaperEngineSelection.id === b.id ? 1 : 0;
     var favA = favoriteWallpaperEngineIds.has(a.id) ? 1 : 0;
     var favB = favoriteWallpaperEngineIds.has(b.id) ? 1 : 0;
-    return activeB - activeA || favB - favA || Number(b.playable) - Number(a.playable) || Number(b.enginePlayable) - Number(a.enginePlayable) || a.title.localeCompare(b.title, 'zh-CN');
+    return activeB - activeA || favB - favA || Number(b.playable) - Number(a.playable) || Number(b.enginePlayable) - Number(a.enginePlayable) || a.title.localeCompare(b.title, 'vi-VN');
   });
 }
 
@@ -1889,8 +1889,8 @@ function renderWallpaperEngineManualRoots() {
   var roots = wallpaperEngineLibrarySnapshot && Array.isArray(wallpaperEngineLibrarySnapshot.manualRoots)
     ? wallpaperEngineLibrarySnapshot.manualRoots : [];
   host.innerHTML = roots.map(function (root) {
-    return '<span class="wallpaper-engine-root-chip"><span title="手动导入目录">' + escHtml(root.name || '导入目录') + '</span>' +
-      '<button type="button" data-wallpaper-action="remove-root" data-root-id="' + escHtml(root.id || '') + '" title="移除此索引目录">×</button></span>';
+    return '<span class="wallpaper-engine-root-chip"><span title="Thư mục nhập thủ công">' + escHtml(root.name || 'Thư mục đã nhập') + '</span>' +
+      '<button type="button" data-wallpaper-action="remove-root" data-root-id="' + escHtml(root.id || '') + '" title="Gỡ thư mục chỉ mục này">×</button></span>';
   }).join('');
 }
 
@@ -1905,12 +1905,12 @@ function renderWallpaperEngineLibrary(preserveRenderLimit) {
   if (!preserveRenderLimit) wallpaperEngineRenderLimit = WALLPAPER_ENGINE_RENDER_BATCH;
   disconnectWallpaperEnginePreviewObserver();
   if (wallpaperEngineLibraryBusy) {
-    grid.innerHTML = '<div class="wallpaper-engine-empty">正在读取 project.json 元数据，不扫描 94GB 素材文件…</div>';
+    grid.innerHTML = '<div class="wallpaper-engine-empty">Đang đọc siêu dữ liệu project.json, không quét 94GB tệp tài nguyên…</div>';
     return;
   }
   var items = wallpaperEngineFilteredProjects();
   if (!items.length) {
-    grid.innerHTML = '<div class="wallpaper-engine-empty">' + (wallpaperEngineProjects.length ? '没有符合筛选条件的壁纸' : '没有识别到 Wallpaper Engine 项目<br>可以点击“导入目录”手动选择项目或素材库') + '</div>';
+    grid.innerHTML = '<div class="wallpaper-engine-empty">' + (wallpaperEngineProjects.length ? 'Không có hình nền phù hợp với bộ lọc' : 'Không nhận diện được dự án Wallpaper Engine nào<br>Bạn có thể nhấp "Nhập thư mục" để chọn dự án hoặc thư viện thủ công') + '</div>';
     return;
   }
   var visibleItems = items.slice(0, wallpaperEngineRenderLimit);
@@ -1920,13 +1920,13 @@ function renderWallpaperEngineLibrary(preserveRenderLimit) {
     var preview = item.hasPreview ? wallpaperEngineMediaUrl(item, 'preview') : '';
     return '<article class="wallpaper-engine-card' + (favorite ? ' favorite' : '') + (active ? ' active' : '') + '" tabindex="0" role="button" data-wallpaper-id="' + item.id + '">' +
       (preview ? '<img class="wallpaper-engine-card-preview" data-src="' + escHtml(preview) + '" data-animated="' + (item.previewAnimated ? '1' : '0') + '" alt="" loading="lazy" decoding="async">' : '<div class="wallpaper-engine-card-placeholder"></div>') +
-      '<button class="wallpaper-engine-card-star' + (favorite ? ' active' : '') + '" type="button" data-wallpaper-action="favorite" data-wallpaper-id="' + item.id + '" title="' + (favorite ? '取消星标' : '星标并置顶') + '">' + (favorite ? '★' : '☆') + '</button>' +
-      '<button class="wallpaper-engine-card-settings" type="button" data-wallpaper-action="details" data-wallpaper-id="' + item.id + '" title="读取项目设置">⚙</button>' +
-      '<button class="wallpaper-engine-card-hide" type="button" data-wallpaper-action="hide" data-wallpaper-id="' + item.id + '" title="从列表隐藏">×</button>' +
+      '<button class="wallpaper-engine-card-star' + (favorite ? ' active' : '') + '" type="button" data-wallpaper-action="favorite" data-wallpaper-id="' + item.id + '" title="' + (favorite ? 'Bỏ gắn sao' : 'Gắn sao & ghim lên đầu') + '">' + (favorite ? '★' : '☆') + '</button>' +
+      '<button class="wallpaper-engine-card-settings" type="button" data-wallpaper-action="details" data-wallpaper-id="' + item.id + '" title="Đọc cài đặt dự án">⚙</button>' +
+      '<button class="wallpaper-engine-card-hide" type="button" data-wallpaper-action="hide" data-wallpaper-id="' + item.id + '" title="Ẩn khỏi danh sách">×</button>' +
       '<div class="wallpaper-engine-card-meta">' + escHtml(item.title) + '<small>' + escHtml(wallpaperEngineProjectLabel(item)) + '</small></div>' +
       '</article>';
   }).join('') + (visibleItems.length < items.length
-    ? '<button type="button" class="wallpaper-engine-load-more" data-wallpaper-action="load-more">继续加载 ' + visibleItems.length + ' / ' + items.length + '</button>'
+    ? '<button type="button" class="wallpaper-engine-load-more" data-wallpaper-action="load-more">Tải thêm ' + visibleItems.length + ' / ' + items.length + '</button>'
     : '');
   observeWallpaperEnginePreviews();
 }
@@ -1947,7 +1947,7 @@ function normalizeWallpaperEngineProjectDetails(details) {
       var optionValue = option.value;
       if (typeof optionValue !== 'boolean' && typeof optionValue !== 'number' && typeof optionValue !== 'string') return null;
       return {
-        label: String(option.label || '选项').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 160),
+        label: String(option.label || 'Tùy chọn').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 160),
         value: optionValue
       };
     }).filter(Boolean) : [];
@@ -1978,10 +1978,10 @@ function wallpaperEnginePropertyValueLabel(property) {
     var selected = property.options.find(function (option) { return String(option.value) === String(property.value); });
     if (selected) return selected.label;
   }
-  if (typeof property.value === 'boolean') return property.value ? '开启' : '关闭';
+  if (typeof property.value === 'boolean') return property.value ? 'Bật' : 'Tắt';
   if (typeof property.value === 'number') return String(Math.round(property.value * 1000) / 1000);
   if (typeof property.value === 'string' && property.value) return property.value;
-  return '未设置';
+  return 'Chưa đặt';
 }
 
 function renderWallpaperEngineProjectDetails(details, error) {
@@ -1995,33 +1995,33 @@ function renderWallpaperEngineProjectDetails(details, error) {
   drawer.classList.add('show');
   drawer.setAttribute('aria-hidden', 'false');
   if (error) {
-    title.textContent = '项目设置';
+    title.textContent = 'Cài đặt dự án';
     summary.textContent = error;
-    properties.innerHTML = '<div class="wallpaper-engine-details-empty">无法读取此项目的 project.json 设置。</div>';
+    properties.innerHTML = '<div class="wallpaper-engine-details-empty">Không thể đọc cài đặt project.json của dự án này.</div>';
     if (weButton) weButton.disabled = true;
     if (workshopButton) workshopButton.disabled = true;
     return;
   }
   if (!details) {
-    title.textContent = '正在读取项目设置…';
-    summary.textContent = '只读取 project.json 元数据，不解包大型 Scene 文件。';
-    properties.innerHTML = '<div class="wallpaper-engine-details-empty">读取中…</div>';
+    title.textContent = 'Đang đọc cài đặt dự án…';
+    summary.textContent = 'Chỉ đọc siêu dữ liệu project.json, không giải nén tệp Scene dung lượng lớn.';
+    properties.innerHTML = '<div class="wallpaper-engine-details-empty">Đang đọc…</div>';
     if (weButton) weButton.disabled = true;
     if (workshopButton) workshopButton.disabled = true;
     return;
   }
   title.textContent = details.title;
-  summary.textContent = '已读取 ' + details.propertyCount + ' 项设置 · 检测到 ' + details.audioPropertyCount +
-    ' 项音频控制 · 每次加载自动静音 ' + details.mutedAudioPropertyCount + ' 项';
+  summary.textContent = 'Đã đọc ' + details.propertyCount + ' mục cài đặt · Phát hiện ' + details.audioPropertyCount +
+    ' điều khiển âm thanh · Tự động tắt tiếng mỗi lần tải ' + details.mutedAudioPropertyCount + ' mục';
   properties.innerHTML = details.properties.length ? details.properties.map(function (property) {
     var badge = property.audio
-      ? '<span class="wallpaper-engine-property-badge' + (property.autoMuted ? '' : ' warning') + '">' + (property.autoMuted ? '加载时静音' : '音频相关') + '</span>'
+      ? '<span class="wallpaper-engine-property-badge' + (property.autoMuted ? '' : ' warning') + '">' + (property.autoMuted ? 'Tắt tiếng khi tải' : 'Liên quan âm thanh') + '</span>'
       : '';
     return '<div class="wallpaper-engine-property-row">' +
       '<div class="wallpaper-engine-property-copy"><strong>' + escHtml(property.label) + '</strong><small>' +
       escHtml(property.key + ' · ' + property.type) + '</small></div>' +
       badge + '<span class="wallpaper-engine-property-value">' + escHtml(wallpaperEnginePropertyValueLabel(property)) + '</span></div>';
-  }).join('') : '<div class="wallpaper-engine-details-empty">这个项目没有声明可调整的用户属性。</div>';
+  }).join('') : '<div class="wallpaper-engine-details-empty">Dự án này không khai báo thuộc tính người dùng có thể chỉnh sửa.</div>';
   var canOpen = /^\d{5,32}$/.test(details.workshopId);
   if (weButton) weButton.disabled = !canOpen;
   if (workshopButton) workshopButton.disabled = !canOpen;
@@ -2033,18 +2033,18 @@ async function showWallpaperEngineProjectDetails(id) {
   wallpaperEngineProjectDetailsId = id;
   renderWallpaperEngineProjectDetails(null, '');
   if (!api || typeof api.getWallpaperEngineProjectDetails !== 'function') {
-    renderWallpaperEngineProjectDetails(null, '当前环境不支持读取 Wallpaper Engine 项目设置');
+    renderWallpaperEngineProjectDetails(null, 'Môi trường hiện tại không hỗ trợ đọc cài đặt dự án Wallpaper Engine');
     return;
   }
   try {
     var response = await api.getWallpaperEngineProjectDetails(id);
     if (wallpaperEngineProjectDetailsId !== id) return;
-    if (!response || response.ok === false) throw new Error(response && response.error || '读取失败');
+    if (!response || response.ok === false) throw new Error(response && response.error || 'Đọc thất bại');
     var details = normalizeWallpaperEngineProjectDetails(response);
-    if (!details) throw new Error('项目设置格式无效');
+    if (!details) throw new Error('Định dạng cài đặt dự án không hợp lệ');
     renderWallpaperEngineProjectDetails(details, '');
   } catch (error) {
-    if (wallpaperEngineProjectDetailsId === id) renderWallpaperEngineProjectDetails(null, error.message || '读取失败');
+    if (wallpaperEngineProjectDetailsId === id) renderWallpaperEngineProjectDetails(null, error.message || 'Đọc thất bại');
   }
 }
 
@@ -2063,14 +2063,14 @@ async function launchWallpaperEngineProjectDetails(target) {
   if (!id || !api || typeof api.openWallpaperEngineProjectDetails !== 'function') return;
   try {
     var response = await api.openWallpaperEngineProjectDetails(id, target === 'workshop' ? 'workshop' : 'we');
-    if (!response || response.ok === false) throw new Error(response && response.error || '打开失败');
-    if (response.opened === 'wallpaper-engine') showToast('已在 Wallpaper Engine 中定位此壁纸；可打开项目设置栏调整');
-    else if (response.fallback) showToast('当前 WE 版本无法直接定位，已打开创意工坊详情');
-    else showToast('已打开创意工坊详情');
+    if (!response || response.ok === false) throw new Error(response && response.error || 'Mở thất bại');
+    if (response.opened === 'wallpaper-engine') showToast('Đã định vị hình nền này trong Wallpaper Engine; có thể mở bảng cài đặt dự án để chỉnh');
+    else if (response.fallback) showToast('Phiên bản WE hiện tại không thể định vị trực tiếp, đã mở chi tiết Workshop');
+    else showToast('Đã mở chi tiết Workshop');
   } catch (error) {
     showToast(error.message === 'WALLPAPER_ENGINE_WORKSHOP_DETAILS_UNAVAILABLE'
-      ? '手动导入项目没有 Workshop ID，暂时无法在 WE 中定位'
-      : (error.message || '无法打开 Wallpaper Engine 项目详情'));
+      ? 'Dự án nhập thủ công không có Workshop ID nên tạm không thể định vị trong WE'
+      : (error.message || 'Không thể mở chi tiết dự án Wallpaper Engine'));
   }
 }
 
@@ -2087,15 +2087,15 @@ function updateWallpaperEngineLibraryStatus(snapshot, error) {
   if (!status) return;
   status.classList.toggle('loading', wallpaperEngineLibraryBusy);
   if (wallpaperEngineLibraryBusy) {
-    status.textContent = '正在识别 Steam 创意工坊与本地项目…';
+    status.textContent = 'Đang nhận diện Steam Workshop và dự án cục bộ…';
   } else if (error) {
-    status.textContent = '识别失败：' + error;
+    status.textContent = 'Nhận diện thất bại: ' + error;
   } else if (snapshot) {
-    var runtimeText = snapshot.runtime && snapshot.runtime.available === false ? ' · 未找到可用的 Wallpaper Engine 本体' : '';
-    status.textContent = '已识别 ' + (snapshot.count || 0) + ' 个项目 · ' + (snapshot.dynamicCount || 0) + ' 个媒体动态 · ' +
-      (snapshot.enginePlayableCount || 0) + ' 个 Scene 原生运行 · ' + (snapshot.previewOnlyCount || 0) + ' 个安全预览 · 用时 ' + (snapshot.elapsedMs || 0) + 'ms' + runtimeText;
+    var runtimeText = snapshot.runtime && snapshot.runtime.available === false ? ' · Không tìm thấy ứng dụng gốc Wallpaper Engine khả dụng' : '';
+    status.textContent = 'Đã nhận diện ' + (snapshot.count || 0) + ' dự án · ' + (snapshot.dynamicCount || 0) + ' phương tiện động · ' +
+      (snapshot.enginePlayableCount || 0) + ' Scene chạy gốc · ' + (snapshot.previewOnlyCount || 0) + ' xem trước an toàn · Mất ' + (snapshot.elapsedMs || 0) + 'ms' + runtimeText;
   } else {
-    status.textContent = '等待识别本机 Wallpaper Engine 库';
+    status.textContent = 'Đang chờ nhận diện thư viện Wallpaper Engine trên máy';
   }
 }
 
@@ -2130,8 +2130,8 @@ function consumeWallpaperEngineSnapshot(snapshot) {
 async function loadWallpaperEngineLibrary(force, showNotice) {
   var api = wallpaperEngineDesktopApi();
   if (!api || typeof api.listWallpaperEngineProjects !== 'function') {
-    updateWallpaperEngineLibraryStatus(null, '仅桌面版支持本地壁纸识别');
-    if (showNotice) showToast('当前环境不支持 Wallpaper Engine 本地识别');
+    updateWallpaperEngineLibraryStatus(null, 'Chỉ bản desktop mới hỗ trợ nhận diện hình nền cục bộ');
+    if (showNotice) showToast('Môi trường hiện tại không hỗ trợ nhận diện Wallpaper Engine cục bộ');
     return [];
   }
   if (wallpaperEngineLibraryBusy) return wallpaperEngineProjects;
@@ -2141,16 +2141,16 @@ async function loadWallpaperEngineLibrary(force, showNotice) {
   renderWallpaperEngineLibrary();
   try {
     var snapshot = await api.listWallpaperEngineProjects({ force: force === true });
-    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || '扫描失败');
+    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || 'Quét thất bại');
     consumeWallpaperEngineSnapshot(snapshot);
-    if (showNotice) showToast(snapshot.count ? ('已识别 ' + snapshot.count + ' 个 Wallpaper Engine 项目') : '没有识别到 Wallpaper Engine 项目');
+    if (showNotice) showToast(snapshot.count ? ('Đã nhận diện ' + snapshot.count + ' dự án Wallpaper Engine') : 'Không nhận diện được dự án Wallpaper Engine nào');
     return wallpaperEngineProjects;
   } catch (e) {
-    failure = e.message || '扫描失败';
+    failure = e.message || 'Quét thất bại';
     wallpaperEngineProjects = [];
     wallpaperEngineLibrarySnapshot = null;
     wallpaperEngineMediaToken = '';
-    if (showNotice) showToast('Wallpaper Engine 识别失败');
+    if (showNotice) showToast('Nhận diện Wallpaper Engine thất bại');
     return [];
   } finally {
     wallpaperEngineLibraryBusy = false;
@@ -2188,7 +2188,7 @@ async function refreshWallpaperEngineLibrary() {
 async function chooseWallpaperEngineDirectory() {
   var api = wallpaperEngineDesktopApi();
   if (!api || typeof api.chooseWallpaperEngineDirectory !== 'function') {
-    showToast('当前环境不支持目录导入');
+    showToast('Môi trường hiện tại không hỗ trợ nhập thư mục');
     return;
   }
   if (wallpaperEngineLibraryBusy) return;
@@ -2199,12 +2199,12 @@ async function chooseWallpaperEngineDirectory() {
   try {
     var snapshot = await api.chooseWallpaperEngineDirectory();
     if (snapshot && snapshot.canceled) return;
-    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || '导入失败');
+    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || 'Nhập thất bại');
     consumeWallpaperEngineSnapshot(snapshot);
-    showToast('目录已加入壁纸索引，共识别 ' + (snapshot.count || 0) + ' 个项目');
+    showToast('Đã thêm thư mục vào chỉ mục hình nền, nhận diện ' + (snapshot.count || 0) + ' dự án');
   } catch (e) {
-    failure = e.message || '导入失败';
-    showToast(e.message || 'Wallpaper Engine 目录导入失败');
+    failure = e.message || 'Nhập thất bại';
+    showToast(e.message || 'Nhập thư mục Wallpaper Engine thất bại');
   } finally {
     wallpaperEngineLibraryBusy = false;
     updateWallpaperEngineLibraryStatus(wallpaperEngineLibrarySnapshot, failure);
@@ -2215,7 +2215,7 @@ async function chooseWallpaperEngineDirectory() {
 async function chooseWallpaperEngineProjectFile() {
   var api = wallpaperEngineDesktopApi();
   if (!api || typeof api.chooseWallpaperEngineProjectFile !== 'function') {
-    showToast('当前环境不支持 Wallpaper Engine 场景包导入');
+    showToast('Môi trường hiện tại không hỗ trợ nhập gói cảnh Wallpaper Engine');
     return;
   }
   if (wallpaperEngineLibraryBusy) return;
@@ -2226,11 +2226,11 @@ async function chooseWallpaperEngineProjectFile() {
   try {
     var snapshot = await api.chooseWallpaperEngineProjectFile();
     if (snapshot && snapshot.canceled) return;
-    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || '导入失败');
+    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || 'Nhập thất bại');
     consumeWallpaperEngineSnapshot(snapshot);
-    showToast('Wallpaper Engine 项目已加入索引；Scene 将由本机官方引擎实时运行');
+    showToast('Đã thêm dự án Wallpaper Engine vào chỉ mục; Scene sẽ chạy thời gian thực bằng engine chính thức trên máy');
   } catch (e) {
-    failure = e.message || '项目文件导入失败';
+    failure = e.message || 'Nhập tệp dự án thất bại';
     showToast(failure);
   } finally {
     wallpaperEngineLibraryBusy = false;
@@ -2249,12 +2249,12 @@ async function removeWallpaperEngineDirectory(rootId) {
   var failure = '';
   try {
     var snapshot = await api.removeWallpaperEngineDirectory(rootId);
-    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || '移除失败');
+    if (!snapshot || snapshot.ok === false) throw new Error(snapshot && snapshot.error || 'Gỡ thất bại');
     consumeWallpaperEngineSnapshot(snapshot);
-    showToast('已移除手动导入目录，Steam 自动识别不受影响');
+    showToast('Đã gỡ thư mục nhập thủ công, nhận diện tự động Steam không bị ảnh hưởng');
   } catch (e) {
-    failure = e.message || '目录移除失败';
-    showToast(e.message || '目录移除失败');
+    failure = e.message || 'Gỡ thư mục thất bại';
+    showToast(e.message || 'Gỡ thư mục thất bại');
   } finally {
     wallpaperEngineLibraryBusy = false;
     updateWallpaperEngineLibraryStatus(wallpaperEngineLibrarySnapshot, failure);
@@ -2279,13 +2279,13 @@ function hideWallpaperEngineItem(id) {
 
 function restoreHiddenWallpaperEngineItems() {
   if (!hiddenWallpaperEngineIds.size) {
-    showToast('没有已隐藏的壁纸');
+    showToast('Không có hình nền nào bị ẩn');
     return;
   }
   hiddenWallpaperEngineIds.clear();
   saveWallpaperEngineIdSet(WALLPAPER_ENGINE_HIDDEN_STORE_KEY, hiddenWallpaperEngineIds);
   renderWallpaperEngineLibrary();
-  showToast('已恢复全部隐藏壁纸');
+  showToast('Đã khôi phục toàn bộ hình nền bị ẩn');
 }
 
 function bindWallpaperEngineLibraryEvents() {
@@ -2415,8 +2415,8 @@ function initializeWallpaperEngineLibrary() {
       var item = wallpaperEngineProjectById(wallpaperEngineSelection.id);
       if (item) applyWallpaperEngineBackground(item, true);
       else {
-        wallpaperEngineRuntimeError = '项目离线';
-        updateWallpaperEngineEntryUi('项目离线 · 已显示原背景');
+        wallpaperEngineRuntimeError = 'Dự án ngoại tuyến';
+        updateWallpaperEngineEntryUi('Dự án ngoại tuyến · Đã hiện nền gốc');
       }
     });
   }, 120);

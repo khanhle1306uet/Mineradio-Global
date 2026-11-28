@@ -35,33 +35,38 @@ assert(
 );
 
 [
+  '/api/platform/capabilities',
   '/api/spotify/song/like',
+  '/api/spotify/album/like',
   '/api/spotify/playlist/add-song',
-  '/api/qishui/song/like',
-  '/api/qishui/playlist/add-song',
-  '/api/qishui/song/comments',
-  '/api/album/subscribe',
-  '/api/playlist/subscribe',
-  '/api/song/comments',
+  '/api/spotify/playlist/create',
+  '/api/spotify/playlist/collect',
+  '/api/spotify/playlist/tracks',
+  '/api/spotify/album/detail',
+  '/api/listen/report',
 ].forEach(endpoint => {
   assert(server.includes(endpoint), `server route missing: ${endpoint}`);
 });
 
 assert(
-  /accountDurationSync:\s*'submitted_unverified'/.test(server)
-    && /accountDurationSync:\s*'unsupported'/.test(server)
-    && /PLATFORM_DURATION_WRITE_UNAVAILABLE/.test(server),
-  'listen-time capability responses must not overstate platform support'
+  /ytmusic:\s*\{\s*playlists:\s*true,\s*search:\s*true/.test(server)
+    && /soundcloud:\s*\{\s*playlists:\s*true,\s*search:\s*true/.test(server)
+    && /nct:\s*\{\s*playlists:\s*true,\s*search:\s*true/.test(server)
+    && /spotify:\s*\{\s*playlists:\s*true,\s*search:\s*true/.test(server),
+  'platform capabilities must declare ytmusic, soundcloud, nct, and spotify'
+);
+assert(
+  /accountDurationSync:\s*'local-only'/.test(server)
+    && /platformSubmitted:\s*false/.test(server),
+  'listen-time capability responses must truthfully report local-only persistence'
 );
 assert(
   /provider\s*\+\s*':'\s*\+\s*id/.test(accountActions),
   'liked-state identity must remain provider scoped'
 );
 assert(
-  /\/api\/spotify\/playlist\/collect/.test(playlistDetail)
-    && /\/api\/qishui\/playlist\/collect/.test(playlistDetail)
-    && /\/api\/playlist\/subscribe/.test(playlistDetail),
-  'playlist collection must remain wired for each supported provider'
+  /\/api\/spotify\/playlist\/collect/.test(playlistDetail),
+  'playlist collection must remain wired for Spotify'
 );
 
 console.log('[OK] Platform account actions, provider-affine listen reports, and truthful duration-sync boundaries are guarded.');

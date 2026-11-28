@@ -23,22 +23,26 @@ var HOME_PLATFORM_DAILY_OVERSCAN_ROWS = 3;
 var HOME_PLATFORM_DAILY_MAX_RENDERED_CARDS = 24;
 var homePlatformRecommendationState = {
   open: false,
-  source: 'netease',
+  source: 'ytmusic',
   previousFocus: null,
-  neteaseLoading: false,
+  ytmusicLoading: false,
   feeds: {
-    qishui: { loading: false, loaded: false, songs: [], error: '', message: '', mode: '', source: '', fallback: false, provenance: '' },
-    kugou: { loading: false, loaded: false, songs: [], error: '', message: '', mode: '', source: '', fallback: false, provenance: '' },
+    nct: { loading: false, loaded: false, songs: [], playlists: [], error: '', message: '' },
+    soundcloud: { loading: false, loaded: false, songs: [], playlists: [], error: '', message: '' },
+    audius: { loading: false, loaded: false, songs: [], playlists: [], error: '', message: '' },
+    deezer: { loading: false, loaded: false, songs: [], playlists: [], error: '', message: '' },
+    jiosaavn: { loading: false, loaded: false, songs: [], playlists: [], error: '', message: '' },
+    radio: { loading: false, loaded: false, songs: [], playlists: [], error: '', message: '' },
   },
 };
 
 var HOME_DASHBOARD_REVIEW_DEFAULTS = [
-  { text: '有些歌不是突然好听，而是终于听懂了。', source: '每日热评' },
-  { text: '慢一点没关系，重要的是一直在向喜欢的生活靠近。', source: '每日热评' },
-  { text: '错过落日余晖，还会有满天星辰。', source: '每日热评' },
-  { text: '保持热爱，奔赴下一场山海。', source: '每日热评' },
-  { text: '答案在路上，自由在风里。', source: '每日热评' },
-  { text: '让今天的声音，从你喜欢的地方开始。', source: 'Mineradio' },
+  { text: 'Có những giai điệu không bỗng nhiên hay, mà là đúng lúc lòng mình kịp lắng nghe.', source: 'Ghi chú âm nhạc' },
+  { text: 'Chậm lại một nhịp cũng không sao, miễn là ta vẫn đang đi về phía bình yên.', source: 'Ghi chú âm nhạc' },
+  { text: 'Sau ánh hoàng hôn luôn có cả một bầu trời sao chờ người ngước nhìn.', source: 'Ghi chú âm nhạc' },
+  { text: 'Giữ trọn niềm say mê, âm nhạc sẽ dẫn lối qua những chặng đường mới.', source: 'Ghi chú âm nhạc' },
+  { text: 'Câu trả lời nằm trên từng bước đi, còn tự do thì ở trong từng khúc nhạc.', source: 'Ghi chú âm nhạc' },
+  { text: 'Hãy để thanh âm hôm nay bắt đầu từ nơi bạn yêu thích nhất.', source: 'Mineradio' },
 ];
 
 function homeDashboardSvgText(text) {
@@ -49,8 +53,8 @@ function homeDashboardSvgText(text) {
 }
 
 function homeDashboardCoverInitials(text) {
-  var raw = String(text || '音乐').replace(/\s+/g, '').trim();
-  var chars = Array.from(raw || '音乐');
+  var raw = String(text || 'Nhạc').replace(/\s+/g, '').trim();
+  var chars = Array.from(raw || 'Nhạc');
   return chars.slice(0, Math.min(2, chars.length)).join('');
 }
 
@@ -89,10 +93,10 @@ function homeDashboardReadReviews() {
     var saved = JSON.parse(localStorage.getItem('mineradio-daily-review-quotes-v1') || '[]');
     if (Array.isArray(saved) && saved.length) {
       var normalized = saved.map(function (item) {
-        if (typeof item === 'string') return { text: item.trim(), source: '我的热评' };
+        if (typeof item === 'string') return { text: item.trim(), source: 'Ghi chú của tôi' };
         return {
           text: String(item && item.text || '').trim(),
-          source: String(item && item.source || '我的热评').trim(),
+          source: String(item && item.source || 'Ghi chú của tôi').trim(),
         };
       }).filter(function (item) { return item.text; });
       if (normalized.length) return normalized;
@@ -108,9 +112,15 @@ function homeDashboardDayNumber() {
 
 function homeDashboardSelectedReview() {
   var reviews = homeDashboardReadReviews();
-  if (!reviews.length) return { text: '让今天的声音，从你喜欢的地方开始。', source: 'Mineradio' };
+  if (!reviews.length) return { text: 'Hãy để thanh âm hôm nay bắt đầu từ nơi bạn yêu thích nhất.', source: 'Mineradio' };
   var index = ((homeDashboardDayNumber() + homeDashboardReviewOffset) % reviews.length + reviews.length) % reviews.length;
   return reviews[index];
+}
+
+function homeDashboardLocaleCode() {
+  var lang = typeof getAppLanguage === 'function' ? getAppLanguage() : 'vi';
+  var map = { en: 'en-US', vi: 'vi-VN', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', es: 'es-ES' };
+  return map[lang] || 'en-US';
 }
 
 function homeDashboardUpdateClock() {
@@ -119,7 +129,7 @@ function homeDashboardUpdateClock() {
   if (!time || !date) return;
   var now = new Date();
   time.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  date.textContent = now.toLocaleDateString('zh-CN', {
+  date.textContent = now.toLocaleDateString(homeDashboardLocaleCode(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -284,7 +294,7 @@ async function homeDashboardAttachVideo() {
       if (token !== homeDashboardVideoLoadToken || !video.getAttribute('src')) return;
       homeDashboardVideoDecodeFailed = true;
       homeDashboardReleaseVideoSource(true);
-      homeDashboardNotify('这个 MP4 无法解码，请换成 H.264 编码的 MP4');
+      homeDashboardNotify('Video MP4 này không giải mã được, vui lòng chọn tệp MP4 chuẩn H.264');
     }, { once: true });
     homeDashboardVideoObjectUrl = objectUrl;
     card.insertBefore(video, card.firstChild);
@@ -292,7 +302,7 @@ async function homeDashboardAttachVideo() {
   } catch (error) {
     console.warn('[HomeDashboardVideo]', error);
     homeDashboardReleaseVideoSource(true);
-    homeDashboardNotify('主页 MP4 读取失败，请重新选择');
+    homeDashboardNotify('Không thể đọc video MP4 trang chủ, vui lòng chọn lại');
   } finally {
     homeDashboardVideoAttachBusy = false;
     if (shouldRetry && !homeDashboardVideoDecodeFailed) {
@@ -305,7 +315,7 @@ function homeDashboardRenderVideoActions() {
   var hasVideo = !!homeDashboardReadVideoMeta();
   var choose = document.getElementById('home-dashboard-video-choose');
   var clear = document.getElementById('home-dashboard-video-clear');
-  if (choose) choose.textContent = hasVideo ? '更换 MP4' : '选择 MP4';
+  if (choose) choose.textContent = hasVideo ? 'Đổi MP4' : 'Chọn MP4';
   if (clear) clear.hidden = !hasVideo;
 }
 
@@ -326,11 +336,11 @@ function openHomeDashboardVideoPicker() {
 
 async function handleHomeDashboardVideoFile(file) {
   if (!homeDashboardIsMp4File(file)) {
-    homeDashboardNotify('这里只能选择 .mp4 文件');
+    homeDashboardNotify('Chỉ hỗ trợ chọn tệp .mp4');
     return;
   }
   if (Number(file.size) > HOME_DASHBOARD_VIDEO_MAX_BYTES) {
-    homeDashboardNotify('MP4 不能超过 300 MB');
+    homeDashboardNotify('Video MP4 không được vượt quá 300 MB');
     return;
   }
   var meta = {
@@ -347,10 +357,10 @@ async function handleHomeDashboardVideoFile(file) {
     homeDashboardReleaseVideoSource(true);
     homeDashboardRenderVideoActions();
     homeDashboardUpdateVideoPower();
-    homeDashboardNotify('主页 MP4 已保存');
+    homeDashboardNotify('Đã lưu video MP4 cho trang chủ');
   } catch (error) {
     console.warn('[HomeDashboardVideoSave]', error);
-    homeDashboardNotify('主页 MP4 保存失败');
+    homeDashboardNotify('Lưu video MP4 cho trang chủ thất bại');
   }
 }
 
@@ -364,7 +374,7 @@ async function clearHomeDashboardVideo() {
   } catch (error) {
     console.warn('[HomeDashboardVideoDelete]', error);
   }
-  homeDashboardNotify('已恢复主页默认动画');
+  homeDashboardNotify('Đã khôi phục hiệu ứng nền mặc định');
 }
 
 function bindHomeDashboardVideoControls() {
@@ -399,10 +409,10 @@ function renderHomeDashboardHero() {
       '<div class="daily-review-quote"></div>' +
       '<div class="daily-review-source"></div>' +
       '<div class="daily-review-actions">' +
-      '<button type="button" onclick="homeDashboardNextReview()">换一条</button>' +
-      '<button id="home-dashboard-video-choose" type="button" onclick="openHomeDashboardVideoPicker()">选择 MP4</button>' +
-      '<button id="home-dashboard-video-clear" type="button" onclick="clearHomeDashboardVideo()" hidden>移除视频</button>' +
-      '<button type="button" onclick="openHomePlayerConsole()">展开播放器控制台</button>' +
+      '<button type="button" onclick="homeDashboardNextReview()">Câu khác</button>' +
+      '<button id="home-dashboard-video-choose" type="button" onclick="openHomeDashboardVideoPicker()">Chọn MP4</button>' +
+      '<button id="home-dashboard-video-clear" type="button" onclick="clearHomeDashboardVideo()" hidden>Xóa video</button>' +
+      '<button type="button" onclick="openHomePlayerConsole()">Mở bảng điều khiển phát</button>' +
       '</div></div>' +
       '<input id="home-dashboard-video-input" type="file" accept=".mp4,video/mp4" hidden aria-hidden="true">';
     homeDashboardVideoControlsBound = false;
@@ -413,7 +423,7 @@ function renderHomeDashboardHero() {
     var quote = hero.querySelector('.daily-review-quote');
     var source = hero.querySelector('.daily-review-source');
     if (quote) quote.textContent = '“' + review.text + '”';
-    if (source) source.textContent = '— ' + (review.source || '每日热评');
+    if (source) source.textContent = '— ' + (review.source || 'Ghi chú âm nhạc');
   }
   homeDashboardRenderVideoActions();
   homeDashboardUpdateVideoPower();
@@ -542,46 +552,48 @@ function renderHomeDashboardQuickCards() {
   var accountPlaylistCount = homeDiscoverState && Array.isArray(homeDiscoverState.playlists) ? homeDiscoverState.playlists.length : 0;
   var ownPlaylistCount = Array.isArray(userPlaylists) ? userPlaylists.length : 0;
   var libraryCount = localCount + accountPlaylistCount + ownPlaylistCount;
+  var tr = typeof translateUiText === 'function' ? translateUiText : function (s) { return s; };
+  var langKey = typeof getAppLanguage === 'function' ? getAppLanguage() : 'vi';
   var cards = [
     {
-      label: 'CONTINUE',
-      title: continueItem && (continueItem.name || continueItem.title) || '开始听歌',
-      sub: continueItem ? (homeDashboardSubtitle(continueItem) || recent && (recent.artist || recent.source) || '继续当前队列') : '从音乐库或每日推荐开始',
+      label: tr('TIẾP TỤC'),
+      title: continueItem && (continueItem.name || continueItem.title) || tr('Bắt đầu nghe nhạc'),
+      sub: continueItem ? (homeDashboardSubtitle(continueItem) || recent && (recent.artist || recent.source) || tr('Tiếp tục hàng đợi hiện tại')) : tr('Bắt đầu từ thư viện hoặc gợi ý hôm nay'),
       cover: homeDashboardSongCover(current, 360) || recent && recent.cover || '',
       action: 'resumeHomeDashboardPlayback()',
       tone: 'search',
       className: 'home-card-featured',
     },
     {
-      label: 'LIBRARY',
-      title: '音乐库',
-      sub: libraryCount ? (libraryCount + ' 项内容 · 本地音乐与歌单') : '歌单、本地音乐和已登录平台',
+      label: tr('THƯ VIỆN'),
+      title: tr('Thư viện nhạc'),
+      sub: libraryCount ? (libraryCount + ' ' + tr('mục · Nhạc cục bộ & Danh sách phát')) : tr('Danh sách phát, nhạc cục bộ & Spotify'),
       cover: localSongs[0] ? homeDashboardSongCover(localSongs[0], 260) : '',
       action: 'openHomeDashboardLibrary()',
       tone: 'library',
       className: 'home-card-quick',
     },
     {
-      label: 'DAILY MIX',
-      title: '每日推荐',
-      sub: daily ? ((daily.name || daily.title || '今日歌曲') + (homeDashboardSubtitle(daily) ? ' · ' + homeDashboardSubtitle(daily) : '')) : '使用当前 Mineradio 推荐数据',
+      label: tr('GỢI Ý HÔM NAY'),
+      title: tr('Tuyển chọn hằng ngày'),
+      sub: daily ? ((daily.name || daily.title || tr('Bài hát hôm nay')) + (homeDashboardSubtitle(daily) ? ' · ' + homeDashboardSubtitle(daily) : '')) : tr('Khám phá thịnh hành trên Mineradio'),
       cover: homeDashboardSongCover(daily, 260),
       action: 'playHomeDaily()',
       tone: 'mix',
       className: 'home-card-quick',
     },
     {
-      label: 'RECENT',
-      title: '最近播放',
-      sub: recent ? ((recent.name || '最近一首') + (recent.artist ? ' · ' + recent.artist : '')) : '播放过的歌曲会出现在这里',
+      label: tr('GẦN ĐÂY'),
+      title: tr('Nghe gần đây'),
+      sub: recent ? ((recent.name || tr('Bài vừa nghe')) + (recent.artist ? ' · ' + recent.artist : '')) : tr('Các bài đã phát sẽ hiển thị tại đây'),
       cover: recent && recent.cover || '',
       action: 'playHomeRecent()',
       tone: 'playlist',
       className: 'home-card-quick',
     },
   ];
-  var fingerprint = cards.map(function (card) {
-    return [card.title, card.sub, card.cover, card.action].join('|');
+  var fingerprint = langKey + '||' + cards.map(function (card) {
+    return [card.label, card.title, card.sub, card.cover, card.action].join('|');
   }).join('||');
   if (fingerprint === homeDashboardQuickFingerprint && grid.classList.contains('home-quick-grid')) return;
   homeDashboardQuickFingerprint = fingerprint;
@@ -673,10 +685,10 @@ function homeDashboardTodayListenMetrics() {
 
 function homeDashboardListenDurationText(milliseconds) {
   var minutes = Math.floor(Math.max(0, Number(milliseconds) || 0) / 60000);
-  if (minutes < 60) return minutes + ' 分钟';
+  if (minutes < 60) return minutes + ' phút';
   var hours = Math.floor(minutes / 60);
   var rest = minutes % 60;
-  return hours + ' 小时' + (rest ? rest + ' 分' : '');
+  return hours + ' giờ' + (rest ? ' ' + rest + ' phút' : '');
 }
 
 function homeDashboardNextQueueInfo() {
@@ -750,7 +762,7 @@ function renderHomeDashboardDiscovery() {
   root.classList.toggle('is-empty', !homeDashboardDiscoveryCache.length);
   if (!homeDashboardDiscoveryCache.length) {
     root.innerHTML = '<button class="home-discovery-empty" type="button" onclick="openHomeDashboardLibrary()">' +
-      '<strong>等待你的音乐</strong><span>登录平台或导入本地音乐后生成推荐</span></button>';
+      '<strong>Đang chờ nhạc của bạn</strong><span>Tìm kiếm bài hát hoặc nhập nhạc cục bộ để tạo gợi ý</span></button>';
     return;
   }
   root.innerHTML = homeDashboardDiscoveryCache.map(function (song, index) {
@@ -758,8 +770,8 @@ function renderHomeDashboardDiscovery() {
     var coverStyle = cover ? ' style="background-image:url(&quot;' + escHtml(cssImageUrl(cover)) + '&quot;)"' : '';
     return '<button class="home-discovery-song" type="button" onclick="playHomeDashboardDiscoverySong(' + index + ')">' +
       '<span class="home-discovery-cover"' + coverStyle + '></span>' +
-      '<span class="home-discovery-song-copy"><span class="home-discovery-song-name">' + escHtml(song.name || song.title || '未知歌曲') + '</span>' +
-      '<span class="home-discovery-song-artist">' + escHtml(homeDashboardSubtitle(song) || 'Mineradio 推荐') + '</span></span></button>';
+      '<span class="home-discovery-song-copy"><span class="home-discovery-song-name">' + escHtml(song.name || song.title || 'Bài hát chưa rõ') + '</span>' +
+      '<span class="home-discovery-song-artist">' + escHtml(homeDashboardSubtitle(song) || 'Gợi ý Mineradio') + '</span></span></button>';
   }).join('');
 }
 
@@ -779,7 +791,7 @@ function playHomeDashboardDiscoverySong(index) {
   if (typeof forcePlaybackControlsInteractive === 'function') forcePlaybackControlsInteractive();
   Promise.resolve(playQueueAt(currentIdx, {
     manual: true,
-    context: { type: 'home-discovery', playlistName: '为你挑选' },
+    context: { type: 'home-discovery', playlistName: 'Dành riêng cho bạn' },
   })).catch(function (error) { console.warn('[HomeDashboardDiscovery]', error); });
 }
 
@@ -791,9 +803,9 @@ function renderHomeInsightDock() {
   var artist = document.getElementById('home-today-artist');
   var streak = document.getElementById('home-today-streak');
   if (time) time.textContent = homeDashboardListenDurationText(metrics.listenMs);
-  if (count) count.textContent = metrics.songCount + ' 首';
-  if (artist) artist.textContent = metrics.topArtist || '等待记录';
-  if (streak) streak.textContent = metrics.streak ? ('连续聆听 ' + metrics.streak + ' 天') : '开始播放后生成';
+  if (count) count.textContent = metrics.songCount + ' bài';
+  if (artist) artist.textContent = metrics.topArtist || 'Chưa có dữ liệu';
+  if (streak) streak.textContent = metrics.streak ? ('Nghe liên tục ' + metrics.streak + ' ngày') : 'Phát nhạc để ghi nhận';
 
   var next = homeDashboardNextQueueInfo();
   var song = next.song;
@@ -801,11 +813,11 @@ function renderHomeInsightDock() {
   var sub = document.getElementById('home-next-sub');
   var cover = document.getElementById('home-next-cover');
   var card = document.getElementById('home-next-card');
-  if (title) title.textContent = song ? (song.name || song.title || '未知歌曲') : '队列里还没有歌曲';
-  if (sub) sub.textContent = song ? (homeDashboardSubtitle(song) || '点击播放') : '点击打开音乐库';
+  if (title) title.textContent = song ? (song.name || song.title || 'Bài hát chưa rõ') : 'Hàng đợi đang trống';
+  if (sub) sub.textContent = song ? (homeDashboardSubtitle(song) || 'Nhấn để phát') : 'Nhấn để mở thư viện nhạc';
   var coverUrl = homeDashboardSongCover(song, 220);
   if (cover) homeDashboardSetStableBackgroundImage(cover, coverUrl);
-  if (card) card.setAttribute('aria-label', song ? ('播放下一首：' + (song.name || song.title || '未知歌曲')) : '打开音乐库');
+  if (card) card.setAttribute('aria-label', song ? ('Phát tiếp theo: ' + (song.name || song.title || 'Bài hát chưa rõ')) : 'Mở thư viện nhạc');
   renderHomeDashboardDiscovery();
 }
 
@@ -818,7 +830,7 @@ function playHomeNextFromDock() {
     if (typeof forcePlaybackControlsInteractive === 'function') forcePlaybackControlsInteractive();
     Promise.resolve(playQueueAt(next.index, {
       manual: true,
-      context: { type: 'home-next', playlistName: '接下来播放' },
+      context: { type: 'home-next', playlistName: 'Phát tiếp theo' },
     })).catch(function (error) { console.warn('[HomeDashboardNext]', error); });
     return;
   }
@@ -830,7 +842,7 @@ function playHomeNextFromDock() {
     if (typeof forcePlaybackControlsInteractive === 'function') forcePlaybackControlsInteractive();
     Promise.resolve(playQueueAt(0, {
       manual: true,
-      context: { type: 'home-next', playlistName: '首页推荐' },
+      context: { type: 'home-next', playlistName: 'Gợi ý trang chủ' },
     })).catch(function (error) { console.warn('[HomeDashboardStart]', error); });
     return;
   }
@@ -838,9 +850,7 @@ function playHomeNextFromDock() {
 }
 
 function openHomeDashboardLibrary() {
-  var loggedIn = typeof hasAnyPlatformLogin === 'function' && hasAnyPlatformLogin()
-    || homeDiscoverState && homeDiscoverState.loggedIn;
-  if (loggedIn && typeof openHomeLibrary === 'function') {
+  if (typeof openHomeLibrary === 'function') {
     openHomeLibrary();
     return;
   }
@@ -852,43 +862,77 @@ function openHomeDashboardLibrary() {
 }
 
 function openHomeDashboardCharts() {
-  openHomePlatformRecommendations('netease');
+  openHomePlatformRecommendations('ytmusic');
 }
 
 function homePlatformRecommendationSourceLabel(source) {
   return {
-    netease: '网易云',
-    qishui: '汽水',
-    qq: 'QQ 音乐',
-    kugou: '酷狗音乐',
-  }[source] || '当前平台';
+    ytmusic: 'YouTube Music',
+    nct: 'NhacCuaTui',
+    soundcloud: 'SoundCloud',
+    audius: 'Audius',
+    deezer: 'Deezer',
+    jiosaavn: 'JioSaavn',
+    radio: 'Radio FM',
+  }[source] || 'Nền tảng hiện tại';
 }
 
 function homePlatformRecommendationFeedConfig(source) {
   return {
-    qishui: {
-      endpoint: '/api/qishui/feed?limit=12',
-      sectionTitle: '推荐 Feed',
-      cardLabel: '汽水推荐 Feed',
-      readyText: '来自汽水推荐 Feed',
-      playlistName: '汽水推荐 Feed',
+    nct: {
+      endpoint: '/api/nct/charts',
+      sectionTitle: 'Bảng xếp hạng NhacCuaTui',
+      cardLabel: 'BXH NhacCuaTui',
+      readyText: 'Bảng xếp hạng & Top 100 từ NhacCuaTui',
+      playlistName: 'BXH NhacCuaTui',
     },
-    kugou: {
-      endpoint: '/api/kugou/recommendations?limit=12',
-      sectionTitle: '推荐 FM',
-      cardLabel: '酷狗推荐 FM',
-      readyText: '来自酷狗 FM 推荐',
-      playlistName: '酷狗推荐 FM',
+    soundcloud: {
+      endpoint: '/api/soundcloud/charts?kind=trending&limit=24',
+      sectionTitle: 'SoundCloud Thịnh hành',
+      cardLabel: 'Thịnh hành SoundCloud',
+      readyText: 'Nhạc thịnh hành mới nhất từ SoundCloud',
+      playlistName: 'Thịnh hành SoundCloud',
+    },
+    audius: {
+      endpoint: '/api/audius/charts?limit=24',
+      sectionTitle: 'Audius Thịnh hành Toàn cầu',
+      cardLabel: 'Audius Trending',
+      readyText: 'Nhạc độc lập chất lượng cao từ Audius',
+      playlistName: 'Audius Trending',
+    },
+    deezer: {
+      endpoint: '/api/deezer/charts?limit=24',
+      sectionTitle: 'Deezer Top Toàn cầu',
+      cardLabel: 'Deezer Charts',
+      readyText: 'Bảng xếp hạng toàn cầu Deezer (tự động tìm bản đầy đủ)',
+      playlistName: 'Deezer Charts',
+    },
+    jiosaavn: {
+      endpoint: '/api/jiosaavn/charts?limit=24',
+      sectionTitle: 'JioSaavn Bảng xếp hạng',
+      cardLabel: 'JioSaavn Charts',
+      readyText: 'BXH & tuyển tập nổi bật từ JioSaavn',
+      playlistName: 'JioSaavn Charts',
+    },
+    radio: {
+      endpoint: '/api/radio/top?limit=24',
+      sectionTitle: 'Đài phát thanh Radio FM Toàn cầu',
+      cardLabel: 'LIVE Radio FM',
+      readyText: 'Kênh phát thanh trực tiếp từ khắp thế giới (Radio Browser)',
+      playlistName: 'Global Radio FM',
     },
   }[source] || null;
 }
 
 function homePlatformRecommendationCard(kind, index, item, label) {
   item = item || {};
-  var title = item.name || item.title || '未命名内容';
+  var title = item.name || item.title || 'Nội dung chưa đặt tên';
   var sub = '';
-  if (kind === 'netease-playlist') sub = (item.trackCount ? item.trackCount + ' 首' : '推荐歌单') + (item.playCount ? ' · ' + compactHomeCount(item.playCount) + ' 播放' : '');
-  else sub = homeDashboardSubtitle(item) || label;
+  if (/^(ytmusic|nct|soundcloud|audius|deezer|jiosaavn)-playlist$/.test(kind)) {
+    sub = (item.trackCount ? item.trackCount + ' bài' : (item.creator || 'Danh sách phát')) + (item.playCount ? ' · ' + compactHomeCount(item.playCount) + ' lượt nghe' : '');
+  } else {
+    sub = homeDashboardSubtitle(item) || label;
+  }
   var cover = item.cover || item.picUrl || homeDashboardSongCover(item, 180) || '';
   var coverStyle = cover ? ' style="background-image:url(&quot;' + escHtml(cssImageUrl(cover)) + '&quot;)"' : '';
   return '<button class="home-platform-recommend-card" type="button" data-home-recommend-kind="' + kind + '" data-home-recommend-index="' + index + '">' +
@@ -937,7 +981,7 @@ function homePlatformRecommendationSpacer(rows, position) {
 }
 
 function renderHomePlatformDailyWindow(force) {
-  if (homePlatformRecommendationState.source !== 'netease') return;
+  if (homePlatformRecommendationState.source !== 'ytmusic') return;
   var list = document.getElementById('home-platform-recommend-list');
   var grid = document.getElementById('home-platform-daily-grid');
   if (!list || !grid) return;
@@ -954,12 +998,12 @@ function renderHomePlatformDailyWindow(force) {
   if (!force && grid.getAttribute('data-render-window') === signature) return;
   var html = [homePlatformRecommendationSpacer(range.topRows, 'top')];
   for (var index = range.start; index < range.end; index += 1) {
-    html.push(homePlatformRecommendationCard('netease-song', index, songs[index], '网易云每日推荐'));
+    html.push(homePlatformRecommendationCard('ytmusic-song', index, songs[index], 'YouTube Music Thịnh hành'));
   }
   html.push(homePlatformRecommendationSpacer(range.bottomRows, 'bottom'));
   grid.innerHTML = html.join('');
   grid.setAttribute('data-render-window', signature);
-  grid.setAttribute('aria-label', '全部每日推荐，共 ' + songs.length + ' 首');
+  grid.setAttribute('aria-label', 'Toàn bộ bài hát gợi ý, tổng cộng ' + songs.length + ' bài');
   var count = document.getElementById('home-platform-daily-count');
   if (count) {
     count.textContent = songs.length
@@ -982,8 +1026,87 @@ function scheduleHomePlatformDailyWindowRender() {
 }
 
 function homePlatformRecommendationEmptyHtml(source, message) {
-  return '<div class="home-platform-recommend-empty"><strong>' + escHtml(homePlatformRecommendationSourceLabel(source)) + ' 暂无可用推荐</strong>' +
-    '<span>' + escHtml(message || '当前版本没有可验证的平台推荐接口，未使用关键词搜索替代。') + '</span></div>';
+  return '<div class="home-platform-recommend-empty"><strong>' + escHtml(homePlatformRecommendationSourceLabel(source)) + ' hiện chưa có gợi ý</strong>' +
+    '<span>' + escHtml(message || 'Không có dữ liệu bảng xếp hạng khả dụng vào lúc này.') + '</span></div>';
+}
+
+function isHomePlatformPlaylistItem(item, source) {
+  if (!item || typeof item !== 'object') return false;
+  if (item.type === 'playlist' || item.kind === 'playlist' || Array.isArray(item.tracks)) return true;
+  if (item.type === 'track' || item.kind === 'track' || item.type === 'song' || item.videoId) return false;
+  if (typeof item.trackCount === 'number' && !item.artist) return true;
+  if (source === 'ytmusic') {
+    var id = String(item.id || '');
+    return /^(?:PL|OL|RD|VL)[A-Za-z0-9_-]{8,}$/.test(id) && !item.artist && !item.duration;
+  }
+  if (source === 'nct') {
+    return !item.artist && !item.duration;
+  }
+  return false;
+}
+
+function homePlatformSongDedupeKey(song, fallbackProvider) {
+  if (!song || typeof song !== 'object') return '';
+  var provider = song.provider || song.source || fallbackProvider || '';
+  var id = song.videoId || song.nctId || song.spotifyId || song.providerSongId || song.id || '';
+  if (id) return provider + ':' + String(id);
+  var name = String(song.name || song.title || '').trim().toLowerCase();
+  var artist = String(song.artist || '').trim().toLowerCase();
+  return (name || artist) ? (provider + ':meta:' + name + '|' + artist) : '';
+}
+
+function mergeHomePlatformSongs(existingSongs, extraSongs, fallbackProvider) {
+  var out = [];
+  var seen = Object.create(null);
+  var append = function (item) {
+    if (!item || typeof item !== 'object') return;
+    var cloned = typeof cloneSong === 'function' ? cloneSong(item) : Object.assign({}, item);
+    if (fallbackProvider && !cloned.provider) cloned.provider = fallbackProvider;
+    if (fallbackProvider && !cloned.source) cloned.source = fallbackProvider;
+    var key = homePlatformSongDedupeKey(cloned, fallbackProvider);
+    if (key && seen[key]) return;
+    if (key) seen[key] = true;
+    out.push(cloned);
+  };
+  (Array.isArray(existingSongs) ? existingSongs : []).forEach(append);
+  (Array.isArray(extraSongs) ? extraSongs : []).forEach(append);
+  return out;
+}
+
+function getHomePlatformYTMusicPlaylists() {
+  var ytCharts = homeDiscoverState.charts && Array.isArray(homeDiscoverState.charts.ytmusic) ? homeDiscoverState.charts.ytmusic : [];
+  var ytChartPlaylists = ytCharts.filter(function (item) {
+    return isHomePlatformPlaylistItem(item, 'ytmusic');
+  });
+  if (ytChartPlaylists.length) return ytChartPlaylists.slice(0, 6);
+  var discoverPlaylists = Array.isArray(homeDiscoverState.playlists) ? homeDiscoverState.playlists : [];
+  var ytPlaylists = discoverPlaylists.filter(function (item) {
+    return isHomePlatformPlaylistItem(item, (item && item.provider) || 'ytmusic') && (!item.provider || item.provider === 'ytmusic');
+  });
+  if (ytPlaylists.length) return ytPlaylists.slice(0, 6);
+  return discoverPlaylists.filter(function (item) {
+    return isHomePlatformPlaylistItem(item, (item && item.provider) || 'ytmusic');
+  }).slice(0, 6);
+}
+
+function partitionHomePlatformFeedItems(source, rawSongs, rawPlaylists) {
+  var songs = [];
+  var extraSongs = [];
+  var playlists = [];
+  (Array.isArray(rawSongs) ? rawSongs : []).forEach(function (item) {
+    if (!item || typeof item !== 'object') return;
+    if (isHomePlatformPlaylistItem(item, source)) playlists.push(item);
+    else songs.push(item);
+  });
+  (Array.isArray(rawPlaylists) ? rawPlaylists : []).forEach(function (item) {
+    if (!item || typeof item !== 'object') return;
+    if (isHomePlatformPlaylistItem(item, source)) playlists.push(item);
+    else extraSongs.push(item);
+  });
+  return {
+    songs: mergeHomePlatformSongs(songs, extraSongs, source),
+    playlists: playlists,
+  };
 }
 
 function renderHomePlatformRecommendations() {
@@ -1000,36 +1123,42 @@ function renderHomePlatformRecommendations() {
   });
   status.classList.remove('is-error');
 
-  if (source === 'netease') {
-    if (homeDiscoverState.loading || homePlatformRecommendationState.neteaseLoading) {
-      status.textContent = '正在读取网易云平台推荐…';
-      list.innerHTML = '<div class="home-platform-recommend-loading">正在同步推荐内容</div>';
+  if (source === 'ytmusic') {
+    if (homeDiscoverState.loading || homePlatformRecommendationState.ytmusicLoading) {
+      status.textContent = 'Đang tải gợi ý YouTube Music…';
+      list.innerHTML = '<div class="home-platform-recommend-loading">Đang đồng bộ danh sách gợi ý</div>';
       return;
     }
     var sections = [];
-    var playlists = Array.isArray(homeDiscoverState.playlists) ? homeDiscoverState.playlists.slice(0, 6) : [];
+    var ytCharts = homeDiscoverState.charts && Array.isArray(homeDiscoverState.charts.ytmusic) ? homeDiscoverState.charts.ytmusic : [];
+    var ytChartTracks = ytCharts.filter(function (item) {
+      return item && typeof item === 'object' && !isHomePlatformPlaylistItem(item, 'ytmusic');
+    });
+    var playlists = getHomePlatformYTMusicPlaylists();
     var songs = Array.isArray(homeDiscoverState.songs) ? homeDiscoverState.songs : [];
+    if (ytChartTracks.length) {
+      songs = mergeHomePlatformSongs(songs, ytChartTracks, 'ytmusic');
+      homeDiscoverState.songs = songs;
+    }
     if (playlists.length) {
-      sections.push('<section><h3>推荐歌单</h3><div class="home-platform-recommend-grid">' + playlists.map(function (item, index) {
-        return homePlatformRecommendationCard('netease-playlist', index, item, '网易云推荐歌单');
+      sections.push('<section><h3>Danh sách phát nổi bật</h3><div class="home-platform-recommend-grid">' + playlists.map(function (item, index) {
+        return homePlatformRecommendationCard('ytmusic-playlist', index, item, 'YouTube Music');
       }).join('') + '</div></section>');
     }
     if (songs.length) {
-      sections.push('<section><h3>每日推荐<span id="home-platform-daily-count"></span></h3>' +
-        '<div id="home-platform-daily-grid" class="home-platform-recommend-grid" role="list" aria-label="全部每日推荐"></div></section>');
+      sections.push('<section><h3>Thịnh hành hôm nay<span id="home-platform-daily-count"></span></h3>' +
+        '<div id="home-platform-daily-grid" class="home-platform-recommend-grid" role="list" aria-label="Toàn bộ bài hát gợi ý"></div></section>');
     }
     if (sections.length) {
       status.textContent = songs.length
-        ? '已读取全部 ' + songs.length + ' 首每日推荐；滚动时仅渲染视窗附近歌曲'
-        : '来自网易云推荐歌单';
+        ? 'Đã tải ' + songs.length + ' bài thịnh hành từ YouTube Music (hỗ trợ cuộn ảo)'
+        : 'Danh sách phát nổi bật từ YouTube Music';
       list.innerHTML = sections.join('');
       if (songs.length) renderHomePlatformDailyWindow(true);
     } else {
-      status.textContent = homeDiscoverState.error ? '网易云推荐读取失败' : '网易云暂未返回推荐内容';
+      status.textContent = homeDiscoverState.error ? 'Không thể tải gợi ý YouTube Music' : 'Chưa có gợi ý từ YouTube Music';
       status.classList.toggle('is-error', !!homeDiscoverState.error);
-      list.innerHTML = homePlatformRecommendationEmptyHtml('netease', homeDiscoverState.loggedIn
-        ? '平台本次没有返回推荐内容，未使用搜索结果补位。'
-        : '登录网易云后可读取推荐歌单与每日推荐，未使用关键词搜索替代。');
+      list.innerHTML = homePlatformRecommendationEmptyHtml('ytmusic', 'Vui lòng nhấn Làm mới để thử tải lại dữ liệu YouTube Music.');
     }
     return;
   }
@@ -1039,70 +1168,65 @@ function renderHomePlatformRecommendations() {
   if (feedConfig && feedState) {
     var sourceLabel = homePlatformRecommendationSourceLabel(source);
     if (feedState.loading) {
-      status.textContent = '正在读取' + sourceLabel + '平台推荐…';
-      list.innerHTML = '<div class="home-platform-recommend-loading">正在同步推荐内容</div>';
+      status.textContent = 'Đang tải dữ liệu ' + sourceLabel + '…';
+      list.innerHTML = '<div class="home-platform-recommend-loading">Đang đồng bộ bảng xếp hạng & gợi ý</div>';
       return;
     }
-    if (feedState.songs.length) {
-      var sectionTitle = feedConfig.sectionTitle;
-      var cardLabel = feedConfig.cardLabel;
-      var readyText = feedConfig.readyText;
-      if (source === 'qishui' && feedState.fallback) {
-        sectionTitle = '你的音乐';
-        cardLabel = '汽水喜欢 / 最近播放';
-        readyText = '汽水推荐 Feed 暂不可用，当前显示你的喜欢与最近播放';
-      } else if (source === 'spotify' && feedState.mode === 'liked-affinity') {
-        sectionTitle = '你的喜欢';
-        cardLabel = 'Spotify 喜欢的歌曲';
-        readyText = '来自 Spotify Web API 的喜欢歌曲';
-      } else if (source === 'spotify' && feedState.mode === 'personal-top') {
-        sectionTitle = '你的常听';
-        cardLabel = 'Spotify 常听歌曲';
-        readyText = '来自 Spotify Web API 的个人常听';
-      }
-      status.textContent = readyText;
-      list.innerHTML = '<section><h3>' + escHtml(sectionTitle) + '</h3><div class="home-platform-recommend-grid">' + feedState.songs.map(function (item, index) {
-        return homePlatformRecommendationCard(source + '-song', index, item, cardLabel);
-      }).join('') + '</div></section>';
+    var feedSections = [];
+    if (feedState.playlists && feedState.playlists.length) {
+      feedSections.push('<section><h3>Bảng xếp hạng & Tuyển tập</h3><div class="home-platform-recommend-grid">' + feedState.playlists.map(function (item, index) {
+        return homePlatformRecommendationCard(source + '-playlist', index, item, sourceLabel);
+      }).join('') + '</div></section>');
+    }
+    if (feedState.songs && feedState.songs.length) {
+      feedSections.push('<section><h3>' + escHtml(feedConfig.sectionTitle) + '</h3><div class="home-platform-recommend-grid">' + feedState.songs.map(function (item, index) {
+        return homePlatformRecommendationCard(source + '-song', index, item, feedConfig.cardLabel);
+      }).join('') + '</div></section>');
+    }
+    if (feedSections.length) {
+      status.textContent = feedConfig.readyText;
+      list.innerHTML = feedSections.join('');
     } else {
-      var authRequired = /(?:AUTH|LOGIN)_REQUIRED|NOT_CONFIGURED/i.test(feedState.error);
-      var feedFailed = !!feedState.error && !authRequired;
-      status.textContent = feedFailed ? sourceLabel + '推荐读取失败' : sourceLabel + '暂未返回推荐内容';
+      var feedFailed = !!feedState.error;
+      status.textContent = feedFailed ? ('Tải dữ liệu ' + sourceLabel + ' thất bại') : (sourceLabel + ' chưa trả về gợi ý');
       status.classList.toggle('is-error', feedFailed);
-      list.innerHTML = homePlatformRecommendationEmptyHtml(source, feedState.message || (feedFailed
-        ? '推荐接口当前不可用，未使用关键词搜索补位。'
-        : '连接' + sourceLabel + '后可读取平台推荐，未使用关键词搜索替代。'));
+      list.innerHTML = homePlatformRecommendationEmptyHtml(source, feedState.message || 'Không thể tải bảng xếp hạng lúc này.');
     }
     return;
   }
 
-  status.textContent = homePlatformRecommendationSourceLabel(source) + ' 暂无平台推荐接口';
+  status.textContent = homePlatformRecommendationSourceLabel(source) + ' chưa có nguồn gợi ý';
   list.innerHTML = homePlatformRecommendationEmptyHtml(source);
 }
 
-async function loadHomePlatformNeteaseRecommendations(force) {
-  if (homePlatformRecommendationState.neteaseLoading) return;
-  homePlatformRecommendationState.neteaseLoading = true;
+async function loadHomePlatformYTMusicRecommendations(force) {
+  if (homePlatformRecommendationState.ytmusicLoading) return;
+  homePlatformRecommendationState.ytmusicLoading = true;
   renderHomePlatformRecommendations();
   try {
     if (homeDiscoverState.loading && typeof waitForHomeDiscoverIdle === 'function') await waitForHomeDiscoverIdle(2600);
     if (force || !homeDiscoverState.loaded) await loadHomeDiscover(!!force);
     if (homeDiscoverState.loading && typeof waitForHomeDiscoverIdle === 'function') await waitForHomeDiscoverIdle(2600);
+    if (force || !Array.isArray(homeDiscoverState.songs) || !homeDiscoverState.songs.length) {
+      var ytData = await apiJson('/api/ytmusic/home?limit=24&t=' + Date.now(), { timeoutMs: 12000 });
+      if (ytData && Array.isArray(ytData.dailySongs) && ytData.dailySongs.length) {
+        homeDiscoverState.songs = ytData.dailySongs.map(cloneSong);
+      }
+      if (ytData && Array.isArray(ytData.playlists) && ytData.playlists.length) {
+        homeDiscoverState.charts = Object.assign({}, homeDiscoverState.charts || {}, { ytmusic: ytData.playlists });
+      }
+    }
     if (force || !Array.isArray(homeDiscoverState.podcasts) || !homeDiscoverState.podcasts.length) {
       var podcastData = await apiJson('/api/podcast/hot?limit=8&t=' + Date.now(), { timeoutMs: 12000 });
       var hotPodcasts = podcastData && Array.isArray(podcastData.podcasts) ? podcastData.podcasts : [];
       if (hotPodcasts.length) homeDiscoverState.podcasts = hotPodcasts;
     }
   } catch (error) {
-    console.warn('[HomePlatformNetease]', error);
+    console.warn('[HomePlatformYTMusic]', error);
   } finally {
-    homePlatformRecommendationState.neteaseLoading = false;
+    homePlatformRecommendationState.ytmusicLoading = false;
     renderHomePlatformRecommendations();
   }
-}
-
-async function loadHomePlatformQishuiRecommendations(force) {
-  return loadHomePlatformFeedRecommendations('qishui', force);
 }
 
 async function loadHomePlatformFeedRecommendations(source, force) {
@@ -1117,19 +1241,26 @@ async function loadHomePlatformFeedRecommendations(source, force) {
   try {
     var separator = config.endpoint.indexOf('?') >= 0 ? '&' : '?';
     var data = await apiJson(config.endpoint + separator + 't=' + Date.now(), { timeoutMs: 14000 });
-    var rawSongs = data && (data.songs || data.tracks || data.items || data.recommendations);
-    feedState.songs = (Array.isArray(rawSongs) ? rawSongs : []).map(cloneSong);
+    var rawSongs = data && (data.stations || data.songs || data.tracks || data.items || data.recommendations);
+    var rawPlaylists = source === 'nct'
+      ? [].concat((data && data.charts) || [], (data && data.top100) || [])
+      : ((data && data.playlists) || []);
+    if (!rawPlaylists.length && homeDiscoverState.charts && Array.isArray(homeDiscoverState.charts[source])) {
+      rawPlaylists = homeDiscoverState.charts[source];
+    }
+    var partitioned = partitionHomePlatformFeedItems(source, rawSongs, rawPlaylists);
+    feedState.songs = partitioned.songs;
+    feedState.playlists = partitioned.playlists;
     feedState.error = data && data.error ? String(data.error) : '';
     feedState.message = data && data.message ? String(data.message) : '';
-    feedState.mode = data && data.mode ? String(data.mode) : '';
-    feedState.source = data && data.source ? String(data.source) : '';
-    feedState.fallback = !!(data && data.fallback);
-    feedState.provenance = data && data.provenance ? String(data.provenance) : '';
     feedState.loaded = true;
   } catch (error) {
     console.warn('[HomePlatformFeed:' + source + ']', error);
-    feedState.songs = [];
-    feedState.error = String(error && error.message || 'PLATFORM_FEED_FAILED');
+    var fallbackCharts = homeDiscoverState.charts && Array.isArray(homeDiscoverState.charts[source]) ? homeDiscoverState.charts[source] : [];
+    var partitionedFallback = partitionHomePlatformFeedItems(source, [], fallbackCharts);
+    feedState.songs = partitionedFallback.songs;
+    feedState.playlists = partitionedFallback.playlists;
+    feedState.error = (feedState.songs.length || feedState.playlists.length) ? '' : String(error && error.message || 'PLATFORM_FEED_FAILED');
     feedState.message = '';
     feedState.loaded = true;
   } finally {
@@ -1139,11 +1270,11 @@ async function loadHomePlatformFeedRecommendations(source, force) {
 }
 
 async function loadHomePlatformRecommendations(source, force) {
-  homePlatformRecommendationState.source = source || 'netease';
+  homePlatformRecommendationState.source = source || 'ytmusic';
   renderHomePlatformRecommendations();
   try {
-    if (homePlatformRecommendationState.source === 'netease') {
-      await loadHomePlatformNeteaseRecommendations(force);
+    if (homePlatformRecommendationState.source === 'ytmusic') {
+      await loadHomePlatformYTMusicRecommendations(force);
     } else if (homePlatformRecommendationFeedConfig(homePlatformRecommendationState.source)) {
       await loadHomePlatformFeedRecommendations(homePlatformRecommendationState.source, force);
     }
@@ -1170,6 +1301,49 @@ function playHomePlatformFeedSong(source, index) {
     manual: true,
     context: { type: 'home-platform-recommendation', playlistName: config.playlistName },
   })).catch(function (error) { console.warn('[HomePlatformFeedPlay:' + source + ']', error); });
+}
+
+function openHomePlatformPlaylist(source, index) {
+  var item = null;
+  if (source === 'ytmusic') {
+    var pool = getHomePlatformYTMusicPlaylists();
+    item = pool[index];
+  } else {
+    var feedState = homePlatformRecommendationState.feeds[source];
+    item = feedState && feedState.playlists && feedState.playlists[index];
+  }
+  if (!item) return;
+  if (!isHomePlatformPlaylistItem(item, source) || (!item.trackCount && item.artist && item.duration)) {
+    if (source === 'ytmusic') {
+      var songIdx = Array.isArray(homeDiscoverState.songs) ? homeDiscoverState.songs.indexOf(item) : -1;
+      if (songIdx < 0 && Array.isArray(homeDiscoverState.songs)) {
+        songIdx = homeDiscoverState.songs.findIndex(function (s) {
+          return s && item.id && String(s.id || s.videoId || '') === String(item.id || item.videoId || '');
+        });
+      }
+      if (songIdx >= 0 && typeof playHomeSong === 'function') {
+        playHomeSong(songIdx);
+      }
+      return;
+    }
+    var feedRef = homePlatformRecommendationState.feeds[source];
+    if (feedRef && typeof playHomePlatformFeedSong === 'function') {
+      if (!Array.isArray(feedRef.songs)) feedRef.songs = [];
+      var feedIdx = feedRef.songs.indexOf(item);
+      if (feedIdx < 0) {
+        feedRef.songs.push(typeof cloneSong === 'function' ? cloneSong(item) : Object.assign({}, item));
+        feedIdx = feedRef.songs.length - 1;
+      }
+      playHomePlatformFeedSong(source, feedIdx);
+    }
+    return;
+  }
+  if (!item.id || typeof loadPlaylistIntoQueueById !== 'function') return;
+  homeForcedOpen = false;
+  homeSuppressed = false;
+  if (typeof setHomeControlsLocked === 'function') setHomeControlsLocked(false);
+  var targetId = typeof playlistPanelProviderId === 'function' ? playlistPanelProviderId(item.provider || source, item.id) : item.id;
+  loadPlaylistIntoQueueById(targetId, true, item.name || homePlatformRecommendationSourceLabel(source));
 }
 
 function closeHomePlatformRecommendations() {
@@ -1205,9 +1379,10 @@ function bindHomePlatformRecommendationControls() {
     var kind = card.getAttribute('data-home-recommend-kind');
     var index = Number(card.getAttribute('data-home-recommend-index')) || 0;
     closeHomePlatformRecommendations();
-    if (kind === 'netease-playlist' && typeof openHomePlaylist === 'function') openHomePlaylist(index);
-    else if (kind === 'netease-song' && typeof playHomeSong === 'function') playHomeSong(index);
-    else if (/^(qishui|kugou|spotify)-song$/.test(kind)) playHomePlatformFeedSong(kind.replace(/-song$/, ''), index);
+    if (kind === 'ytmusic-song' && typeof playHomeSong === 'function') playHomeSong(index);
+    else if (kind === 'ytmusic-playlist') openHomePlatformPlaylist('ytmusic', index);
+    else if (/^(nct|soundcloud|audius|deezer|jiosaavn)-playlist$/.test(kind)) openHomePlatformPlaylist(kind.replace(/-playlist$/, ''), index);
+    else if (/^(nct|soundcloud|audius|deezer|jiosaavn|radio)-song$/.test(kind)) playHomePlatformFeedSong(kind.replace(/-song$/, ''), index);
   });
   if (list) list.addEventListener('scroll', scheduleHomePlatformDailyWindowRender, { passive: true });
   window.addEventListener('resize', scheduleHomePlatformDailyWindowRender, { passive: true });
@@ -1232,12 +1407,7 @@ function openHomePlatformRecommendations(preferredSource) {
   homePlatformRecommendationState.open = true;
   mask.classList.add('show');
   mask.setAttribute('aria-hidden', 'false');
-  var defaultSource = loginStatus && loginStatus.loggedIn
-    ? 'netease'
-    : (qishuiLoginStatus && (qishuiLoginStatus.loggedIn || qishuiLoginStatus.configured)
-      ? 'qishui'
-      : (kugouLoginStatus && kugouLoginStatus.loggedIn ? 'kugou' : 'netease'));
-  var source = /^(netease|qishui|qq|kugou)$/.test(String(preferredSource || '')) ? preferredSource : defaultSource;
+  var source = /^(ytmusic|nct|soundcloud|audius|deezer|jiosaavn|radio)$/.test(String(preferredSource || '')) ? String(preferredSource) : 'ytmusic';
   loadHomePlatformRecommendations(source, false);
   setTimeout(function () {
     var activeTab = mask.querySelector('[data-home-recommend-source="' + source + '"]');
@@ -1284,6 +1454,15 @@ document.addEventListener('visibilitychange', function () {
   if (!document.hidden && emptyHomeActive) renderHomeDashboard();
   else scheduleHomeDashboardRefresh();
   homeDashboardUpdateVideoPower();
+});
+
+window.addEventListener('mineradio:languagechange', function () {
+  homeDashboardHeroFingerprint = '';
+  homeDashboardQuickFingerprint = '';
+  homeDashboardDiscoveryFingerprint = '';
+  homeDashboardUpdateClock();
+  renderHomeDashboard();
+  if (homePlatformRecommendationState.open) renderHomePlatformRecommendations();
 });
 
 bindHomeDashboardVideoControls();

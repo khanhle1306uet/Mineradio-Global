@@ -128,7 +128,7 @@ function getMusicTempoWorkerUrl() {
 async function analyzeMusicTempoInWorker(buffer, token) {
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return null;
   try {
-    showBeatChip('后台锁定电影主拍…');
+    showBeatChip('Đang khóa nhịp chính điện ảnh ở nền…');
     await yieldToIdle(isHiddenForBackgroundOptimization() ? 20 : 180);
     if (token !== beatMapToken) return null;
     var channels = buffer.numberOfChannels;
@@ -194,6 +194,12 @@ async function analyzeMusicTempoInWorker(buffer, token) {
 
 function scheduleBeatAnalysis(songId, audioUrl, token, song) {
   if (!songId || !audioUrl) return;
+  if (song && (song.isLiveStream || (typeof songProviderKey === 'function' && songProviderKey(song) === 'radio'))) {
+    cancelBeatAnalysisTimer();
+    beatAnalysisStartedAt = 0;
+    hideBeatChip();
+    return;
+  }
   if (djMode.active) {
     cancelBeatAnalysisTimer();
     beatAnalysisStartedAt = 0;
@@ -229,10 +235,15 @@ function scheduleBeatAnalysis(songId, audioUrl, token, song) {
       }
       var diskMap = await readBeatDiskCache(songId);
       if (diskMap) {
-        applyBeatMapCacheForCurrent(songId, diskMap, token, 'D盘节拍缓存命中:');
+        applyBeatMapCacheForCurrent(songId, diskMap, token, 'Khớp bộ nhớ đệm nhịp ổ D:');
         return;
       }
       if (token !== beatMapToken || !audio || audio.paused || beatMapCache[songId]) return;
+      var autoMixNeedsOfflineMap = typeof cuefieldAutoMixEnabled !== 'undefined' && !!cuefieldAutoMixEnabled;
+      if ((typeof isUltraLite2dMode === 'function' && isUltraLite2dMode())
+        || (typeof runtimePerfBudgetLevel === 'function' && runtimePerfBudgetLevel() <= 0 && !autoMixNeedsOfflineMap)) {
+        return;
+      }
       if (beatMapBusy) {
         queueCurrentTrackAnalysis(420);
         return;
@@ -264,11 +275,9 @@ function scheduleBeatAnalysis(songId, audioUrl, token, song) {
 function beatMapSongKey(song) {
   if (!song) return '';
   if (song.type === 'local' && song.localKey) return 'local:' + song.localKey;
-  var provider = songProviderKey(song) || 'netease';
-  if (provider === 'qq') return 'qq:' + (song.mid || song.songmid || song.id || (song.name + '|' + song.artist));
-  var id = song.hash || song.fileHash || song.spotifyId || song.providerSongId || song.id;
+  var provider = songProviderKey(song) || 'ytmusic';
+  var id = song.videoId || song.nctId || song.spotifyId || song.providerSongId || song.hash || song.fileHash || song.id;
   if (id != null && id !== '') {
-    if (provider === 'netease') return 'song:' + id;
     var duration = Math.max(0, Number(song.duration || song.dt) || 0);
     if (duration > 10000) duration /= 1000;
     return provider + ':' + id + ':' + Math.round(duration);
@@ -289,7 +298,7 @@ function updateBeatDiskCacheStatus(data) {
   beatDiskCacheStatus.reason = data.reason || '';
   if (!beatDiskCacheStatus.enabled && !beatDiskCacheNoticeLogged) {
     beatDiskCacheNoticeLogged = true;
-    console.log('节拍磁盘缓存不可用，已降级为本次运行内存缓存:', beatDiskCacheStatus.reason || 'unknown');
+    console.log('Bộ nhớ đệm nhịp trên ổ đĩa không khả dụng, đã chuyển sang bộ nhớ đệm RAM phiên hiện tại:', beatDiskCacheStatus.reason || 'unknown');
   }
 }
 
@@ -349,7 +358,8 @@ async function writeBeatDiskCache(key, map, song, mode) {
 }
 
 function isBeatPrefetchCandidate(song) {
-  if (!song || isPodcastSong(song) || song.type === 'local' || song.localUrl) return false;
+  if (!song || isPodcastSong(song) || song.type === 'local' || song.localUrl || song.isLiveStream) return false;
+  if (typeof songProviderKey === 'function' && songProviderKey(song) === 'radio') return false;
   return !!beatMapSongKey(song);
 }
 
@@ -382,20 +392,33 @@ async function fetchBeatPrefetchAudioUrl(song) {
   if (typeof resolveAlbumGaplessPlaybackData === 'function') {
     var resolved = await resolveAlbumGaplessPlaybackData(song);
     if (!resolved || !resolved.url || resolved.trial) return null;
-    return '/api/audio?url=' + encodeURIComponent(resolved.url);
+    return typeof buildAudioProxyUrl === 'function'
+      ? buildAudioProxyUrl(resolved)
+      : ('/api/audio?url=' + encodeURIComponent(resolved.url) + ((resolved.protocol === 'hls' || /\.m3u8(?:$|\?)/i.test(resolved.url)) ? '&protocol=hls' : ''));
   }
-  var isQQ = songProviderKey(song) === 'qq';
-  var requestedQuality = normalizePlaybackQualityForProvider(getPlaybackQualityForSong(song), isQQ ? 'qq' : 'netease');
-  if (!isQQ && requestedQuality === 'jymaster' && !hasProviderSvip('netease', loginStatus)) requestedQuality = 'hires';
-  var runtimeQualityCap = playbackQualityCapValue(song, isQQ ? 'qq' : 'netease');
-  if (playbackQualityAboveCap(requestedQuality, isQQ ? 'qq' : 'netease', runtimeQualityCap)) requestedQuality = runtimeQualityCap;
-  var qualityParam = '&quality=' + encodeURIComponent(requestedQuality);
-  var neteaseMatchQuery = typeof neteasePlaybackMatchQuery === 'function' ? neteasePlaybackMatchQuery(song) : '';
-  var data = isQQ
-    ? await apiJson('/api/qq/song/url?mid=' + encodeURIComponent(song.mid || song.songmid || song.id || '') + '&mediaMid=' + encodeURIComponent(song.mediaMid || song.media_mid || '') + qualityParam, { timeoutMs: 15000 })
-    : await apiJson('/api/song/url?id=' + encodeURIComponent(song.id) + neteaseMatchQuery + qualityParam, { timeoutMs: 14000 });
+  var provider = songProviderKey(song) || 'ytmusic';
+  var songId = song.videoId || song.nctId || song.spotifyId || song.providerSongId || song.id || '';
+  var requestedQuality = typeof normalizePlaybackQualityForProvider === 'function'
+    ? normalizePlaybackQualityForProvider(getPlaybackQualityForSong(song), provider)
+    : '';
+  var runtimeQualityCap = typeof playbackQualityCapValue === 'function'
+    ? playbackQualityCapValue(song, provider)
+    : '';
+  if (runtimeQualityCap && typeof playbackQualityAboveCap === 'function' && playbackQualityAboveCap(requestedQuality, provider, runtimeQualityCap)) {
+    requestedQuality = runtimeQualityCap;
+  }
+  var params = [
+    'provider=' + encodeURIComponent(provider),
+    'id=' + encodeURIComponent(songId),
+    'name=' + encodeURIComponent(song.name || song.title || ''),
+    'artist=' + encodeURIComponent(song.artist || '')
+  ];
+  if (requestedQuality) params.push('quality=' + encodeURIComponent(requestedQuality));
+  var data = await apiJson('/api/song/url?' + params.join('&'), { timeoutMs: 15000 });
   if (!data || !data.url || data.trial) return null;
-  return '/api/audio?url=' + encodeURIComponent(data.url);
+  return typeof buildAudioProxyUrl === 'function'
+    ? buildAudioProxyUrl(data)
+    : ('/api/audio?url=' + encodeURIComponent(data.url) + ((data.protocol === 'hls' || /\.m3u8(?:$|\?)/i.test(data.url)) ? '&protocol=hls' : ''));
 }
 
 function scheduleQueueBeatPrefetch(fromIdx, delayMs, state) {
@@ -434,7 +457,7 @@ async function runQueueBeatPrefetch(fromIdx, token, seq, state) {
     if (token !== beatMapToken || seq !== beatPrefetchToken) return;
     var diskMap = await readBeatDiskCache(key);
     if (diskMap) {
-      console.log('队列节奏D盘缓存命中:', song.name || key, diskMap.visualBeatCount || 0);
+      console.log('Khớp bộ nhớ đệm nhịp ổ D trong hàng đợi:', song.name || key, diskMap.visualBeatCount || 0);
       return;
     }
     var audioUrl = await fetchBeatPrefetchAudioUrl(song);
@@ -455,7 +478,7 @@ async function runQueueBeatPrefetch(fromIdx, token, seq, state) {
     if (token !== beatMapToken || seq !== beatPrefetchToken || !map) return;
     beatMapCache[key] = map;
     writeBeatDiskCache(key, map, song, 'mr');
-    console.log('队列节奏预热完成:', song.name || key, map.visualBeatCount || 0);
+    console.log('Đã tải trước nhịp hàng đợi:', song.name || key, map.visualBeatCount || 0);
   } catch (err) {
     console.warn('queue beat prefetch failed:', err && err.message ? err.message : err);
   } finally {

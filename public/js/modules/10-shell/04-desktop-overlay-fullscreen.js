@@ -367,18 +367,18 @@ function updateDesktopModeControl(status) {
     softwareLockButton.setAttribute('aria-checked', softwareLocked ? 'true' : 'false');
     softwareLockButton.setAttribute('aria-busy', desktopSoftwareLockPending ? 'true' : 'false');
     softwareLockButton.disabled = desktopSoftwareLockPending || !active || !softwareLockSupported;
-    softwareLockButton.title = softwareLocked ? '恢复 Mineradio 操作' : '暂时把操作交给 Windows 桌面';
+    softwareLockButton.title = softwareLocked ? 'Khôi phục thao tác Mineradio' : 'Tạm nhường thao tác cho màn hình nền Windows';
   }
-  if (softwareLockState) softwareLockState.textContent = softwareLocked ? '软件操作已锁定，可在此解锁' : '软件可正常操作';
+  if (softwareLockState) softwareLockState.textContent = softwareLocked ? 'Đã khóa thao tác phần mềm, có thể mở khóa tại đây' : 'Phần mềm thao tác bình thường';
   if (document.body) document.body.classList.toggle('desktop-software-locked', active && softwareLocked);
   if (iconsButton) {
     var iconsSupported = !!(api && typeof api.setDesktopIconsVisible === 'function');
     iconsButton.setAttribute('aria-checked', iconsVisible ? 'true' : 'false');
     iconsButton.setAttribute('aria-busy', desktopIconVisibilityPending ? 'true' : 'false');
     iconsButton.disabled = desktopIconVisibilityPending || !active || !iconsSupported;
-    iconsButton.title = iconsVisible ? '隐藏 Windows 桌面图标' : '显示 Windows 桌面图标';
+    iconsButton.title = iconsVisible ? 'Ẩn biểu tượng màn hình nền Windows' : 'Hiện biểu tượng màn hình nền Windows';
   }
-  if (iconsState) iconsState.textContent = iconsVisible ? '图标已显示' : '图标已隐藏';
+  if (iconsState) iconsState.textContent = iconsVisible ? 'Đang hiện biểu tượng' : 'Đang ẩn biểu tượng';
 }
 
 function updateDesktopIconLockControl(status) {
@@ -396,7 +396,7 @@ function setDesktopIconsVisibility(desired, event) {
   var api = getDesktopWindowApi();
   var mode = desktopIconShieldModeState();
   if (!api || typeof api.setDesktopIconsVisible !== 'function' || !mode.active) {
-    if (typeof showToast === 'function') showToast('当前桌面图标显示控制不可用');
+    if (typeof showToast === 'function') showToast('Hiện không khả dụng điều khiển hiển thị biểu tượng màn hình nền');
     return Promise.resolve({ ok: false, error: 'DESKTOP_ICON_VISIBILITY_INACTIVE' });
   }
   if (desktopIconVisibilityPending) return Promise.resolve({ ok: false, error: 'DESKTOP_ICON_VISIBILITY_BUSY' });
@@ -415,13 +415,13 @@ function setDesktopIconsVisibility(desired, event) {
     }
     if (typeof showToast === 'function') {
       showToast(result.ok === true
-        ? (desired ? '桌面图标已显示' : '桌面图标已隐藏')
-        : (desired ? '桌面图标显示失败' : '桌面图标隐藏失败'));
+        ? (desired ? 'Đã hiện biểu tượng màn hình nền' : 'Đã ẩn biểu tượng màn hình nền')
+        : (desired ? 'Hiện biểu tượng màn hình nền thất bại' : 'Ẩn biểu tượng màn hình nền thất bại'));
     }
     return result;
   }).catch(function (error) {
     if (operation !== desktopIconVisibilityOperation) return { ok: false, error: String(error && error.message || error) };
-    if (typeof showToast === 'function') showToast(desired ? '桌面图标显示失败' : '桌面图标隐藏失败');
+    if (typeof showToast === 'function') showToast(desired ? 'Hiện biểu tượng màn hình nền thất bại' : 'Ẩn biểu tượng màn hình nền thất bại');
     return { ok: false, error: String(error && error.message || error) };
   }).then(function (result) {
     if (operation === desktopIconVisibilityOperation) {
@@ -457,7 +457,7 @@ function setDesktopSoftwareInteractionLocked(desired, event) {
   var api = getDesktopWindowApi();
   var mode = desktopIconShieldModeState();
   if (!api || typeof api.setDesktopSoftwareLocked !== 'function' || !mode.active) {
-    if (typeof showToast === 'function') showToast('当前软件操作锁定不可用');
+    if (typeof showToast === 'function') showToast('Hiện không khả dụng khóa thao tác phần mềm');
     return Promise.resolve({ ok: false, error: 'DESKTOP_SOFTWARE_LOCK_INACTIVE' });
   }
   if (desktopSoftwareLockPending) return Promise.resolve({ ok: false, error: 'DESKTOP_SOFTWARE_LOCK_BUSY' });
@@ -476,8 +476,8 @@ function setDesktopSoftwareInteractionLocked(desired, event) {
     }
     if (typeof showToast === 'function') {
       showToast(result.ok === true
-        ? (desired ? '软件操作已锁定；移到右上角可随时解锁' : '软件操作已恢复')
-        : (desired ? '软件操作锁定失败' : '软件操作解锁失败'));
+        ? (desired ? 'Đã khóa thao tác phần mềm; di chuột lên góc trên phải để mở khóa bất cứ lúc nào' : 'Đã khôi phục thao tác phần mềm')
+        : (desired ? 'Khóa thao tác phần mềm thất bại' : 'Mở khóa thao tác phần mềm thất bại'));
     }
     if (result.ok === true && restoreKeyboardFocus) {
       requestDesktopKeyboardFocus('software-unlocked');
@@ -485,7 +485,7 @@ function setDesktopSoftwareInteractionLocked(desired, event) {
     return result;
   }).catch(function (error) {
     if (operation !== desktopSoftwareLockOperation) return { ok: false, error: String(error && error.message || error) };
-    if (typeof showToast === 'function') showToast(desired ? '软件操作锁定失败' : '软件操作解锁失败');
+    if (typeof showToast === 'function') showToast(desired ? 'Khóa thao tác phần mềm thất bại' : 'Mở khóa thao tác phần mềm thất bại');
     return { ok: false, error: String(error && error.message || error) };
   }).then(function (result) {
     if (operation === desktopSoftwareLockOperation) {
@@ -1108,8 +1108,8 @@ function updateDesktopWallpaperRuntimeControls(status) {
     if (!supported) toggle.setAttribute('aria-disabled', 'true');
     else toggle.removeAttribute('aria-disabled');
     toggle.title = !supported
-      ? '当前系统不支持完整桌面模式'
-      : (attaching ? '正在切换完整桌面模式' : '把完整 Mineradio 放到 Windows 桌面；右上角控制器可显示或隐藏桌面图标，Esc 退出');
+      ? 'Hệ thống hiện tại không hỗ trợ chế độ toàn màn hình nền desktop'
+      : (attaching ? 'Đang chuyển sang chế độ toàn màn hình nền desktop' : 'Đưa toàn bộ Mineradio lên màn hình nền Windows; bộ điều khiển góc trên phải có thể ẩn/hiện biểu tượng desktop, nhấn Esc để thoát');
   }
   var opacity = document.getElementById('fx-wallpaperopacity');
   if (opacity) opacity.disabled = !supported;
@@ -1333,18 +1333,18 @@ function applyDesktopWallpaperRuntimeStatus(payload) {
 }
 function desktopWallpaperErrorLabel(error) {
   var code = String(error || 'WALLPAPER_FAILED');
-  if (code.indexOf('WALLPAPER_PLATFORM_UNSUPPORTED') >= 0) return '当前系统不支持';
-  if (code.indexOf('WALLPAPER_WORKERW_NOT_FOUND') >= 0) return '未找到桌面 WorkerW';
-  if (code.indexOf('WALLPAPER_PROGMAN_NOT_FOUND') >= 0) return '未找到 Windows 桌面宿主';
-  if (code.indexOf('WALLPAPER_NATIVE_ATTACH_ABORTED') >= 0 || code.indexOf('WALLPAPER_START_SUPERSEDED') >= 0) return '启动已取消';
-  if (code.indexOf('FULL_DESKTOP_RECOVERY_TRAY_UNAVAILABLE') >= 0) return '无法创建桌面模式恢复入口';
+  if (code.indexOf('WALLPAPER_PLATFORM_UNSUPPORTED') >= 0) return 'Hệ thống hiện tại không hỗ trợ';
+  if (code.indexOf('WALLPAPER_WORKERW_NOT_FOUND') >= 0) return 'Không tìm thấy WorkerW màn hình nền';
+  if (code.indexOf('WALLPAPER_PROGMAN_NOT_FOUND') >= 0) return 'Không tìm thấy máy chủ màn hình nền Windows';
+  if (code.indexOf('WALLPAPER_NATIVE_ATTACH_ABORTED') >= 0 || code.indexOf('WALLPAPER_START_SUPERSEDED') >= 0) return 'Đã hủy khởi động';
+  if (code.indexOf('FULL_DESKTOP_RECOVERY_TRAY_UNAVAILABLE') >= 0) return 'Không thể tạo lối vào khôi phục chế độ desktop';
   if (code.indexOf('FULL_DESKTOP_WALLPAPER_ENGINE_SUSPEND_FAILED') >= 0
     || code.indexOf('FULL_DESKTOP_WALLPAPER_ENGINE_HELPER_EXIT_TIMEOUT') >= 0
     || code.indexOf('WALLPAPER_ENGINE_DESKTOP_TRANSITION_BUSY') >= 0
     || code.indexOf('WALLPAPER_DESKTOP_PREVIEW') >= 0
-    || code.indexOf('WALLPAPER_ENGINE_SESSION_MISMATCH') >= 0) return 'Wallpaper Engine 项目未能安全切换到桌面预览';
-  if (code.indexOf('DESKTOP_MODE_DETACH') >= 0 || code.indexOf('FULL_DESKTOP_DETACH') >= 0) return '主窗口恢复失败';
-  return '无法进入完整桌面模式';
+    || code.indexOf('WALLPAPER_ENGINE_SESSION_MISMATCH') >= 0) return 'Dự án Wallpaper Engine chưa thể chuyển an toàn sang xem trước desktop';
+  if (code.indexOf('DESKTOP_MODE_DETACH') >= 0 || code.indexOf('FULL_DESKTOP_DETACH') >= 0) return 'Khôi phục cửa sổ chính thất bại';
+  return 'Không thể vào chế độ toàn màn hình nền desktop';
 }
 function initDesktopWallpaperRuntimeBridge(api) {
   if (!api) return;
@@ -1450,7 +1450,7 @@ setInterval(function () {
   if (fx && fx.wallpaperMode) ensureDesktopWallpaperFunctionalUi('health-watch');
 }, 320);
 
-// 全屏
+// Toàn màn hình
 var desktopFullscreenActive = false;
 var documentFullscreenActive = false;
 var desktopWindowState = {};
@@ -1520,7 +1520,7 @@ function toggleFullscreen() {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(function () {
       if (api && api.isDesktop && typeof api.toggleFullscreen === 'function') api.toggleFullscreen();
-      else showToast('全屏被浏览器拒绝');
+      else showToast('Trình duyệt đã từ chối chế độ toàn màn hình');
     });
   } else {
     document.exitFullscreen();
@@ -1572,7 +1572,7 @@ function toggleFullscreen() {
     }
     syncCursorAutoHideMode();
     if (maxBtn) {
-      maxBtn.title = isFullScreen ? '退出全屏' : '全屏';
+      maxBtn.title = isFullScreen ? 'Thoát toàn màn hình' : 'Toàn màn hình';
       maxBtn.setAttribute('aria-label', maxBtn.title);
     }
     if (maxIcon) maxIcon.style.display = isFullScreen ? 'none' : '';
@@ -1601,7 +1601,7 @@ function toggleFullscreen() {
       updateFxInputs();
       saveLyricLayout({ user: true, reason: 'desktopLyricsClickThrough' });
       pushDesktopLyricsState(true);
-      showToast(locked ? '桌面歌词已锁定' : '桌面歌词可移动');
+      showToast(locked ? 'Đã khóa lời bài hát màn hình nền' : 'Lời bài hát màn hình nền có thể di chuyển');
     });
   }
   if (typeof api.onDesktopLyricsEnabledState === 'function') {
@@ -1611,7 +1611,7 @@ function toggleFullscreen() {
       fx.desktopLyrics = enabled;
       updateFxInputs();
       saveLyricLayout({ user: true, reason: 'desktopLyrics' });
-      showToast(enabled ? '桌面歌词已开启' : '桌面歌词已关闭');
+      showToast(enabled ? 'Đã bật lời bài hát màn hình nền' : 'Đã tắt lời bài hát màn hình nền');
     });
   }
 
@@ -1636,5 +1636,5 @@ function toggleFullscreen() {
 })();
 
 // ============================================================
-//  启动
+//  Khởi động
 // ============================================================

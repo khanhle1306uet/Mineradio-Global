@@ -254,10 +254,10 @@ function toggleControlsAutoHide() {
   setControlsHidden(false);
   if (controlsAutoHide) {
     scheduleControlsHide(520);
-    showToast('控制条自动隐藏已开启');
+    showToast('Đã bật tự động ẩn thanh điều khiển');
   } else {
     if (controlsHideTimer) { clearTimeout(controlsHideTimer); controlsHideTimer = null; }
-    showToast('控制条保持显示');
+    showToast('Luôn hiển thị thanh điều khiển');
   }
 }
 
@@ -350,5 +350,5 @@ function syncCursorAutoHideMode() {
 syncCursorAutoHideMode();
 
 // ============================================================
-//  指针 / 拖拽控制
-//   v7.1: 用 userOrbit 替代 targetOrbit; 加 drag 距离判断
+//  Điều khiển con trỏ / kéo thả
+//   v7.1: Dùng userOrbit thay cho targetOrbit; thêm kiểm tra khoảng cách kéo

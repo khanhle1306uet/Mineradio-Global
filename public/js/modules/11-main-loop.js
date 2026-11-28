@@ -293,6 +293,97 @@ function targetMainDesktopOverlayFps(now) {
   }
   return 6;
 }
+var homeIdleLastRenderAt = 0;
+var cachedThumbCoverEl = null;
+var lastThumbCoverScale = -1;
+var ultraLiteStageState = {
+  lastAt: 0,
+  stage: null,
+  cover: null,
+  title: null,
+  artist: null,
+  active: null,
+  next: null,
+  lastCoverSrc: null,
+  lastTitle: null,
+  lastArtist: null,
+  lastActive: null,
+  lastNext: null
+};
+function ensureUltraLiteStageDom() {
+  var s = ultraLiteStageState;
+  if (!s.stage || !s.stage.isConnected) s.stage = document.getElementById('ultra-lite-stage');
+  if (!s.cover || !s.cover.isConnected) s.cover = document.getElementById('ultra-lite-cover');
+  if (!s.title || !s.title.isConnected) s.title = document.getElementById('ultra-lite-title');
+  if (!s.artist || !s.artist.isConnected) s.artist = document.getElementById('ultra-lite-artist');
+  if (!s.active || !s.active.isConnected) s.active = document.getElementById('ultra-lite-lyric-active');
+  if (!s.next || !s.next.isConnected) s.next = document.getElementById('ultra-lite-lyric-next');
+  return s;
+}
+function updateUltraLiteStage(now, force) {
+  now = Number(now) || performance.now();
+  if (!force && ultraLiteStageState.lastAt && now - ultraLiteStageState.lastAt < 80) return;
+  ultraLiteStageState.lastAt = now;
+  var dom = ensureUltraLiteStageDom();
+  if (!dom.stage) return;
+  var song = (typeof currentCoverSong === 'function')
+    ? currentCoverSong()
+    : ((typeof playQueue !== 'undefined' && typeof currentIdx !== 'undefined' && currentIdx >= 0) ? playQueue[currentIdx] : null);
+  var rawCover = song
+    ? ((typeof songCoverSrc === 'function') ? (songCoverSrc(song, 360) || song.cover || '') : (song.cover || ''))
+    : '';
+  var coverSrc = /^(https?:\/\/|\/api\/cover\?|data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);|blob:|mineradio-local:\/\/)/i.test(String(rawCover || '').trim())
+    ? String(rawCover).trim()
+    : '';
+  var title = song ? String(song.title || song.name || 'Chưa rõ tên bài hát') : 'Mineradio 2D';
+  var artist = song ? String(song.artist || '') : 'Chế độ Siêu nhẹ 2D';
+  var lyricActive = '';
+  var lyricNext = '';
+  if (typeof lyricsLines !== 'undefined' && lyricsLines && lyricsLines.length) {
+    var t = (typeof stageLyricPlaybackSeconds === 'function')
+      ? stageLyricPlaybackSeconds()
+      : ((typeof audio !== 'undefined' && audio && isFinite(audio.currentTime)) ? audio.currentTime : 0);
+    var lyricT = (typeof getAdjustedLyricPlaybackTime === 'function') ? getAdjustedLyricPlaybackTime(t) : t;
+    var idx = (typeof findStageLyricIndexAtTime === 'function') ? findStageLyricIndexAtTime(lyricT) : -1;
+    if (idx >= 0) {
+      lyricActive = String((lyricsLines[idx] && lyricsLines[idx].text) || '');
+      lyricNext = (idx + 1 < lyricsLines.length && lyricsLines[idx + 1] && lyricsLines[idx + 1].text)
+        ? String(lyricsLines[idx + 1].text)
+        : '';
+    } else {
+      lyricActive = (typeof currentLyricFallbackText === 'function') ? String(currentLyricFallbackText() || '') : '';
+      lyricNext = String((lyricsLines[0] && lyricsLines[0].text) || '');
+    }
+  } else {
+    lyricActive = song ? 'Chưa có lời bài hát đồng bộ' : 'Chọn bài hát để bắt đầu phát';
+  }
+  if (dom.cover && coverSrc !== dom.lastCoverSrc) {
+    dom.lastCoverSrc = coverSrc;
+    if (coverSrc) {
+      dom.cover.src = coverSrc;
+      dom.cover.style.opacity = '1';
+    } else {
+      dom.cover.removeAttribute('src');
+      dom.cover.style.opacity = '0';
+    }
+  }
+  if (dom.title && title !== dom.lastTitle) {
+    dom.lastTitle = title;
+    dom.title.textContent = title;
+  }
+  if (dom.artist && artist !== dom.lastArtist) {
+    dom.lastArtist = artist;
+    dom.artist.textContent = artist;
+  }
+  if (dom.active && lyricActive !== dom.lastActive) {
+    dom.lastActive = lyricActive;
+    dom.active.textContent = lyricActive;
+  }
+  if (dom.next && lyricNext !== dom.lastNext) {
+    dom.lastNext = lyricNext;
+    dom.next.textContent = lyricNext;
+  }
+}
 function animate() {
   mainLoopAnimationRequested = false;
   scheduleNextMainLoopFrame();
@@ -329,7 +420,7 @@ function animate() {
     if (now - splashWarmRenderLast > 520) {
       splashWarmRenderLast = now;
       var splashRenderPerfStart = performance.now();
-      renderer.render(scene, camera);
+      if (renderer && renderer.render) renderer.render(scene, camera);
       if (perfProbe && perfProbe.markSince) perfProbe.markSince('renderer.render.splash', splashRenderPerfStart);
     }
     var splashFrameCostMs = performance.now() - framePerfStart;
@@ -343,15 +434,49 @@ function animate() {
     if (perfProbe && perfProbe.mark) perfProbe.mark('frame.total', splashFrameCostMs);
     return;
   }
+  if (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode()) {
+    updateUltraLiteStage(now, false);
+    if (typeof emptyHomeActive !== 'undefined' && emptyHomeActive) {
+      var ultraHomeAudioDt = consumeFrameGate(mainFrameGates.homeAudio, now, dt, targetMainHomeAudioFps(now), false, 'home-audio');
+      if (ultraHomeAudioDt > 0 && typeof updateHomeAudioVisual === 'function') updateHomeAudioVisual(ultraHomeAudioDt);
+    }
+    if (fx && (fx.desktopLyrics || fx.wallpaperMode)) {
+      var ultraOverlayDt = consumeFrameGate(mainFrameGates.desktopOverlay, now, dt, targetMainDesktopOverlayFps(now), false, 'desktop-overlay');
+      if (ultraOverlayDt > 0 && typeof syncDesktopOverlayState === 'function') syncDesktopOverlayState();
+    }
+    var ultraFrameCostMs = performance.now() - framePerfStart;
+    if (typeof sampleAdaptiveFrameCost === 'function') {
+      var ultraFrameLoad = sampleAdaptiveFrameCost(ultraFrameCostMs, renderPerfState.targetFps || renderPerfState.displayHz || 60);
+      if (ultraFrameLoad) {
+        renderPerfState.adaptiveFrameCostMs = ultraFrameLoad.avgMs;
+        renderPerfState.adaptivePressure = ultraFrameLoad.level;
+      }
+    }
+    if (perfProbe && perfProbe.mark) perfProbe.mark('frame.total', ultraFrameCostMs);
+    return;
+  }
+  if (!isMainSceneCoveredBySplash() && typeof emptyHomeActive !== 'undefined' && emptyHomeActive && !(playing && audio && !audio.paused) && !mainLoopInteractionActive(now)) {
+    if (homeIdleLastRenderAt && now - homeIdleLastRenderAt < 83) {
+      var homeDecay = Math.max(1, dt * 60);
+      smoothBass *= Math.pow(0.91, homeDecay);
+      smoothMid *= Math.pow(0.91, homeDecay);
+      smoothTreb *= Math.pow(0.91, homeDecay);
+      smoothEnergy *= Math.pow(0.91, homeDecay);
+      beatPulse *= Math.pow(0.82, homeDecay);
+      renderPerfState.skipped += 1;
+      return;
+    }
+    homeIdleLastRenderAt = now;
+  }
   pointerParallax.x += (pointerTarget.x - pointerParallax.x) * 0.040;
   pointerParallax.y += (pointerTarget.y - pointerParallax.y) * 0.040;
 
-  // 频谱分析 — v7.1: 真正分离 kick 和人声
+  // Phân tích phổ tần — v7.1: Tách biệt thực sự giữa kick và giọng hát
   // bin = sampleRate / fftSize = 44100/2048 ≈ 21.5Hz
-  // kick 60-150Hz → bin 3-7 (用前 5 个 bin)
-  // vocal 200-3000Hz → bin 9-140 (尽量不计入 bass/mid 的"鼓点"判断)
-  // 真正的 mid 乐器/和声: 3000-6000Hz → bin 140-280
-  // treble: 6000Hz+ → bin 280+
+  // kick 60-150Hz -> bin 3-7 (dùng 5 bin đầu)
+  // vocal 200-3000Hz -> bin 9-140 (tránh tính nhầm thành nhịp trống trong bass/mid)
+  // nhạc cụ/hòa âm mid thực sự: 3000-6000Hz -> bin 140-280
+  // treble: 6000Hz+ -> bin 280+
   var audioPerfStart = performance.now();
   beatOnsetFlag = false;
   var audioStepDt = consumeFrameGate(mainFrameGates.audio, now, dt, targetMainAudioFps(now), false, 'audio-analysis');
@@ -364,11 +489,11 @@ function animate() {
     analyser.getByteFrequencyData(frequencyData);
     analyser.getByteTimeDomainData(timeDomainData);
     var len = frequencyData.length;
-    // 精确频段
-    var kickEnd = 7;                          // 60-150 Hz, 鼓 kick
-    var vocalEnd = Math.min(len, 140);         // 200-3000 Hz, 人声主体
-    var midEnd = Math.min(len, 280);         // 3-6 kHz, 中高乐器
-    // 累积
+    // Dải tần chính xác
+    var kickEnd = 7;                          // 60-150 Hz, trống kick
+    var vocalEnd = Math.min(len, 140);         // 200-3000 Hz, giọng hát chính
+    var midEnd = Math.min(len, 280);         // 3-6 kHz, nhạc cụ trung-cao
+    // Tích lũy
     var bKick = 0, mInst = 0, tHigh = 0, voc = 0, rms = 0;
     var timeStride = (typeof runtimeAnalysisStride === 'function') ? runtimeAnalysisStride('time', timeDomainData.length) : 1;
     var rmsCount = 0;
@@ -390,7 +515,7 @@ function animate() {
       tHigh = beatBandRms(frequencyData, analysisSampleRate, analysisFftSize, 6200, Math.min(16000, analysisSampleRate / 2));
     }
 
-    // 动态峰值跟踪
+    // Theo dõi đỉnh động
     bassPeak = Math.max(bassPeak * 0.994, bKick, 0.030);
     midPeak = Math.max(midPeak * 0.993, mInst, 0.026);
     treblePeak = Math.max(treblePeak * 0.992, tHigh, 0.018);
@@ -454,14 +579,14 @@ function animate() {
     }
     beatPulse *= Math.pow(0.36, audioStepDt);
 
-    // v7.2+: 预解析 beatmap 只在实时引擎暂时没锁住时补位.
+    // v7.2+: beatmap phân tích trước chỉ bổ khuyết khi bộ máy thời gian thực tạm chưa khóa được.
     tickPodcastDjBeatMap();
     tickBeatMap();
     if (scheduledBeatFlag) {
       beatOnsetFlag = true;
       scheduledBeatFlag = false;
     }
-    // scheduledBeatPulse 衰减并合并到 beatPulse
+    // scheduledBeatPulse suy giảm và gộp vào beatPulse
     if (scheduledBeatPulse > beatPulse) beatPulse = scheduledBeatPulse;
     scheduledBeatPulse *= Math.pow(0.32, audioStepDt);
     if (typeof stepSonicAudioMonitor === 'function') {
@@ -480,9 +605,9 @@ function animate() {
       var k = next > prev ? attack : release;
       return prev + (next - prev) * k;
     }
-    // smoothBass 主要由 kick 驱动 (不被人声干扰)
+    // smoothBass chủ yếu do kick dẫn động (không bị giọng hát làm nhiễu)
     smoothBass = env(smoothBass, Math.min(0.82, rb * 0.78 + re * 0.025), 0.28, 0.075);
-    // smoothMid 用 中高乐器, 不再混入人声
+    // smoothMid dùng nhạc cụ trung-cao, không lẫn giọng hát
     smoothMid = env(smoothMid, Math.min(0.68, rm * 0.64 + re * 0.025), 0.18, 0.060);
     smoothTreb = env(smoothTreb, Math.min(0.56, rt * 0.54), 0.18, 0.055);
     smoothEnergy = env(smoothEnergy, Math.min(0.72, re), 0.16, 0.055);
@@ -503,7 +628,7 @@ function animate() {
     }
     updateCinemaDynamics(Math.max(re, cinemaProfileSample.energy * 0.92), Math.max(rb, cinemaProfileSample.low * 0.90));
     updateCinemaTrackProfile(cinemaProfileSample);
-    // 歌词阳光溢光: 独立于律动强度, 看持续能量 + 中高频抬升, 更像副歌/高音段落而不是单个鼓点.
+    // Ánh tràn nắng lời bài hát: độc lập với cường độ nhịp, dựa vào năng lượng duy trì + dải trung-cao dâng lên, giống điệp khúc/cao trào hơn là một tiếng trống đơn lẻ.
     var sunEnergy = clamp01((smoothEnergy - 0.18) / 0.38);
     var sunVoice = clamp01((voc - 0.11) / 0.34);
     var sunMelody = clamp01((smoothMid - 0.16) / 0.27);
@@ -590,7 +715,7 @@ function animate() {
   uniforms.uParticleDim.value += (shelfDimTarget - uniforms.uParticleDim.value) * Math.min(1, shelfDimEase * Math.max(1, dt * 60));
   if (typeof updateBackgroundStarRiverState === 'function') updateBackgroundStarRiverState(dt, false);
 
-  // 通用转场脉冲: 只作为切换预设时的短促提亮。
+  // Xung chuyển cảnh chung: chỉ làm sáng ngắn khi chuyển preset.
   uniforms.uBurstAmt.value *= 0.90;
   tickPresetTransition();
   if (perfProbe && perfProbe.markSince) perfProbe.markSince('visual.uniforms-preset', visualUniformPerfStart);
@@ -612,7 +737,7 @@ function animate() {
   if (homeAudioStepDt > 0) updateHomeAudioVisual(homeAudioStepDt);
   if (perfProbe && perfProbe.markSince) perfProbe.markSince('visual.home-audio', homeAudioPerfStart);
 
-  // 电影镜头
+  // Camera điện ảnh
   var cameraPerfStart = performance.now();
   updateCinema(dt);
   updateFreeCamera(dt);
@@ -620,7 +745,7 @@ function animate() {
   applySkullCameraPose(dt);
   if (perfProbe && perfProbe.markSince) perfProbe.markSince('camera.update', cameraPerfStart);
 
-  // v7.2 旋转 = 头部+眼球追踪 + 鼠标/手势拖动 + 惯性
+  // v7.2 Xoay = theo dõi đầu+mắt + kéo chuột/cử chỉ + quán tính
   tickGestureRotation(dt);
   var skullPresetActive = fx && fx.preset === SKULL_PRESET_INDEX;
   var workshopPresetActive = window.MineradioSonicWorkshop && MineradioSonicWorkshop.isActive(fx);
@@ -637,7 +762,7 @@ function animate() {
   if (bloomParticles) {
     bloomParticles.rotation.copy(particles.rotation);
   }
-  // 同步给背面粒子层
+  // Đồng bộ cho lớp hạt mặt sau
   if (floatGroup) {
     floatGroup.rotation.copy(particles.rotation);
   }
@@ -655,7 +780,7 @@ function animate() {
       fx: fx,
       time: uniforms.uTime.value,
       screenHeight: window.innerHeight,
-      dpr: renderer.getPixelRatio ? renderer.getPixelRatio() : (window.devicePixelRatio || 1),
+      dpr: (renderer && renderer.getPixelRatio) ? renderer.getPixelRatio() : (window.devicePixelRatio || 1),
       visualRotation: particles && particles.rotation ? particles.rotation : null,
       visualRotationActive: !!(orbit && orbit.rotating),
       audio: sonicAudioFrame || { bass: bass, mid: mid, treble: treble, beat: beatPulse, energy: audioEnergy }
@@ -681,15 +806,21 @@ function animate() {
   if (desktopOverlayStepDt > 0) syncDesktopOverlayState();
   if (perfProbe && perfProbe.markSince) perfProbe.markSince('desktop.overlay-sync', desktopOverlayPerfStart);
 
-  // 缩略图脉动
+  // Nhịp đập ảnh thu nhỏ
   if (currentIdx >= 0) {
     var s = 1 + bass * 0.08;
-    var thumbCoverEl = document.getElementById('thumb-cover');
-    if (thumbCoverEl) thumbCoverEl.style.transform = 'scale(' + s + ')';
+    if (!cachedThumbCoverEl || !cachedThumbCoverEl.isConnected) {
+      cachedThumbCoverEl = document.getElementById('thumb-cover');
+      lastThumbCoverScale = -1;
+    }
+    if (cachedThumbCoverEl && Math.abs(s - lastThumbCoverScale) >= 0.004) {
+      lastThumbCoverScale = s;
+      cachedThumbCoverEl.style.transform = 'scale(' + s.toFixed(4) + ')';
+    }
   }
 
   var rendererPerfStart = performance.now();
-  renderer.render(scene, camera);
+  if (renderer && renderer.render) renderer.render(scene, camera);
   if (perfProbe && perfProbe.markSince) perfProbe.markSince('renderer.render', rendererPerfStart);
   var frameCostMs = performance.now() - framePerfStart;
   if (typeof sampleAdaptiveFrameCost === 'function') {

@@ -3,7 +3,7 @@ var albumBackgroundClearTimer = 0;
 var albumBackgroundCurrentSrc = '';
 
 function showAIDepthChip(text) {
-  document.getElementById('ai-depth-text').textContent = text || 'AI 深度估计…';
+  document.getElementById('ai-depth-text').textContent = text || 'Ước lượng độ sâu AI…';
   document.getElementById('ai-depth-chip').classList.add('show');
 }
 function hideAIDepthChip() {
@@ -47,7 +47,7 @@ function loadCoverFromUrl(directUrl, opts) {
     var cx = cv.getContext('2d');
     var iw = img.naturalWidth, ih = img.naturalHeight, s = Math.min(iw, ih);
     cx.drawImage(img, (iw - s) / 2, (ih - s) / 2, s, s, 0, 0, size, size);
-    setAlbumBackground(proxiedUrl || directUrl);
+    setAlbumBackground(proxiedUrl || directUrl, { sourceCanvas: cv });
     applyCoverCanvas(cv, proxiedUrl || directUrl, Object.assign({}, opts, { coverKey: directUrl || proxiedUrl || '', coverSourceKind: 'url', coverSource: directUrl }));
   };
   img.onerror = function () {
@@ -57,7 +57,7 @@ function loadCoverFromUrl(directUrl, opts) {
       var size = coverTextureSizeForResolution(fx.coverResolution);
       var cv = document.createElement('canvas'); cv.width = cv.height = size;
       cv.getContext('2d').drawImage(img2, 0, 0, size, size);
-      setAlbumBackground(directUrl);
+      setAlbumBackground(directUrl, { sourceCanvas: cv });
       applyCoverCanvas(cv, directUrl, Object.assign({}, opts, { coverKey: directUrl || '', coverSourceKind: 'url', coverSource: directUrl }));
     };
     img2.onerror = function () {
@@ -78,6 +78,27 @@ function cssBackgroundUrl(src) {
   return 'url("' + String(src || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '")';
 }
 
+function buildPreblurredAlbumBackgroundDataUrl(sourceCanvas) {
+  if (!sourceCanvas || typeof document === 'undefined') return '';
+  try {
+    var size = 128;
+    var c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    var ctx = c.getContext('2d', { willReadFrequently: true }) || c.getContext('2d');
+    if (!ctx) return '';
+    ctx.fillStyle = '#07080d';
+    ctx.fillRect(0, 0, size, size);
+    ctx.filter = 'blur(12px) brightness(0.18) saturate(1.5)';
+    // Overscale (-22..150) mirrors CSS scale(1.4) and eliminates dark edge bleed after Gaussian blur.
+    ctx.drawImage(sourceCanvas, -22, -22, 172, 172);
+    ctx.filter = 'none';
+    return c.toDataURL('image/jpeg', 0.84);
+  } catch (e) {
+    return '';
+  }
+}
+
 function setAlbumBackground(src, opts) {
   opts = opts || {};
   var bg = document.getElementById('album-bg');
@@ -86,30 +107,37 @@ function setAlbumBackground(src, opts) {
   if (!src) {
     if (opts.preserve) return;
     albumBackgroundCurrentSrc = '';
-    bg.classList.remove('visible');
-    if (next) next.classList.remove('visible');
+    bg.classList.remove('visible', 'preblurred');
+    if (next) next.classList.remove('visible', 'preblurred');
     bg.style.backgroundImage = '';
     if (next) next.style.backgroundImage = '';
     refreshCustomBackgroundAlbumMedia();
     return;
   }
   albumBackgroundCurrentSrc = src;
+  var preblurred = opts.sourceCanvas ? buildPreblurredAlbumBackgroundDataUrl(opts.sourceCanvas) : '';
+  var displaySrc = preblurred || src;
   if (!next) {
-    bg.style.backgroundImage = cssBackgroundUrl(src);
+    bg.classList.toggle('preblurred', !!preblurred);
+    bg.style.backgroundImage = cssBackgroundUrl(displaySrc);
     bg.classList.add('visible');
     refreshCustomBackgroundAlbumMedia();
     return;
   }
   var outgoing = albumBackgroundSlot === 0 ? bg : next;
   var incoming = albumBackgroundSlot === 0 ? next : bg;
-  incoming.style.backgroundImage = cssBackgroundUrl(src);
+  incoming.classList.toggle('preblurred', !!preblurred);
+  incoming.style.backgroundImage = cssBackgroundUrl(displaySrc);
   incoming.classList.add('visible');
   outgoing.classList.remove('visible');
   albumBackgroundSlot = albumBackgroundSlot === 0 ? 1 : 0;
   if (albumBackgroundClearTimer) clearTimeout(albumBackgroundClearTimer);
   albumBackgroundClearTimer = setTimeout(function () {
     albumBackgroundClearTimer = 0;
-    if (!outgoing.classList.contains('visible')) outgoing.style.backgroundImage = '';
+    if (!outgoing.classList.contains('visible')) {
+      outgoing.classList.remove('preblurred');
+      outgoing.style.backgroundImage = '';
+    }
   }, 900);
   refreshCustomBackgroundAlbumMedia();
 }
@@ -153,7 +181,7 @@ function applyCoverDataUrl(dataUrl, opts) {
   img.onload = function () {
     if (!coverApplyStillCurrent(opts)) return;
     var cv = makeSquareCoverCanvas(img, coverTextureSizeForResolution(fx.coverResolution));
-    setAlbumBackground(dataUrl);
+    setAlbumBackground(dataUrl, { sourceCanvas: cv });
     applyCoverCanvas(cv, dataUrl, Object.assign({}, opts, { coverSourceKind: 'data', coverSource: dataUrl }));
   };
   img.src = dataUrl;
@@ -350,7 +378,7 @@ function commitCoverCrop() {
 }
 
 // ============================================================
-//  3D 歌单架 — 双模式 (off / side / stage)
-//   - side:   现版本精修, 右侧 5 张卡微角度堆叠
-//   - stage:  弧形排列, 居中, 有倒影, 当前卡片"呼吸+光环"
-//             卡片间粒子穿梭, 切歌时飞出动画
+//  Kệ playlist 3D — Chế độ kép (off / side / stage)
+//   - side:   Phiên bản tinh chỉnh, 5 thẻ bên phải xếp chồng góc nhẹ
+//   - stage:  Xếp hình vòng cung, căn giữa, có bóng phản chiếu, thẻ hiện tại "nhịp thở + hào quang"
+//             Hạt lướt qua giữa các thẻ, hiệu ứng bay ra khi chuyển bài

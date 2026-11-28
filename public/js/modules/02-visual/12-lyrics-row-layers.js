@@ -1396,20 +1396,22 @@ function updateLyricRowLayers(data, opts) {
     (isFinite(Number(data.trackScrollSnapUntil)) && nowMs <= Number(data.trackScrollSnapUntil)) ||
     Math.abs(targetIndex - currentScrollOffset) > Math.max(3.2, visibleRadiusForSnap * 1.85)
   ));
-  if (needsScrollSnap) {
-    data.trackScrollOffset = targetIndex;
-    data.trackScrollPrimed = true;
-  } else {
-    var trackStep = (targetIndex - data.trackScrollOffset) * trackEase;
-    if (data.usesTrack && persistentPrimedTrack) {
-      // Bound the shared phase, not individual meshes: no rendered frame may
-      // skip across a complete primary lyric row, while normal adjacent-line
-      // easing keeps exactly the same timing as before.
-      var continuousTrackMaxRowsPerFrame = 0.68;
-      var continuousTrackMaxStep = continuousTrackSlotStep * continuousTrackMaxRowsPerFrame;
-      trackStep = clampRange(trackStep, -continuousTrackMaxStep, continuousTrackMaxStep);
+  if (!opts.initialRevealReflow) {
+    if (needsScrollSnap) {
+      data.trackScrollOffset = targetIndex;
+      data.trackScrollPrimed = true;
+    } else {
+      var trackStep = (targetIndex - data.trackScrollOffset) * trackEase;
+      if (data.usesTrack && persistentPrimedTrack) {
+        // Bound the shared phase, not individual meshes: no rendered frame may
+        // skip across a complete primary lyric row, while normal adjacent-line
+        // easing keeps exactly the same timing as before.
+        var continuousTrackMaxRowsPerFrame = 0.68;
+        var continuousTrackMaxStep = continuousTrackSlotStep * continuousTrackMaxRowsPerFrame;
+        trackStep = clampRange(trackStep, -continuousTrackMaxStep, continuousTrackMaxStep);
+      }
+      data.trackScrollOffset += trackStep;
     }
-    data.trackScrollOffset += trackStep;
   }
   var scrollOffset = data.trackScrollOffset;
   var lineStepWorld = clampRange(Number(data.lineWorldStep) || 0.38, 0.20, 0.94);
@@ -1530,6 +1532,9 @@ function updateLyricRowLayers(data, opts) {
       row.renderWindowActive = false;
       row.renderRevealAt = 0;
     }
+    if (row.renderWindowActive && (motionAnchor || previewTrackCorridor) && row.renderRevealAt > nowMs) {
+      row.renderRevealAt = nowMs;
+    }
     var rowHighQualityAllowed = contextHighQualityEnabled || isActive || currentTranslation;
     if (lyricQualityTier <= 1 || !rowHighQualityAllowed) {
       if (row.qualityTexture || row.qualityPendingTexture || row.qualityQueuedKey) releaseLyricRowQuality(row, true);
@@ -1626,17 +1631,19 @@ function updateLyricRowLayers(data, opts) {
     var scaleTarget = baseScale * (motionAnchor || !verticalFloatOn ? 1 : (1 + Math.sin(t * 0.68 + seed + stableMotionIndex * 0.71) * (style === 'float' ? 0.012 : 0.004) * motionBlend));
     var translationGlowFocus = row.isTranslation ? translationFocus : 0;
     if (row.mesh) {
-      row.mesh.position.x += ((isActive ? jitterX : (currentTranslation ? jitterX * 0.82 : jitterX * 0.28)) - row.mesh.position.x) * (opts.glitchPulse ? 0.48 : 0.13);
-      var rowYTarget = yTarget + (verticalFloatOn ? (isActive ? jitterY : (currentTranslation ? jitterY * 0.78 : jitterY * 0.24)) : 0);
-      var rowYStep = (rowYTarget - row.mesh.position.y) * ease;
-      if (data.usesTrack && persistentPrimedTrack) {
-        var continuousRowMaxRowsPerFrame = 0.66;
-        var continuousRowMaxStepWorld = continuousTrackSlotStep * lineStepWorld * continuousRowMaxRowsPerFrame;
-        rowYStep = clampRange(rowYStep, -continuousRowMaxStepWorld, continuousRowMaxStepWorld);
+      if (!opts.initialRevealReflow) {
+        row.mesh.position.x += ((isActive ? jitterX : (currentTranslation ? jitterX * 0.82 : jitterX * 0.28)) - row.mesh.position.x) * (opts.glitchPulse ? 0.48 : 0.13);
+        var rowYTarget = yTarget + (verticalFloatOn ? (isActive ? jitterY : (currentTranslation ? jitterY * 0.78 : jitterY * 0.24)) : 0);
+        var rowYStep = (rowYTarget - row.mesh.position.y) * ease;
+        if (data.usesTrack && persistentPrimedTrack) {
+          var continuousRowMaxRowsPerFrame = 0.66;
+          var continuousRowMaxStepWorld = continuousTrackSlotStep * lineStepWorld * continuousRowMaxRowsPerFrame;
+          rowYStep = clampRange(rowYStep, -continuousRowMaxStepWorld, continuousRowMaxStepWorld);
+        }
+        row.mesh.position.y += rowYStep;
+        row.mesh.position.z += (zTarget - row.mesh.position.z) * ease;
+        row.mesh.scale.setScalar(row.mesh.scale.x + (scaleTarget - row.mesh.scale.x) * ease);
       }
-      row.mesh.position.y += rowYStep;
-      row.mesh.position.z += (zTarget - row.mesh.position.z) * ease;
-      row.mesh.scale.setScalar(row.mesh.scale.x + (scaleTarget - row.mesh.scale.x) * ease);
       row.mesh.renderOrder = isActive ? (renderBase + 0.40) : (row.isTranslation ? (renderBase + 0.05 + (currentTranslation ? 0.34 : translationFocus * 0.30)) : (renderBase - 0.40 - Math.min(5.5, abs) * 0.015));
     }
     if (row.mat && row.mat.uniforms) {

@@ -1,22 +1,21 @@
 // ============================================================
 function queueItemKey(song) {
   if (!song) return '';
-  if (song.provider === 'spotify' || song.source === 'spotify' || song.type === 'spotify' || song.spotifyId || song.spotifyUri) return 'spotify:' + (song.spotifyId || song.id || song.spotifyUri || song.uri || (song.name + '|' + song.artist));
-  if (song.provider === 'qq' || song.source === 'qq' || song.type === 'qq') return 'qq:' + (song.mid || song.songmid || song.id || (song.name + '|' + song.artist));
-  if (song.provider === 'kugou' || song.source === 'kugou' || song.type === 'kugou' || song.hash || song.audioHash) return 'kugou:' + (song.hash || song.fileHash || song.audioHash || song.id || (song.name + '|' + song.artist));
   if (song.type === 'podcast' && song.programId) return 'podcast:' + song.programId;
   if (song.localKey) return 'local:' + song.localKey;
-  if (song.id != null && song.id !== '') return 'song:' + song.id;
-  return String(song.name || '') + '|' + String(song.artist || '');
+  var provider = typeof songProviderKey === 'function' ? songProviderKey(song) : (song.provider || song.source || 'ytmusic');
+  var id = song.spotifyId || song.providerSongId || song.id || '';
+  if (id != null && id !== '') return provider + ':' + id;
+  return provider + ':' + String(song.name || '') + '|' + String(song.artist || '');
 }
 function playbackRestoreSongSnapshot(song) {
   song = song || {};
   var snap = {};
   [
-    'provider', 'source', 'type', 'id', 'mid', 'songmid', 'mediaMid', 'media_mid', 'qqId',
+    'provider', 'source', 'type', 'id',
     'spotifyId', 'spotifyUri', 'spotifyUrl', 'uri', 'albumUri',
-    'hash', 'fileHash', 'audioHash', 'albumId', 'album_id', 'albumMid', 'albummid', 'albumAudioId', 'album_audio_id', 'mixSongId', 'hqHash', 'sqHash', 'resHash',
-    'name', 'title', 'artist', 'album', 'cover', 'duration', 'durationMs', 'dt', 'fee',
+    'albumId', 'album_id', 'providerSongId', 'artistId', 'channelId',
+    'name', 'title', 'artist', 'album', 'cover', 'duration', 'durationMs', 'dt', 'fee', 'url', 'permalink',
     'playable', 'playbackMode', 'recommendationSource', 'programId', 'radioId', 'radioName', 'localKey', 'localFileId'
   ].forEach(function (key) {
     if (song[key] != null && song[key] !== '') snap[key] = song[key];
@@ -105,8 +104,8 @@ function restoreLastPlaybackSnapshot() {
     updateControlTrackInfo(shownSong);
     var titleEl = document.getElementById('thumb-title');
     var artistEl = document.getElementById('thumb-artist');
-    if (titleEl) titleEl.textContent = shownSong.name || shownSong.title || '上一首';
-    if (artistEl) artistEl.textContent = isLocal ? '本地文件 · 需要重新导入' : (shownSong.artist || songSourceLabel(shownSong));
+    if (titleEl) titleEl.textContent = shownSong.name || shownSong.title || 'Bài trước';
+    if (artistEl) artistEl.textContent = isLocal ? 'Tệp cục bộ · Cần nhập lại' : (shownSong.artist || songSourceLabel(shownSong));
     var thumbWrap = document.getElementById('thumb-wrap');
     if (thumbWrap) thumbWrap.classList.add('visible');
     if (!isLocal && shownSong.cover) {
@@ -181,7 +180,6 @@ function scheduleStartupAutoplayRetry(jobId, reason, delay) {
 }
 function tryStartupAutoplayHomeFallback(jobId) {
   if (startupAutoplayHomeFallbackTried) return false;
-  if (!hasAnyPlatformLogin()) return false;
   startupAutoplayHomeFallbackTried = true;
   Promise.resolve().then(async function () {
     try {

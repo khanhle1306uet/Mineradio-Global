@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+dist-internal-beta/
 dist-*/
 out/
 release/
@@ -66,4 +67,4 @@ output/
 tmp/
 *.png.tmp
 verification/
-screenshots/
+/screenshots/

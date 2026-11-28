@@ -4,17 +4,17 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
   var softGrooveAnalysis = !!(analysisProfile && analysisProfile.softGroove);
   try {
     beatMapBusy = true;
-    if (options.prefetch) showBeatChip('预热下一首节奏…');
-    else if (options.background) showBeatChip('后台缓冲节奏…');
+    if (options.prefetch) showBeatChip('Đang tải trước nhịp bài kế…');
+    else if (options.background) showBeatChip('Đang đệm nhịp ở nền…');
     await yieldToIdle(beatAnalysisYieldMs(options, 140, 760));
     if (token !== beatMapToken) { hideBeatChip(); beatMapBusy = false; return null; }
-    showBeatChip('正在分析节奏…');
+    showBeatChip('Đang phân tích nhịp…');
     var resp = await fetch(audioUrl);
     if (token !== beatMapToken) { hideBeatChip(); return null; }
     var ab = await resp.arrayBuffer();
     if (token !== beatMapToken) { hideBeatChip(); return null; }
 
-    // 用临时 AudioContext 解码 (我们不能复用 audioCtx 因为它可能 closed)
+    // Dùng AudioContext tạm thời để giải mã (không thể dùng lại audioCtx vì có thể đã closed)
     var TmpCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!TmpCtx) { hideBeatChip(); return null; }
     var DecodeCtx = window.AudioContext || window.webkitAudioContext;
@@ -22,17 +22,39 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
     var buffer = await new Promise(function (resolve, reject) {
       dc.decodeAudioData(ab.slice(0), resolve, reject);
     }).catch(function (e) { console.warn('decode failed:', e); return null; });
+    ab = null;
     dc.close && dc.close();
     if (!buffer) { hideBeatChip(); return null; }
-    if (token !== beatMapToken) { hideBeatChip(); return null; }
+    if (token !== beatMapToken) { buffer = null; hideBeatChip(); return null; }
+    var bufferDuration = Number(buffer.duration) || 0;
 
     var musicTempoBeats = [];
     var musicTempoGridStep = 0;
     var musicTempoTask = options.skipMusicTempo ? Promise.resolve(null) : analyzeMusicTempoInWorker(buffer, token);
 
-    // 用 OfflineAudioContext 分离低频重鼓 / 中频鼓身 / 高频敲击感.
+    // Dùng OfflineAudioContext để tách trống trầm nặng / thân trống trung / tiếng gõ cao tần.
     var sr = buffer.sampleRate;
-    async function renderBand(hpFreq, lpFreq) {
+    var winSize = Math.floor(sr * 0.010);
+    async function makeFrameEnergy(pcm) {
+      var frames = Math.floor(pcm.length / winSize);
+      var out = new Float32Array(frames);
+      for (var f = 0; f < frames; f++) {
+        var s = 0;
+        var off2 = f * winSize;
+        for (var i = 0; i < winSize; i++) {
+          var v = pcm[off2 + i];
+          s += v * v;
+        }
+        out[f] = Math.sqrt(s / winSize);
+        if (f > 0 && f % 520 === 0) {
+          await yieldToPaint();
+          if (token !== beatMapToken) return null;
+        }
+      }
+      return out;
+    }
+    async function renderBandEnergy(hpFreq, lpFreq) {
+      if (!buffer) return null;
       var off = new TmpCtx(1, buffer.length, sr);
       var src = off.createBufferSource(); src.buffer = buffer;
       var node = src;
@@ -56,51 +78,22 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
       src.start(0);
       var renderedBand = await off.startRendering();
       if (token !== beatMapToken) return null;
-      await yieldToIdle(beatAnalysisYieldMs(options, 110, 620));
-      return renderedBand.getChannelData(0);
-    }
-    var bands = [];
-    bands.push(await renderBand(38, 155));
-    if (token !== beatMapToken || !bands[0]) { hideBeatChip(); return null; }
-    bands.push(await renderBand(130, 420));
-    if (token !== beatMapToken || !bands[1]) { hideBeatChip(); return null; }
-    bands.push(await renderBand(420, 2600));
-    if (token !== beatMapToken || !bands[2]) { hideBeatChip(); return null; }
-    bands.push(await renderBand(1800, 9000));
-    if (token !== beatMapToken) { hideBeatChip(); return null; }
-    var lowPcm = bands[0];
-    var bodyPcm = bands[1];
-    var vocalPcm = bands[2];
-    var snapPcm = bands[3];
-
-    // 帧化能量 (10ms 窗口)
-    var winSize = Math.floor(sr * 0.010);
-    async function makeFrameEnergy(pcm) {
-      var frames = Math.floor(pcm.length / winSize);
-      var out = new Float32Array(frames);
-      for (var f = 0; f < frames; f++) {
-        var s = 0;
-        var off2 = f * winSize;
-        for (var i = 0; i < winSize; i++) {
-          var v = pcm[off2 + i];
-          s += v * v;
-        }
-        out[f] = Math.sqrt(s / winSize);
-        if (f > 0 && f % 520 === 0) {
-          await yieldToPaint();
-          if (token !== beatMapToken) return null;
-        }
-      }
-      return out;
+      var pcm = renderedBand.getChannelData(0);
+      var bandEnergy = await makeFrameEnergy(pcm);
+      pcm = null;
+      renderedBand = null;
+      off = null;
+      await yieldToIdle(beatAnalysisYieldMs(options, 95, 520));
+      return bandEnergy;
     }
     var frameBands = [];
-    frameBands.push(await makeFrameEnergy(lowPcm));
-    await yieldToIdle(beatAnalysisYieldMs(options, 90, 520));
-    frameBands.push(await makeFrameEnergy(bodyPcm));
-    await yieldToIdle(beatAnalysisYieldMs(options, 90, 520));
-    frameBands.push(await makeFrameEnergy(vocalPcm));
-    await yieldToIdle(beatAnalysisYieldMs(options, 90, 520));
-    frameBands.push(await makeFrameEnergy(snapPcm));
+    for (var bi = 0; bi < 4; bi++) {
+      var bandFreqs = bi === 0 ? [38, 155] : (bi === 1 ? [130, 420] : (bi === 2 ? [420, 2600] : [1800, 9000]));
+      var bandOut = await renderBandEnergy(bandFreqs[0], bandFreqs[1]);
+      if (token !== beatMapToken || !bandOut) { buffer = null; hideBeatChip(); return null; }
+      frameBands.push(bandOut);
+    }
+    if (options.skipMusicTempo) buffer = null;
     if (token !== beatMapToken || !frameBands[0] || !frameBands[1] || !frameBands[2] || !frameBands[3]) { hideBeatChip(); return null; }
     var energy = frameBands[0];
     var bodyEnergy = frameBands[1];
@@ -122,7 +115,7 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
     var vocalRef = Math.max(0.0008, percentile(vocalEnergy, 0.86));
     var snapRef = Math.max(0.0008, percentile(snapEnergy, 0.86));
 
-    // 计算 onset (能量正向差分), 然后取峰
+    // Tính onset (sai phân dương của năng lượng), sau đó lấy đỉnh
     function makeOnset(arr) {
       var out = new Float32Array(nFrames);
       for (var oi = 1; oi < nFrames; oi++) {
@@ -180,7 +173,7 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
       var stride = times.length > 720 ? 2 : 1;
       for (var si = 0; si < times.length; si += stride) {
         var t = times[si] + offset;
-        if (!isFinite(t) || t < 1.0 || t > buffer.duration - 0.40) continue;
+        if (!isFinite(t) || t < 1.0 || t > bufferDuration - 0.40) continue;
         var slot = si % 4;
         var slotWeight = slot === 0 ? 1.22 : (slot === 2 ? 1.06 : 0.88);
         var point = bestSoftGrooveFrameNear(t, localRadius);
@@ -426,11 +419,11 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
       return selected.length >= 4 ? selected : events.filter(function (b) { return b && b.camera !== false; });
     }
 
-    // 自适应阈值: 滑动均值 + 标准差, 输出带强度的 beat 事件.
-    var winN = 50;  // 0.5 秒
+    // Ngưỡng thích ứng: trung bình trượt + độ lệch chuẩn, xuất sự kiện beat kèm cường độ.
+    var winN = 50;  // 0.5 giây
     var candidates = [];
     var lastKickFrame = -winN;
-    var minIntervalFrames = 12;  // 120ms, 粒子可响应较密集的低频瞬态.
+    var minIntervalFrames = 12;  // 120ms, hạt có thể phản hồi các xung trầm khá dày.
     for (var f = winN; f < nFrames - 5; f++) {
       var sum = 0, sqSum = 0;
       for (var k = f - winN; k < f; k++) { sum += onset[k]; sqSum += onset[k] * onset[k]; }
@@ -511,7 +504,7 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
         while (anchor - gridStep > 0.20) anchor -= gridStep;
         var gridBeats = [];
         var windowSec = Math.min(0.18, gridStep * 0.30);
-        for (var gt = anchor; gt < buffer.duration - 0.05; gt += gridStep) {
+        for (var gt = anchor; gt < bufferDuration - 0.05; gt += gridStep) {
           var best = null;
           var bestDist = windowSec;
           for (var ci = 0; ci < beats.length; ci++) {
@@ -561,23 +554,23 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
     var musicTempoResult = await musicTempoTask;
     if (token !== beatMapToken) { hideBeatChip(); return null; }
     if (musicTempoResult && musicTempoResult.beats && musicTempoResult.beats.length) {
-      musicTempoBeats = normalizeMusicTempoBeats(musicTempoResult.beats || [], buffer.duration);
+      musicTempoBeats = normalizeMusicTempoBeats(musicTempoResult.beats || [], bufferDuration);
       musicTempoGridStep = medianGap(musicTempoBeats, 0.36, 1.00);
       console.log('music-tempo worker:', musicTempoResult.tempo, 'bpm, beats:', musicTempoBeats.length, 'step:', musicTempoGridStep);
     }
 
     if (musicTempoBeats.length >= 4) {
-      var musicTempoPhaseOffset = estimateTempoPhaseOffset(musicTempoBeats, beats, musicTempoGridStep || gridStep, buffer.duration);
+      var musicTempoPhaseOffset = estimateTempoPhaseOffset(musicTempoBeats, beats, musicTempoGridStep || gridStep, bufferDuration);
       if (musicTempoPhaseOffset) {
         musicTempoBeats = musicTempoBeats.map(function (t) { return t + musicTempoPhaseOffset; })
-          .filter(function (t) { return isFinite(t) && t >= 0.05 && t < buffer.duration - 0.05; });
+          .filter(function (t) { return isFinite(t) && t >= 0.05 && t < bufferDuration - 0.05; });
         console.log('music-tempo phase correction:', musicTempoPhaseOffset.toFixed(3), 's');
       }
       if (analysisProfile.phaseScan) {
         var softGroovePhaseOffset = estimateSoftGrooveTempoOffset(musicTempoBeats, musicTempoGridStep || gridStep);
         if (softGroovePhaseOffset) {
           musicTempoBeats = musicTempoBeats.map(function (t) { return t + softGroovePhaseOffset; })
-            .filter(function (t) { return isFinite(t) && t >= 0.05 && t < buffer.duration - 0.05; });
+            .filter(function (t) { return isFinite(t) && t >= 0.05 && t < bufferDuration - 0.05; });
           console.log('soft-groove phase correction:', softGroovePhaseOffset.toFixed(3), 's');
         }
       }
@@ -716,7 +709,7 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
       }
       if (tempoCameraBeats.length >= 4) {
         if (analysisProfile.sparseCamera) {
-          tempoCameraBeats = thinSoftGrooveCameraBeats(tempoCameraBeats, musicTempoGridStep || gridStep, buffer.duration);
+          tempoCameraBeats = thinSoftGrooveCameraBeats(tempoCameraBeats, musicTempoGridStep || gridStep, bufferDuration);
         }
         cameraBeats = tempoCameraBeats;
         gridStep = musicTempoGridStep || gridStep;
@@ -748,8 +741,8 @@ async function analyzeAudioBeats(audioUrl, durationSec, token, options) {
     await yieldToPaint();
     if (token !== beatMapToken) { hideBeatChip(); return null; }
     if (options.prefetch) hideBeatChip();
-    else showBeatChip('节奏缓冲中…');
-    return { kicks: kicks, beats: beats, pulseBeats: pulseBeats, cameraBeats: cameraBeats, gridStep: gridStep, tempoSource: musicTempoBeats.length >= 4 ? 'music-tempo' : 'local', analysisProfile: analysisProfile.id || 'default', duration: buffer.duration, visualBeatCount: visualBeatCount, analyzedAt: Date.now() };
+    else showBeatChip('Đang đệm nhịp…');
+    return { kicks: kicks, beats: beats, pulseBeats: pulseBeats, cameraBeats: cameraBeats, gridStep: gridStep, tempoSource: musicTempoBeats.length >= 4 ? 'music-tempo' : 'local', analysisProfile: analysisProfile.id || 'default', duration: bufferDuration, visualBeatCount: visualBeatCount, analyzedAt: Date.now() };
   } catch (e) {
     console.warn('beat analysis failed:', e);
     hideBeatChip();

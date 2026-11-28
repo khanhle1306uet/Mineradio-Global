@@ -30,7 +30,17 @@ function isInlineCoverSrc(src) {
   );
 }
 function isProxyableCoverUrl(url) {
-  return /^https?:\/\//i.test(String(url || ''));
+  var raw = String(url || '').trim();
+  if (!/^https?:\/\//i.test(raw)) return false;
+  try {
+    var parsed = new URL(raw);
+    var host = String(parsed.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (host === '127.0.0.1' || host === 'localhost' || host === '::1') return false;
+    if (typeof window !== 'undefined' && window.location && parsed.origin === window.location.origin) return false;
+  } catch (e) {
+    return false;
+  }
+  return true;
 }
 function coverProxySrc(url, cacheBust) {
   if (!url) return '';
@@ -48,12 +58,11 @@ function coverUrlWithSize(url, size) {
 function songCustomCoverKey(song) {
   if (!song) return '';
   if (song.customCoverKey) return String(song.customCoverKey);
-  if (song.provider === 'qq' || song.source === 'qq' || song.type === 'qq') return 'qq:' + (song.mid || song.songmid || song.id || (song.name + '|' + song.artist));
-  if (song.provider === 'qishui' || song.source === 'qishui' || song.type === 'qishui') return 'qishui:' + (song.id || song.providerSongId || (song.name + '|' + song.artist));
-  if (song.provider === 'kugou' || song.source === 'kugou' || song.type === 'kugou' || song.hash || song.audioHash) return 'kugou:' + (song.hash || song.fileHash || song.audioHash || song.id || (song.name + '|' + song.artist));
   if (song.localKey) return 'local:' + song.localKey;
   if (song.type === 'podcast' && song.programId) return 'podcast:' + song.programId;
-  if (song.id != null && song.id !== '') return 'id:' + song.id;
+  var provider = typeof songProviderKey === 'function' ? songProviderKey(song) : (song.provider || song.source || 'ytmusic');
+  var id = song.spotifyId || song.providerSongId || song.id || '';
+  if (id != null && id !== '') return provider + ':' + id;
   var title = String(song.name || song.title || '').trim();
   var artist = String(song.artist || '').trim();
   return (title || artist) ? ('meta:' + (title + '|' + artist).slice(0, 220)) : '';
@@ -78,6 +87,18 @@ function songCoverSrc(song, size) {
 function cssImageUrl(url) {
   return String(url || '').replace(/\\/g, '\\\\').replace(/"/g, '%22');
 }
+function safeImgSrcAttr(url) {
+  var s = String(url == null ? '' : url).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (!s) return '';
+  if (/^(?:javascript|vbscript):|^data:text\/html/i.test(s)) return '';
+  if (!/^(https?:\/\/|\/api\/cover\?|data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);|blob:|mineradio-local:\/\/)/i.test(s)) {
+    return '';
+  }
+  var escaped = typeof escHtml === 'function'
+    ? escHtml(s)
+    : s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escaped.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 function setHomeArt(id, url, size) {
   var el = document.getElementById(id);
   if (!el) return;
@@ -88,7 +109,7 @@ function setHomeArt(id, url, size) {
 }
 function compactHomeCount(n) {
   n = Number(n) || 0;
-  if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '亿';
-  if (n >= 10000) return Math.round(n / 10000) + '万';
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' Tr';
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + ' N';
   return n ? String(n) : '';
 }

@@ -67,7 +67,7 @@ function openHomePlayerConsole() {
   forcePlaybackControlsInteractive();
   updateControlsChromeState();
   if (controlsAutoHide) scheduleControlsHide(1800);
-  showToast('播放器控制台已展开');
+  showToast('Đã mở bảng điều khiển phát');
 }
 function ensureHomeWallpaperParticles(opts) {
   opts = opts || {};
@@ -137,20 +137,10 @@ function updateEmptyHomeVisibility(opts) {
   else deactivateHomeWallpaperPreview(false);
   if (show) {
     setPeek(document.getElementById('search-area'), true, 'search');
+    homeDiscoverState.loggedIn = true;
+    homeDiscoverState.guestReady = true;
     renderHomeDiscover();
-    if (!hasAnyPlatformLogin()) {
-      homeDiscoverState.loading = false;
-      homeDiscoverState.loaded = true;
-      homeDiscoverState.loggedIn = false;
-      homeDiscoverState.mode = 'starter';
-      homeDiscoverState.songs = [];
-      homeDiscoverState.playlists = [];
-      homeDiscoverState.podcasts = [];
-      renderHomeDiscover();
-    } else {
-      renderHomeDiscover();
-      scheduleVisualApply(function () { loadHomeDiscover(!!opts.forceLoad); }, 220, 1200);
-    }
+    scheduleVisualApply(function () { loadHomeDiscover(!!opts.forceLoad); }, 220, 1200);
   }
   return show;
 }
@@ -198,16 +188,12 @@ async function playHomeDaily() {
   homeForcedOpen = false;
   homeSuppressed = false;
   setHomeControlsLocked(false);
-  if (!hasAnyPlatformLogin() && !homeDiscoverState.loggedIn) {
-    showLoginModal({ source: 'home-daily' });
-    return;
-  }
   await waitForHomeDiscoverIdle();
   if (!homeDiscoverState.loaded || (!homeDiscoverState.songs.length && !homeDiscoverState.loading)) {
     await loadHomeDiscover(true);
   }
   if (!homeDiscoverState.songs.length) {
-    runHomeSearch('每日推荐');
+    runHomeSearch('top hits');
     return;
   }
   playQueue = homeDiscoverState.songs.map(cloneSong);
@@ -221,10 +207,6 @@ async function playHomePrivateRadio() {
   homeForcedOpen = false;
   homeSuppressed = false;
   setHomeControlsLocked(false);
-  if (!hasAnyPlatformLogin() && !homeDiscoverState.loggedIn) {
-    showLoginModal({ source: 'home-private' });
-    return;
-  }
   await waitForHomeDiscoverIdle();
   if (!homeDiscoverState.loaded || ((!homeDiscoverState.playlists.length && !homeDiscoverState.songs.length) && !homeDiscoverState.loading)) {
     await loadHomeDiscover(true);
@@ -240,7 +222,8 @@ async function playHomePrivateRadio() {
   }
   var item = homeDiscoverState.playlists[0];
   if (item && item.id) {
-    await loadPlaylistIntoQueueById(item.id, true, item.name || '私人雷达');
+    var targetId = typeof playlistPanelProviderId === 'function' ? playlistPanelProviderId(item.provider || 'ytmusic', item.id) : item.id;
+    await loadPlaylistIntoQueueById(targetId, true, item.name || 'Tuyển chọn hôm nay');
     return;
   }
   openHomeLibrary();
@@ -266,17 +249,14 @@ function openHomePlaylist(index) {
   homeForcedOpen = false;
   homeSuppressed = false;
   setHomeControlsLocked(false);
-  if (!hasAnyPlatformLogin() && !homeDiscoverState.loggedIn) {
-    runHomeSearch('');
-    return;
-  }
   openPlaylistPanelTab('playlists', true);
   var item = homeDiscoverState.playlists[index];
   if (!item || !item.id) {
     openHomeLibrary();
     return;
   }
-  loadPlaylistIntoQueueById(item.id, true, item.name || '');
+  var targetId = typeof playlistPanelProviderId === 'function' ? playlistPanelProviderId(item.provider || 'ytmusic', item.id) : item.id;
+  loadPlaylistIntoQueueById(targetId, true, item.name || '');
 }
 function openHomePodcast(index) {
   homeForcedOpen = false;
@@ -292,17 +272,13 @@ function openHomePodcast(index) {
   loadPodcastRadioIntoQueue(item.id, true, item.name || '');
 }
 function openHomeThirdCard() {
-  if (!hasAnyPlatformLogin() && !homeDiscoverState.loggedIn) {
+  if (!homeDiscoverState.podcasts.length) {
     openHomeLocalImport();
     return;
   }
   openHomePodcast(0);
 }
 function openHomeLibrary() {
-  if (!hasAnyPlatformLogin() && !homeDiscoverState.loggedIn) {
-    openHomeProductGuide();
-    return;
-  }
   homeSuppressed = false;
   setHomeControlsLocked(false);
   openPlaylistPanelTab('playlists', true);
@@ -311,7 +287,7 @@ function openHomeLibrary() {
 function goHome() {
   if (homeForcedOpen || emptyHomeActive) {
     dismissHomePage({ toast: true });
-    showToast('已关闭 Home');
+    showToast('Đã đóng Trang chủ');
     return;
   }
   homeSuppressed = false;
@@ -326,7 +302,7 @@ function goHome() {
   if (typeof setFocusZone === 'function') setFocusZone(null, true);
   if (orbit && orbit.focus) orbit.focus.active = false;
   updateEmptyHomeVisibility({ forceLoad: true });
-  showToast('已回到 Home');
+  showToast('Đã về Trang chủ');
 }
 function dismissHomePage(opts) {
   opts = opts || {};

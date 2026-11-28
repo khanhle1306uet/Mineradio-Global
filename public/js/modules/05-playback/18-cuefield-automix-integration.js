@@ -40,17 +40,17 @@ function cuefieldAutoMixNextIndex(index) {
 
 function cuefieldAutoMixStatusText(status) {
   return {
-    disabled: '已关闭',
-    waiting: '等待播放',
-    preparing: '正在分析下一首',
-    'waiting-beatmap': '正在准备节拍图',
-    'missing-audio': '下一首暂不可用',
-    fallback: '本组歌曲暂不适合混音',
-    'technical-error': '分析暂不可用',
-    ready: '过渡已准备',
-    handoff: '正在自动过渡',
-    error: '准备失败'
-  }[status] || status || '待命';
+    disabled: 'Đã tắt',
+    waiting: 'Chờ phát',
+    preparing: 'Đang phân tích bài tiếp theo',
+    'waiting-beatmap': 'Đang chuẩn bị beatmap',
+    'missing-audio': 'Bài tiếp theo tạm thời chưa sẵn sàng',
+    fallback: 'Cặp bài hát chưa phù hợp để chuyển tiếp',
+    'technical-error': 'Tạm thời không phân tích được',
+    ready: 'Đã sẵn sàng chuyển tiếp',
+    handoff: 'Đang tự động chuyển tiếp',
+    error: 'Chuẩn bị thất bại'
+  }[status] || status || 'Sẵn sàng';
 }
 
 function updateCuefieldAutoMixUi(status) {
@@ -62,8 +62,8 @@ function updateCuefieldAutoMixUi(status) {
   button.classList.toggle('cuefield-automix-ready', !!cuefieldAutoMixEnabled && ready);
   button.setAttribute('aria-pressed', cuefieldAutoMixEnabled ? 'true' : 'false');
   button.title = cuefieldAutoMixEnabled
-    ? ('Cuefield AutoMix · ' + (ready ? '过渡已准备' : cuefieldAutoMixStatusText(status || (snapshot && snapshot.lastStatus))))
-    : 'Cuefield AutoMix（实验功能，默认关闭）';
+    ? ('Cuefield AutoMix · ' + (ready ? 'Đã sẵn sàng chuyển tiếp' : cuefieldAutoMixStatusText(status || (snapshot && snapshot.lastStatus))))
+    : 'Cuefield AutoMix (thử nghiệm, mặc định tắt)';
 }
 
 function cuefieldAutoMixAudioDescriptor(song) {
@@ -305,7 +305,7 @@ function toggleCuefieldAutoMix() {
   if (runtime) runtime.setEnabled(cuefieldAutoMixEnabled);
   if (!cuefieldAutoMixEnabled) resetCuefieldAutoMix('disabled');
   updateCuefieldAutoMixUi(cuefieldAutoMixEnabled ? 'waiting' : 'disabled');
-  showToast(cuefieldAutoMixEnabled ? 'Cuefield AutoMix 已开启：只在当前队列自动过渡' : 'Cuefield AutoMix 已关闭');
+  showToast(cuefieldAutoMixEnabled ? 'Đã bật Cuefield AutoMix: tự động chuyển tiếp trong hàng đợi' : 'Đã tắt Cuefield AutoMix');
   if (cuefieldAutoMixEnabled) scheduleCuefieldAutoMixPrepare(trackSwitchToken, currentIdx, 720);
 }
 
@@ -357,7 +357,7 @@ async function runCuefieldAutoMixPrepare(token, currentIndex, nextIndex, attempt
   updateCuefieldAutoMixUi(result && result.status);
   if (result && result.status === 'ready' && result.pending) {
     prepareCuefieldPendingAudio(result.pending);
-    showToast('Cuefield 已准备下一首过渡');
+    showToast('Cuefield đã chuẩn bị xong chuyển tiếp bài tiếp theo');
     return;
   }
   if (result && (result.status === 'waiting-beatmap' || result.status === 'missing-audio' || result.status === 'busy') && attempt < 3) {
@@ -871,7 +871,7 @@ function showCuefieldFeedback(context) {
   cuefieldFeedbackState.submitted = false;
   var root = document.getElementById('cuefield-feedback');
   var meta = document.getElementById('cuefield-feedback-meta');
-  if (meta) meta.textContent = (context.pair.fromTitle || '当前歌曲') + ' → ' + (context.pair.toTitle || '下一首');
+  if (meta) meta.textContent = (context.pair.fromTitle || 'Bài hiện tại') + ' → ' + (context.pair.toTitle || 'Bài tiếp theo');
   if (root) root.classList.add('show');
   if (cuefieldFeedbackState.timer) clearTimeout(cuefieldFeedbackState.timer);
   cuefieldFeedbackState.timer = setTimeout(function () { if (root) root.classList.remove('show'); }, 30000);
@@ -888,10 +888,10 @@ function submitCuefieldFeedback(rating) {
   }).then(function () {
     var root = document.getElementById('cuefield-feedback');
     if (root) root.classList.remove('show');
-    showToast('Cuefield 评分已保存');
+    showToast('Đã lưu đánh giá Cuefield');
   }).catch(function () {
     cuefieldFeedbackState.submitted = false;
-    showToast('Cuefield 评分保存失败');
+    showToast('Lưu đánh giá Cuefield thất bại');
   });
 }
 
@@ -998,7 +998,7 @@ async function executeCuefieldAutoMix(pending) {
     if (cuefieldActiveTransitionContext === transitionContext) cuefieldActiveTransitionContext = null;
     updateCuefieldAutoMixUi('error');
     recoverCuefieldAutoMixEndedOutgoing(pending, transitionContext, 'error');
-    showToast('Cuefield AutoMix：下一首预载失败');
+    showToast('Cuefield AutoMix: Tải trước bài tiếp theo thất bại');
     return;
   }
   var feedback = cuefieldFeedbackContext(pending);

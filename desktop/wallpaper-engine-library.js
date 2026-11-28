@@ -13,13 +13,13 @@ const MAX_PROJECT_JSON_BYTES = 1024 * 1024;
 const CACHE_TTL_MS = 30 * 1000;
 const MAX_MANUAL_SCAN_DIRS = 4000;
 const SCENE_PACKAGE_EXTENSIONS = new Set(['.pkg', '.pak']);
-const AUDIO_PROPERTY_HINT = /(?:\bvolume\b|\bmute(?:d)?\b|\bsilent\b|\baudio\s*(?:volume|level|gain|enable|enabled|toggle)\b|\bmusic\s*(?:volume|level|gain|size|enable|enabled|toggle)\b|\bsound\s*(?:volume|level|gain|enable|enabled|toggle)\b|音量|静音|无声|音乐(?:大小|音量|开关)|声音(?:大小|音量|开关)|音效(?:大小|音量|开关))/i;
+const AUDIO_PROPERTY_HINT = /(?:\bvolume\b|\bmute(?:d)?\b|\bsilent\b|\baudio\s*(?:volume|level|gain|enable|enabled|toggle)\b|\bmusic\s*(?:volume|level|gain|size|enable|enabled|toggle)\b|\bsound\s*(?:volume|level|gain|enable|enabled|toggle)\b|\u00e2m l\u01b0\u1ee3ng|t\u1eaft ti\u1ebfng|im l\u1eb7ng|\u97f3\u91cf|\u9759\u97f3|\u65e0\u58f0|\u97f3\u4e50(?:\u5927\u5c0f|\u97f3\u91cf|\u5f00\u5173)|\u58f0\u97f3(?:\u5927\u5c0f|\u97f3\u91cf|\u5f00\u5173)|\u97f3\u6548(?:\u5927\u5c0f|\u97f3\u91cf|\u5f00\u5173))/i;
 const AUDIO_PROPERTY_KEY = /^(?:volume|dbvolume|musicvolume|music_volume|audiovolume|audio_volume|soundvolume|sound_volume|bgmvolume|bgm_volume|muteaudio|audiomute|mutemusic|musicmute|music|audio|sound|bgm)$/i;
-const AUDIO_STANDALONE_LABEL = /^(?:(?:background\s*(?:audio|music|sound)|背景(?:音频|音乐|声音))|(?:audio|music|sound|bgm|音频|音乐|声音)(?:[\s,，、/_-]*(?:audio|music|sound|bgm|音频|音乐|声音|\d+))*)$/i;
-const AUDIO_VISUAL_HINT = /(?:visuali[sz](?:er|ation)|\bbars?\b|\bring\b|\bpulse\b|\bthreshold\b|\bsensitiv(?:e|ity)\b|\bintensity\b|\bcolou?r\b|\bopacity\b|\btransparen(?:cy|t)\b|\bbounce\b|\bflicker\b|\balbum\b|\binformation\b|\bresponse\b|\breactive\b|\bfrequency\b|\bspectrum\b|\bwave\b|\bnote\b|可视|频谱|跳动|闪烁|响应|颜色|透明|专辑|封面|信息)/i;
-const AUDIO_DECIBEL_HINT = /(?:\bdb\b|decibel|分贝)/i;
-const AUDIO_OFF_OPTION_HINT = /(?:\bnone\b|\boff\b|\bmute(?:d)?\b|\bsilent\b|\bdisable(?:d)?\b|关闭|静音|无声|不要音乐|无音乐)/i;
-const MUTE_PROPERTY_HINT = /(?:\bmute(?:d)?\b|\bsilent\b|静音|无声)/i;
+const AUDIO_STANDALONE_LABEL = /^(?:(?:background\s*(?:audio|music|sound)|\u80cc\u666f(?:\u97f3\u9891|\u97f3\u4e50|\u58f0\u97f3))|(?:audio|music|sound|bgm|\u97f3\u9891|\u97f3\u4e50|\u58f0\u97f3)(?:[\s,\uff0c\u3001/_-]*(?:audio|music|sound|bgm|\u97f3\u9891|\u97f3\u4e50|\u58f0\u97f3|\d+))*)$/i;
+const AUDIO_VISUAL_HINT = /(?:visuali[sz](?:er|ation)|\bbars?\b|\bring\b|\bpulse\b|\bthreshold\b|\bsensitiv(?:e|ity)\b|\bintensity\b|\bcolou?r\b|\bopacity\b|\btransparen(?:cy|t)\b|\bbounce\b|\bflicker\b|\balbum\b|\binformation\b|\bresponse\b|\breactive\b|\bfrequency\b|\bspectrum\b|\bwave\b|\bnote\b|\u53ef\u89c6|\u9891\u8c31|\u8df3\u52a8|\u95ea\u70c1|\u54cd\u5e94|\u989c\u8272|\u900f\u660e|\u4e13\u8f91|\u5c01\u9762|\u4fe1\u606f)/i;
+const AUDIO_DECIBEL_HINT = /(?:\bdb\b|decibel|\u5206\u8d1d)/i;
+const AUDIO_OFF_OPTION_HINT = /(?:\bnone\b|\boff\b|\bmute(?:d)?\b|\bsilent\b|\bdisable(?:d)?\b|t\u1eaft|t\u1eaft ti\u1ebfng|im l\u1eb7ng|kh\u00f4ng nh\u1ea1c|\u5173\u95ed|\u9759\u97f3|\u65e0\u58f0|\u4e0d\u8981\u97f3\u4e50|\u65e0\u97f3\u4e50)/i;
+const MUTE_PROPERTY_HINT = /(?:\bmute(?:d)?\b|\bsilent\b|t\u1eaft ti\u1ebfng|im l\u1eb7ng|\u9759\u97f3|\u65e0\u58f0)/i;
 const AUDIO_MUTE_PROPERTY_KEYS = new Set(['muteaudio', 'audiomute', 'mutemusic', 'musicmute']);
 const AUDIO_DECIBEL_PROPERTY_KEYS = new Set(['dbvolume']);
 const AUDIO_ENABLE_PROPERTY_KEYS = new Set([
@@ -142,7 +142,7 @@ function analyzeSceneProperties(project) {
       ? property.options.slice(0, MAX_PROPERTY_OPTIONS).map((option, index) => {
         const source = option && typeof option === 'object' && !Array.isArray(option) ? option : {};
         return {
-          label: sanitizePropertyLabel(source.label, '选项 ' + (index + 1)),
+          label: sanitizePropertyLabel(source.label, 'Tùy chọn ' + (index + 1)),
           value: normalizeScenePropertyValue(source.value, 256),
         };
       }).filter((option) => option.value !== null)
@@ -597,15 +597,15 @@ class WallpaperEngineLibrary {
   manualRootSummary() {
     return this.manualRoots.map((root) => ({
       id: opaqueId(root),
-      name: path.basename(root) || path.parse(root).root || '导入目录',
+      name: path.basename(root) || path.parse(root).root || 'Thư mục đã nhập',
     }));
   }
 
   async addManualRoot(root) {
     root = normalizeAbsolutePath(root);
-    if (!root || !await isDirectory(root)) throw new Error('请选择存在的 Wallpaper Engine 项目目录');
+    if (!root || !await isDirectory(root)) throw new Error('Vui lòng chọn thư mục dự án Wallpaper Engine hợp lệ');
     const projectDirs = await manualProjectDirectories(root);
-    if (!projectDirs.length) throw new Error('所选目录中没有识别到 project.json');
+    if (!projectDirs.length) throw new Error('Không tìm thấy tệp project.json trong thư mục đã chọn');
     if (!this.manualRoots.some((value) => pathKey(value) === pathKey(root))) {
       this.manualRoots.push(root);
       this.manualRoots = this.manualRoots.slice(-32);
@@ -617,21 +617,21 @@ class WallpaperEngineLibrary {
   async addManualProjectFile(file) {
     file = normalizeAbsolutePath(file);
     const stat = file ? await statSafe(file) : null;
-    if (!stat || !stat.isFile()) throw new Error('请选择存在的 Wallpaper Engine 项目文件');
+    if (!stat || !stat.isFile()) throw new Error('Vui lòng chọn tệp dự án Wallpaper Engine hợp lệ');
     if (path.basename(file).toLowerCase() === 'project.json') {
       return this.addManualRoot(path.dirname(file));
     }
     if (!SCENE_PACKAGE_EXTENSIONS.has(path.extname(file).toLowerCase())) {
-      throw new Error('请选择 project.json 或 Wallpaper Engine 场景包（.pkg/.pak）');
+      throw new Error('Vui lòng chọn tệp project.json hoặc gói cảnh Wallpaper Engine (.pkg/.pak)');
     }
     const scenePackage = await validateScenePackage(file);
     if (!scenePackage) {
-      throw new Error('所选文件不是有效的 Wallpaper Engine PKGV 场景包；普通游戏或 Chromium .pak 无法运行');
+      throw new Error('Tệp đã chọn không phải gói cảnh Wallpaper Engine PKGV hợp lệ; tệp .pak của game thông thường hoặc Chromium không thể chạy');
     }
     const projectRoot = path.dirname(scenePackage);
     const manifest = await readProjectManifest(projectRoot);
     if (!manifest || String(manifest.value.type || '').trim().toLowerCase() !== 'scene') {
-      throw new Error('场景包同目录缺少有效的 Scene project.json');
+      throw new Error('Thư mục chứa gói cảnh thiếu tệp Scene project.json hợp lệ');
     }
     if (!this.manualRoots.some((value) => pathKey(value) === pathKey(projectRoot))) {
       this.manualRoots.push(projectRoot);
@@ -667,7 +667,7 @@ class WallpaperEngineLibrary {
           const key = pathKey(container);
           if (seen.has(key)) continue;
           seen.add(key);
-          output.push({ root: container, kind: /workshop[\\/]content/i.test(container) ? 'workshop' : 'local', label: /workshop[\\/]content/i.test(container) ? 'Steam 创意工坊' : 'Wallpaper Engine 本地项目', direct: true });
+          output.push({ root: container, kind: /workshop[\\/]content/i.test(container) ? 'workshop' : 'local', label: /workshop[\\/]content/i.test(container) ? 'Steam Workshop' : 'Dự án Wallpaper Engine cục bộ', direct: true });
         }
       }
     }
@@ -675,7 +675,7 @@ class WallpaperEngineLibrary {
       const key = pathKey(root);
       if (seen.has(key) || !await isDirectory(root)) continue;
       seen.add(key);
-      output.push({ root, kind: 'imported', label: '手动导入', direct: false });
+      output.push({ root, kind: 'imported', label: 'Nhập thủ công', direct: false });
     }
     return output;
   }

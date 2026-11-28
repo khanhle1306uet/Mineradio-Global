@@ -19,7 +19,7 @@ function customLyricFontRecordForKey(key) {
 }
 function normalizeCustomLyricFontName(name) {
   name = String(name || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return (name || '自定义字体').slice(0, 18);
+  return (name || 'Phông chữ tùy chỉnh').slice(0, 24);
 }
 function normalizeCustomLyricFontRecord(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -92,20 +92,20 @@ function normalizeLyricFontKey(value) {
 function lyricFontStackForKey(key) {
   key = normalizeLyricFontKey(key);
   var customFont = customLyricFontRecordForKey(key);
-  if (customFont) return quotedCssFontFamily(customFont.family) + ',"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif';
-  if (key === 'hei') return '"Noto Sans SC","Microsoft YaHei",SimHei,"PingFang SC",sans-serif';
-  if (key === 'song') return '"Noto Serif SC","Source Han Serif SC",SimSun,"Songti SC",serif';
-  if (key === 'bold-song') return '"Source Han Serif SC Heavy","Source Han Serif SC","Noto Serif SC Black","Noto Serif SC","STZhongsong","SimSun",serif';
-  if (key === 'stone-song') return '"FZYaSongS-B-GB","FZCuSong-B09S","Source Han Serif SC Heavy","Noto Serif SC Black","STZhongsong","SimSun",serif';
-  if (key === 'kai-song') return '"Kaiti SC","STKaiti","KaiTi","Source Han Serif SC","Noto Serif SC",serif';
-  if (key === 'serif-en') return 'Georgia,"Times New Roman","Noto Serif SC","Source Han Serif SC",serif';
-  if (key === 'gothic') return '"UnifrakturCook","UnifrakturMaguntia","Old English Text MT","Blackletter","Cinzel Decorative","Noto Serif SC",serif';
-  if (key === 'editorial') return '"Didot","Bodoni 72","Libre Baskerville",Georgia,"Noto Serif SC",serif';
-  if (key === 'humanist') return '"Avenir Next","Segoe UI","Inter","Noto Sans SC","PingFang SC",sans-serif';
-  if (key === 'round') return '"HarmonyOS Sans SC","Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif';
-  if (key === 'mono') return '"JetBrains Mono",Consolas,"Noto Sans SC","Microsoft YaHei",monospace';
-  if (key === 'display') return '"Alibaba PuHuiTi","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
-  return 'Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",Arial,sans-serif';
+  if (customFont) return quotedCssFontFamily(customFont.family) + ',"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,"Noto Sans SC",sans-serif';
+  if (key === 'hei') return '"Be Vietnam Pro","Noto Sans","Segoe UI","Noto Sans SC",sans-serif';
+  if (key === 'song') return '"Noto Serif","Source Han Serif SC","Noto Serif SC",Georgia,serif';
+  if (key === 'bold-song') return '"Noto Serif","Playfair Display",Georgia,"Source Han Serif SC Heavy","Source Han Serif SC","Noto Serif SC Black","Noto Serif SC","STZhongsong","SimSun",serif';
+  if (key === 'stone-song') return '"Noto Serif","Playfair Display",Georgia,"FZYaSongS-B-GB","FZCuSong-B09S","Source Han Serif SC Heavy","Noto Serif SC Black","STZhongsong","SimSun",serif';
+  if (key === 'kai-song') return '"Noto Serif","Playfair Display",Georgia,"Kaiti SC","STKaiti","KaiTi","Source Han Serif SC","Noto Serif SC",serif';
+  if (key === 'serif-en') return '"Noto Serif",Georgia,"Times New Roman","Noto Serif SC","Source Han Serif SC",serif';
+  if (key === 'gothic') return '"UnifrakturCook","UnifrakturMaguntia","Old English Text MT","Blackletter","Cinzel Decorative","Noto Serif","Noto Serif SC",serif';
+  if (key === 'editorial') return '"Playfair Display","Didot","Bodoni 72","Libre Baskerville","Noto Serif",Georgia,"Noto Serif SC",serif';
+  if (key === 'humanist') return '"Be Vietnam Pro","Inter","Segoe UI","Noto Sans",sans-serif';
+  if (key === 'round') return '"Be Vietnam Pro","Nunito","Segoe UI","Noto Sans",sans-serif';
+  if (key === 'mono') return '"JetBrains Mono",Consolas,"Noto Sans",monospace';
+  if (key === 'display') return '"Be Vietnam Pro","Cinzel Decorative","Noto Sans",sans-serif';
+  return '"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,"Noto Sans SC",sans-serif';
 }
 function lyricFontWeightValue() {
   if (normalizeLyricFontKey(fx && fx.lyricFont) === 'stone-song') return 900;
@@ -155,7 +155,7 @@ function warmLyricTextMeasureCache() {
   var ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.font = lyricFontCss(128);
-  measureTextWithLetterSpacing(ctx, '歌词 Lyrics 0123456789', lyricLetterSpacingPx(128));
+  measureTextWithLetterSpacing(ctx, 'Lời bài hát tiếng Việt Ắ Ệ Ữ Ợ Lyrics 0123456789', lyricLetterSpacingPx(128));
 }
 function scheduleLyricTextMeasureWarmup(delay) {
   if (lyricTextMeasureWarmupTimer) clearTimeout(lyricTextMeasureWarmupTimer);

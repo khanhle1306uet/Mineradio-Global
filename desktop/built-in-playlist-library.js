@@ -8,19 +8,17 @@ const MAX_PLAYLISTS = 100;
 const MAX_TRACKS_PER_PLAYLIST = 5000;
 const MAX_INDEX_BYTES = 32 * 1024 * 1024;
 const MAX_TRACK_BYTES = 48 * 1024;
-const ALLOWED_PROVIDERS = new Set(['netease', 'qq', 'kugou', 'qishui', 'local']);
+const ALLOWED_PROVIDERS = new Set(['ytmusic', 'soundcloud', 'nct', 'spotify', 'local']);
 
 const TRACK_FIELDS = [
   'provider', 'source', 'type', 'id', 'providerSongId', 'provider_song_id', 'trackId', 'track_id',
-  'mid', 'songmid', 'mediaMid', 'media_mid', 'qqId',
-  'hash', 'fileHash', 'audioHash', 'albumId', 'album_id', 'albumMid', 'albummid',
-  'albumAudioId', 'album_audio_id', 'mixSongId', 'mix_song_id', 'hqHash', 'hq_hash',
-  'sqHash', 'sq_hash', 'resHash', 'res_hash',
-  'name', 'title', 'artist', 'album', 'cover', 'duration', 'durationMs', 'dt',
-  'fee', 'Fee', 'playable', 'playbackMode', 'recommendationSource',
+  'url', 'permalink', 'videoId', 'nctKey',
+  'spotifyId', 'spotifyUri', 'spotifyUrl', 'uri', 'albumUri', 'previewUrl',
+  'popularity', 'explicit', 'spotifyRank', 'spotifyQuery',
+  'albumId', 'album_id',
+  'name', 'title', 'artist', 'artists', 'album', 'cover', 'picUrl', 'duration', 'durationMs', 'dt',
+  'fee', 'Fee', 'playable', 'previewOnly', 'playbackMode', 'recommendationSource',
   'localKey', 'localFileId', 'localUrl', 'localPath', 'localMissing', 'hasLyric', 'lyricSource',
-  'vipRequired', 'needVip', 'onlyVipPlayable', 'only_vip_playable',
-  'privilege', 'Privilege', 'mediaPrivilege', 'media_privilege',
 ];
 
 function cleanText(value, fallback = '', maxLength = 1000) {
@@ -30,12 +28,13 @@ function cleanText(value, fallback = '', maxLength = 1000) {
 
 function normalizeProvider(song) {
   const source = cleanText(song && (song.provider || song.source || song.type), '', 32).toLowerCase();
-  if (source === 'spotify' || song && (song.spotifyId || song.spotifyUri)) return 'unsupported';
-  if (source === 'local' || song && (song.localFileId || song.localKey || song.localUrl)) return 'local';
-  if (source === 'qq') return 'qq';
-  if (source === 'kugou' || song && (song.hash || song.fileHash || song.audioHash)) return 'kugou';
-  if (source === 'qishui') return 'qishui';
-  return 'netease';
+  if (source === 'local' || (song && (song.localFileId || song.localKey || song.localUrl))) return 'local';
+  if (source === 'spotify' || (song && (song.spotifyId || song.spotifyUri))) return 'spotify';
+  if (source === 'ytmusic' || source === 'youtube' || source === 'yt' || (song && song.videoId)) return 'ytmusic';
+  if (source === 'soundcloud' || (song && /soundcloud\.com/i.test(String(song.permalink || song.url || '')))) return 'soundcloud';
+  if (source === 'nct' || source === 'nhaccuatui' || (song && (song.nctKey || /nhaccuatui\.com/i.test(String(song.url || ''))))) return 'nct';
+  if (ALLOWED_PROVIDERS.has(source)) return source;
+  return 'unsupported';
 }
 
 function cleanValue(value, depth = 0) {
@@ -60,14 +59,16 @@ function cleanValue(value, depth = 0) {
 
 function trackIdentity(track) {
   const provider = normalizeProvider(track || {});
+  if (!ALLOWED_PROVIDERS.has(provider)) return '';
   let value = '';
   if (provider === 'local') value = track.localFileId || track.localKey || String(track.id || '').replace(/^local:/, '');
-  else if (provider === 'qq') value = track.mid || track.songmid || track.id;
-  else if (provider === 'kugou') value = track.hash || track.fileHash || track.audioHash || track.id;
-  else if (provider === 'qishui') value = track.id || track.providerSongId || track.trackId || track.track_id;
-  else value = track.id;
+  else if (provider === 'spotify') value = track.spotifyId || track.providerSongId || track.id || track.spotifyUri || track.uri;
+  else if (provider === 'ytmusic') value = track.videoId || track.providerSongId || track.id;
+  else if (provider === 'nct') value = track.nctKey || track.providerSongId || track.id;
+  else if (provider === 'soundcloud') value = track.id || track.providerSongId || track.permalink || track.url;
+  else value = track.id || track.providerSongId;
   value = cleanText(value, '', 512);
-  return value ? `${provider}:${provider === 'kugou' ? value.toLowerCase() : value}` : '';
+  return value ? `${provider}:${value}` : '';
 }
 
 function sanitizeTrack(source) {
@@ -82,10 +83,10 @@ function sanitizeTrack(source) {
   });
   track.provider = provider;
   track.source = provider;
-  if (!track.type) track.type = provider === 'local' ? 'local' : (provider === 'qq' ? 'qq' : 'song');
-  track.name = cleanText(track.name || track.title, '未知歌曲', 1000);
+  if (!track.type) track.type = provider === 'local' ? 'local' : (provider === 'spotify' ? 'spotify' : 'song');
+  track.name = cleanText(track.name || track.title, 'Bài hát chưa rõ', 1000);
   track.title = cleanText(track.title || track.name, track.name, 1000);
-  track.artist = cleanText(track.artist, provider === 'local' ? '本地文件' : '未知歌手', 1000);
+  track.artist = cleanText(track.artist, provider === 'local' ? 'Tệp cục bộ' : 'Nghệ sĩ chưa rõ', 1000);
   const identity = trackIdentity(track);
   if (!identity) return null;
   track.builtInIdentity = identity;
@@ -108,7 +109,7 @@ function sanitizePlaylist(source) {
   }
   return {
     id,
-    name: cleanText(source.name, '未命名歌单', 80),
+    name: cleanText(source.name, 'Playlist chưa đặt tên', 80),
     createdAt: Math.max(0, Number(source.createdAt) || Date.now()),
     updatedAt: Math.max(0, Number(source.updatedAt) || Date.now()),
     tracks,
@@ -218,7 +219,7 @@ class BuiltInPlaylistLibrary {
   create(name) {
     return this.mutate((next) => {
       if (next.length >= MAX_PLAYLISTS) throw Object.assign(new Error('BUILT_IN_PLAYLIST_LIMIT_REACHED'), { code: 'BUILT_IN_PLAYLIST_LIMIT_REACHED' });
-      const playlist = { id: crypto.randomBytes(12).toString('hex'), name: cleanText(name, '我的歌单', 80), createdAt: Date.now(), updatedAt: Date.now(), tracks: [] };
+      const playlist = { id: crypto.randomBytes(12).toString('hex'), name: cleanText(name, 'Playlist của tôi', 80), createdAt: Date.now(), updatedAt: Date.now(), tracks: [] };
       next.unshift(playlist);
       return { playlist: this.summary(playlist) };
     });

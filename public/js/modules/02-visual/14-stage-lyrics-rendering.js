@@ -1021,8 +1021,9 @@ function runStageLyricResidentBuild(job) {
     return;
   }
   var startedAt = stageLyricNowMs();
-  var phaseLimit = job.textOnly ? 8 : (job.interactive ? 5 : 2);
-  var phaseBudget = job.textOnly ? 2.8 : (job.interactive ? 3.4 : 4.2);
+  var interactiveCorridor = !!(job.textOnly && job.interactive && stageLyricProgressPreviewActive());
+  var phaseLimit = interactiveCorridor ? 14 : (job.textOnly ? 8 : (job.interactive ? 5 : 2));
+  var phaseBudget = interactiveCorridor ? 7.5 : (job.textOnly ? 2.8 : (job.interactive ? 3.4 : 4.2));
   var done = stepLyricRowLayerGroupBuild(job.state, phaseLimit, phaseBudget);
   var chunkMs = stageLyricNowMs() - startedAt;
   job.maxChunkMs = Math.max(job.maxChunkMs, chunkMs);
@@ -1030,7 +1031,7 @@ function runStageLyricResidentBuild(job) {
     finishStageLyricResidentBuild(job);
     return;
   }
-  scheduleStageLyricResidentBuildWork(job, chunkMs >= 4.2 ? 8 : 0);
+  scheduleStageLyricResidentBuildWork(job, chunkMs >= (interactiveCorridor ? 9.0 : 4.2) ? 8 : 0);
 }
 
 function scheduleStageLyricResidentBuildWork(job, delay) {
@@ -1232,6 +1233,7 @@ function commitStageLyricPersistentPendingTarget(mesh) {
 }
 
 function ensureStageLyricPersistentTrackRows(mesh, targetIndex, options) {
+  if (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode()) return false;
   options = options || {};
   var data = mesh && mesh.userData && mesh.userData.lyric;
   if (!data || !data.trackPersistent || !lyricsLines || !lyricsLines.length || stageLyrics.current !== mesh) return false;
@@ -1252,6 +1254,32 @@ function ensureStageLyricPersistentTrackRows(mesh, targetIndex, options) {
   var desiredEnd = Math.min(last, targetIndex + maxOffset + (interactivePreview ? 10 : 24));
   var visibleStart = Math.max(0, targetIndex + minOffset);
   var visibleEnd = Math.min(last, targetIndex + maxOffset);
+  if (interactivePreview && data.trackPreviewCorridorActive && isFinite(Number(data.trackPresentationLineIndex))) {
+    var corridorCenter = Math.max(0, Math.min(last, Math.round(Number(data.trackPresentationLineIndex))));
+    var corridorCheckStart = Math.max(0, corridorCenter - 1);
+    var corridorCheckEnd = Math.min(last, corridorCenter + Math.max(12, maxOffset + 10));
+    var firstCorridorMissing = -1;
+    for (var ci = corridorCheckStart; ci <= corridorCheckEnd; ci++) {
+      if (lyricLineDisplayTextAt(ci) && !stageLyricPersistentLineRowsResident(data, ci, residentRowMap)) {
+        firstCorridorMissing = ci;
+        break;
+      }
+    }
+    if (firstCorridorMissing >= 0) {
+      var activeCorridorJob = stageLyricResidentBuild.job;
+      var coversCorridor = !!(activeCorridorJob && activeCorridorJob.mesh === mesh && activeCorridorJob.textOnly &&
+        (activeCorridorJob.interactive ? activeCorridorJob.end >= corridorCenter - 1 : (activeCorridorJob.start <= firstCorridorMissing && activeCorridorJob.end >= firstCorridorMissing)));
+      if (coversCorridor) return true;
+      cancelStageLyricResidentDemand();
+      var corridorBuildStart = firstCorridorMissing;
+      var corridorBuildEnd = Math.min(last, firstCorridorMissing + 11);
+      return startStageLyricResidentBuild(mesh, corridorCenter, corridorBuildStart, corridorBuildEnd, {
+        reason: options.reason || 'persistent-track-corridor',
+        textOnly: true,
+        interactive: true
+      });
+    }
+  }
   var targetMissing = !stageLyricPersistentLineRowsResident(data, targetIndex, residentRowMap);
   var firstVisibleMissing = -1;
   for (var visibleIndex = visibleStart; visibleIndex <= visibleEnd; visibleIndex++) {
@@ -1303,7 +1331,7 @@ function ensureStageLyricPersistentTrackRows(mesh, targetIndex, options) {
     trimStageLyricPersistentTrackRows(mesh, targetIndex);
     return true;
   }
-  if (options.urgent && !options.coalesced && stageLyricProgressPreviewActive()) {
+  if (options.urgent && !options.coalesced && options.reason !== 'persistent-track-continue' && stageLyricProgressPreviewActive()) {
     return scheduleStageLyricResidentDemand(mesh, targetIndex, options);
   }
   cancelStageLyricResidentDemand();
@@ -1905,6 +1933,7 @@ function runStageLyricFullTrackWarmup(reason) {
 }
 
 function scheduleStageLyricFullTrackWarmup(reason, delay) {
+  if (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode()) return false;
   if (stageLyricCurrentUsesPersistentTrack()) {
     ensureStageLyricPersistentTrackRows(stageLyrics.current, stageLyrics.currentIdx, { reason: reason || 'persistent-track-warmup' });
     return true;
@@ -1929,6 +1958,7 @@ function scheduleStageLyricFullTrackWarmup(reason, delay) {
 }
 
 function showStageLine(text, redrawOnly, options) {
+  if (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode()) return false;
   options = options || {};
   createLyricsParticles();
   if (!stageLyrics.group) return false;
@@ -2412,6 +2442,12 @@ function updateStageLyrics3D(dt) {
         motionBlend: previewMotionBlend,
         ease: contextIntro < 0.98 ? 0.19 : 0.135
       });
+      if (data.usesTrack && data.trackPersistent && data.trackPreviewCorridorActive) {
+        var demandLine = data.trackPendingPayload && data.trackPendingPayload.trackIndex != null
+          ? Number(data.trackPendingPayload.trackIndex)
+          : Number(data.trackTargetLineIndex);
+        ensureStageLyricPersistentTrackRows(mesh, demandLine, { reason: 'corridor-track-continue', interactive: true });
+      }
       if (data.textMat && data.textMat.uniforms.uSolar) {
         var solarTarget = stageLyrics.highBloom * shelfDetailLyricDim;
         var solarEase = shelfDetailOpen && data.textMat.uniforms.uSolar.value > solarTarget ? 0.26 : 0.12;
@@ -3093,15 +3129,19 @@ function tickLyricsParticles() {
     return;
   }
   if (!playing && !previewingSeek) {
-    if (pausedWithTrack) {
-      if (stageLyrics.current && stageLyrics.current.userData) {
-        stageLyrics.current.userData.state = 'in';
-        stageLyrics.current.userData.age = Math.max(Number(stageLyrics.current.userData.age) || 0, 0.18);
+    if (pausedWithTrack && !stageLyrics.current) {
+      // Rebuild 3D lyrics immediately when returning from Ultra-Lite 2D while paused.
+    } else {
+      if (pausedWithTrack) {
+        if (stageLyrics.current && stageLyrics.current.userData) {
+          stageLyrics.current.userData.state = 'in';
+          stageLyrics.current.userData.age = Math.max(Number(stageLyrics.current.userData.age) || 0, 0.18);
+        }
+        return;
       }
+      retireCurrentStageLyricForIdle();
       return;
     }
-    retireCurrentStageLyricForIdle();
-    return;
   }
   var t = stageLyricPlaybackSeconds();
   var lyricT = typeof getAdjustedLyricPlaybackTime === 'function' ? getAdjustedLyricPlaybackTime(t) : t;
@@ -3204,4 +3244,4 @@ function disposeLyricsParticles() {
 }
 
 // ============================================================
-//  涟漪触发系统 — 3×3 九宫格 + bass 上升沿
+//  Hệ thống kích hoạt gợn sóng — Lưới 3x3 + sườn lên bass

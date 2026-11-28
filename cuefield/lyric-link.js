@@ -9,14 +9,14 @@ function round(value) {
 function normalize(value) {
   return String(value || '')
     .toLowerCase()
-    .replace(/[^a-z0-9_\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]+/g, ' ')
+    .replace(/[^a-z0-9_\u00c0-\u024f\u1e00-\u1eff\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 function units(value) {
   const normalized = normalize(value);
-  const latin = normalized.match(/[a-z0-9]+/g) || [];
+  const latin = normalized.match(/[a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/g) || [];
   const cjk = normalized.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || [];
   return Array.from(new Set(latin.concat(cjk)));
 }
@@ -43,10 +43,10 @@ function containsPronoun(text, values) {
 }
 
 function isCallResponse(fromText, toText) {
-  const fromFirst = containsPronoun(fromText, ['我', 'i', 'me', 'we', 'us']);
-  const fromSecond = containsPronoun(fromText, ['你', 'you']);
-  const toFirst = containsPronoun(toText, ['我', 'i', 'me', 'we', 'us']);
-  const toSecond = containsPronoun(toText, ['你', 'you']);
+  const fromFirst = containsPronoun(fromText, ['tôi', 'mình', 'ta', 'i', 'me', 'we', 'us']);
+  const fromSecond = containsPronoun(fromText, ['bạn', 'người', 'you']);
+  const toFirst = containsPronoun(toText, ['tôi', 'mình', 'ta', 'i', 'me', 'we', 'us']);
+  const toSecond = containsPronoun(toText, ['bạn', 'người', 'you']);
   return (fromFirst && toSecond) || (fromSecond && toFirst);
 }
 

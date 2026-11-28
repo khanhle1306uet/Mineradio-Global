@@ -95,30 +95,27 @@ test('home hero video is low-impact and releases its object URL off home', () =>
 
 test('platform recommendation entry uses real feeds and does not synthesize radio searches', () => {
   assert.match(indexHtml, /id="home-platform-recommend-mask"/);
-  for (const source of ['netease', 'qishui', 'qq', 'kugou', 'spotify']) {
+  for (const source of ['ytmusic', 'nct', 'soundcloud']) {
     assert.match(indexHtml, new RegExp(`data-home-recommend-source="${source}"`));
   }
   const openRadio = namedFunctionSource(dashboardScript, 'openHomeDashboardRadio');
   assert.match(openRadio, /openHomePlatformRecommendations\s*\(/);
-  assert.doesNotMatch(openRadio, /runHomeSearch|通勤|深夜|专注|私人电台/);
+  assert.doesNotMatch(openRadio, /runHomeSearch|đi làm|đêm khuya|tập trung|đài phát thanh riêng/);
   const openCharts = namedFunctionSource(dashboardScript, 'openHomeDashboardCharts');
-  assert.match(openCharts, /openHomePlatformRecommendations\s*\(\s*['"]netease['"]\s*\)/);
-  assert.doesNotMatch(openCharts, /runHomeSearch|今日热歌/);
-  const neteaseLoader = namedFunctionSource(dashboardScript, 'loadHomePlatformNeteaseRecommendations');
-  assert.match(neteaseLoader, /loadHomeDiscover\s*\(/);
-  assert.match(neteaseLoader, /\/api\/podcast\/hot/);
+  assert.match(openCharts, /openHomePlatformRecommendations\s*\(\s*['"]ytmusic['"]\s*\)/);
+  assert.doesNotMatch(openCharts, /runHomeSearch/);
+  const ytLoader = namedFunctionSource(dashboardScript, 'loadHomePlatformYTMusicRecommendations');
+  assert.match(ytLoader, /loadHomeDiscover\s*\(/);
+  assert.match(ytLoader, /\/api\/ytmusic\/home/);
+  assert.match(ytLoader, /\/api\/podcast\/hot/);
   const feedConfig = namedFunctionSource(dashboardScript, 'homePlatformRecommendationFeedConfig');
-  assert.match(feedConfig, /\/api\/qishui\/feed/);
-  assert.match(feedConfig, /\/api\/kugou\/recommendations/);
-  assert.match(feedConfig, /\/api\/spotify\/recommendations/);
-  assert.doesNotMatch(feedConfig, /\/api\/qq\/|search/);
+  assert.match(feedConfig, /\/api\/nct\/charts/);
+  assert.match(feedConfig, /\/api\/soundcloud\/charts/);
+  assert.doesNotMatch(feedConfig, /search/);
   assert.match(namedFunctionSource(dashboardScript, 'loadHomePlatformFeedRecommendations'), /apiJson\s*\(\s*config\.endpoint/);
-  assert.match(namedFunctionSource(dashboardScript, 'loadHomePlatformFeedRecommendations'), /feedState\.fallback/);
-  assert.match(namedFunctionSource(dashboardScript, 'loadHomePlatformFeedRecommendations'), /feedState\.mode/);
-  assert.match(namedFunctionSource(dashboardScript, 'renderHomePlatformRecommendations'), /liked-affinity/);
-  assert.match(namedFunctionSource(dashboardScript, 'renderHomePlatformRecommendations'), /personal-top/);
-  assert.match(dashboardScript, /当前版本没有可验证的平台推荐接口，未使用关键词搜索替代/);
+  assert.match(namedFunctionSource(dashboardScript, 'loadHomePlatformFeedRecommendations'), /feedState\.error/);
+  assert.match(namedFunctionSource(dashboardScript, 'loadHomePlatformFeedRecommendations'), /feedState\.message/);
+  assert.match(indexHtml, /Chỉ đọc dữ liệu đề xuất xác thực từ nền tảng, không thay thế bằng tìm kiếm từ khóa/);
   const discoverySongs = namedFunctionSource(dashboardScript, 'homeDashboardDiscoverySongs');
   assert.doesNotMatch(discoverySongs, /homeWeatherRadioState/);
-  assert.doesNotMatch(indexHtml.match(/<button class="home-insight-card home-ranking-entry home-radio-entry"[\s\S]*?<\/button>/)[0], /天气|通勤|深夜|专注/);
 });

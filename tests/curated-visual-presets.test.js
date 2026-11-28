@@ -18,13 +18,13 @@ assert.match(core, /MAX_VISUAL_PRESET_INDEX = 12/);
 assert.match(core, /SONIC_PRESET_INDEX = 7/);
 assert.match(core, /SONIC_WORKSHOP_PRESET_INDEX = 8/);
 assert.match(data, /presetDisplayOrder = \[0, 9, 10, 11, 12, 6, 7, 8, 5, 4, 2, 1, 3\]/);
-for (const [id, cn, en] of [
-  [9, '月蚀圣环', 'ECLIPSE HALO'],
-  [10, '雨幕霓虹', 'NEON DRIZZLE'],
-  [11, '折光蝶群', 'PRISM FLOCK'],
-  [12, '深海绽放', 'ABYSSAL BLOOM']
+for (const [id, vi, en] of [
+  [9, 'Vòng Thánh Nhật Thực', 'ECLIPSE HALO'],
+  [10, 'Màn Mưa Neon', 'NEON DRIZZLE'],
+  [11, 'Đàn Bướm Chiết Quang', 'PRISM FLOCK'],
+  [12, 'Nở Rộ Biển Sâu', 'ABYSSAL BLOOM']
 ]) {
-  assert.ok(data.includes(cn));
+  assert.ok(data.includes(vi));
   assert.ok(data.includes(en));
   assert.match(orbit, new RegExp('p === ' + id));
   assert.match(shader, new RegExp('Number\\(fx\\.preset\\) === ' + id));

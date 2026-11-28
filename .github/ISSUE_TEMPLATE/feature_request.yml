@@ -1,0 +1,42 @@
+name: Feature Request
+description: Suggest a new capability, 3D visual preset, UX improvement, or optimization
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - 3D Stage & Visual Presets
+        - Desktop Lyrics & WorkerW Mode
+        - Music Playback & Queue / AutoMix
+        - Global Radio & Discovery
+        - Localization / Accessibility
+        - Performance & GPU Tiering
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem does this solve or what experience would it unlock?
+      placeholder: "e.g. Allow filtering live radio stations by bitrate and favorite countries..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any workarounds or alternative designs you considered.

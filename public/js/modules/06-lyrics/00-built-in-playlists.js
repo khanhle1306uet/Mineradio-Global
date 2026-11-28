@@ -22,7 +22,7 @@ function applyBuiltInPlaylistSnapshot(result, opts) {
       reason: opts.reason || 'built-in-playlists'
     });
   } else {
-    userPlaylists = builtInPlaylists.concat(neteasePlaylists, qqPlaylists, kugouPlaylists, qishuiPlaylists, spotifyPlaylists);
+    userPlaylists = builtInPlaylists.concat(spotifyPlaylists || []);
     playlistCatalogRevision += 1;
   }
   return true;
@@ -34,12 +34,12 @@ function builtInPlaylistApiAvailable() {
 
 function builtInPlaylistErrorMessage(result, fallback) {
   var code = String(result && result.error || '');
-  if (code === 'BUILT_IN_PLAYLIST_LIMIT_REACHED') return '内置歌单数量已达到上限';
-  if (code === 'BUILT_IN_PLAYLIST_TRACK_LIMIT_REACHED') return '这个内置歌单已经装满了';
-  if (code === 'BUILT_IN_PLAYLIST_INDEX_TOO_LARGE') return '内置歌单数据已达到存储上限';
-  if (code === 'BUILT_IN_PLAYLIST_TRACK_INVALID') return '这首歌缺少可保存的音源标识';
-  if (code === 'BUILT_IN_PLAYLIST_NOT_FOUND') return '内置歌单已不存在';
-  return fallback || '内置歌单操作失败';
+  if (code === 'BUILT_IN_PLAYLIST_LIMIT_REACHED') return 'Đã đạt giới hạn số lượng playlist tích hợp';
+  if (code === 'BUILT_IN_PLAYLIST_TRACK_LIMIT_REACHED') return 'Playlist tích hợp này đã đầy';
+  if (code === 'BUILT_IN_PLAYLIST_INDEX_TOO_LARGE') return 'Dữ liệu playlist tích hợp đã đạt giới hạn lưu trữ';
+  if (code === 'BUILT_IN_PLAYLIST_TRACK_INVALID') return 'Bài hát này thiếu mã nguồn phát hợp lệ để lưu';
+  if (code === 'BUILT_IN_PLAYLIST_NOT_FOUND') return 'Playlist tích hợp không còn tồn tại';
+  return fallback || 'Thao tác playlist tích hợp thất bại';
 }
 
 function refreshBuiltInPlaylists(force) {
@@ -69,16 +69,16 @@ async function builtInPlaylistTracksPage(id, options) {
 async function createBuiltInPlaylist(name, initialTrack) {
   name = String(name || '').trim();
   if (!name) {
-    if (typeof showToast === 'function') showToast('先输入内置歌单名称');
+    if (typeof showToast === 'function') showToast('Vui lòng nhập tên playlist');
     return null;
   }
   if (!builtInPlaylistApiAvailable() || typeof window.desktopWindow.createBuiltInPlaylist !== 'function') {
-    if (typeof showToast === 'function') showToast('当前环境无法保存内置歌单');
+    if (typeof showToast === 'function') showToast('Môi trường hiện tại không hỗ trợ lưu playlist tích hợp');
     return null;
   }
   var result = await window.desktopWindow.createBuiltInPlaylist(name);
   if (!result || result.ok !== true || !result.playlist) {
-    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, '创建内置歌单失败'));
+    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, 'Tạo playlist thất bại'));
     return null;
   }
   applyBuiltInPlaylistSnapshot(result, { animate: true, reason: 'built-in-playlist-create' });
@@ -86,16 +86,16 @@ async function createBuiltInPlaylist(name, initialTrack) {
     var added = await addTrackToBuiltInPlaylist(result.playlist.id, initialTrack, { silentSuccess: true });
     if (!added) return result.playlist;
   }
-  if (typeof showToast === 'function') showToast('内置歌单已创建');
+  if (typeof showToast === 'function') showToast('Đã tạo playlist tích hợp');
   return result.playlist;
 }
 
 function promptCreateBuiltInPlaylist() {
-  var name = window.prompt('新建 Mineradio 内置歌单', '我的歌单');
+  var name = window.prompt('Tạo playlist Mineradio mới', 'Playlist của tôi');
   if (name == null) return;
   createBuiltInPlaylist(name).catch(function (error) {
     console.warn('[BuiltInPlaylistCreate]', error);
-    if (typeof showToast === 'function') showToast('创建内置歌单失败');
+    if (typeof showToast === 'function') showToast('Tạo playlist thất bại');
   });
 }
 
@@ -104,11 +104,11 @@ async function addTrackToBuiltInPlaylist(id, track, opts) {
   if (!builtInPlaylistApiAvailable() || typeof window.desktopWindow.addBuiltInPlaylistTrack !== 'function') return false;
   var result = await window.desktopWindow.addBuiltInPlaylistTrack(String(id || ''), track || {});
   if (!result || result.ok !== true) {
-    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, '加入内置歌单失败'));
+    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, 'Thêm vào playlist thất bại'));
     return false;
   }
   applyBuiltInPlaylistSnapshot(result, { preserveScroll: true, reason: 'built-in-playlist-add-track' });
-  if (typeof showToast === 'function' && !opts.silentSuccess) showToast(result.duplicate ? '歌曲已在这个内置歌单中' : '已加入内置歌单');
+  if (typeof showToast === 'function' && !opts.silentSuccess) showToast(result.duplicate ? 'Bài hát đã có trong playlist này' : 'Đã thêm vào playlist');
   return result.duplicate ? 'duplicate' : true;
 }
 
@@ -116,7 +116,7 @@ async function removeTrackFromBuiltInPlaylist(id, index) {
   if (!builtInPlaylistApiAvailable() || typeof window.desktopWindow.removeBuiltInPlaylistTrack !== 'function') return false;
   var result = await window.desktopWindow.removeBuiltInPlaylistTrack(String(id || ''), Number(index));
   if (!result || result.ok !== true) {
-    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, '移除歌曲失败'));
+    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, 'Xóa bài hát thất bại'));
     return false;
   }
   if (playlistPanelDetailState && playlistPanelDetailState.key === 'mineradio:' + String(id || '')) {
@@ -126,31 +126,31 @@ async function removeTrackFromBuiltInPlaylist(id, index) {
     playlistPanelDetailState.hasMore = false;
   }
   applyBuiltInPlaylistSnapshot(result, { preserveScroll: true, reason: 'built-in-playlist-remove-track' });
-  if (typeof showToast === 'function') showToast('已从内置歌单移除');
+  if (typeof showToast === 'function') showToast('Đã xóa khỏi playlist');
   return true;
 }
 
 async function renameBuiltInPlaylist(id, currentName) {
-  var name = window.prompt('重命名内置歌单', String(currentName || ''));
+  var name = window.prompt('Đổi tên playlist', String(currentName || ''));
   if (name == null || !String(name).trim()) return false;
   var result = await window.desktopWindow.renameBuiltInPlaylist(String(id || ''), String(name).trim());
   if (!result || result.ok !== true) {
-    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, '重命名失败'));
+    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, 'Đổi tên thất bại'));
     return false;
   }
   if (playlistPanelDetailState && playlistPanelDetailState.key === 'mineradio:' + String(id || '') && playlistPanelDetailState.playlist) {
     playlistPanelDetailState.playlist.name = String(name).trim();
   }
   applyBuiltInPlaylistSnapshot(result, { preserveScroll: true, reason: 'built-in-playlist-rename' });
-  if (typeof showToast === 'function') showToast('内置歌单已重命名');
+  if (typeof showToast === 'function') showToast('Đã đổi tên playlist');
   return true;
 }
 
 async function deleteBuiltInPlaylist(id, currentName) {
-  if (!window.confirm('删除内置歌单“' + String(currentName || '未命名歌单') + '”？\n只删除歌单，不会删除平台或本地歌曲。')) return false;
+  if (!window.confirm('Xóa playlist "' + String(currentName || 'Chưa đặt tên') + '"?\nChỉ xóa danh sách phát, không xóa bài hát hoặc tệp cục bộ.')) return false;
   var result = await window.desktopWindow.deleteBuiltInPlaylist(String(id || ''));
   if (!result || result.ok !== true) {
-    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, '删除内置歌单失败'));
+    if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, 'Xóa playlist thất bại'));
     return false;
   }
   if (playlistPanelDetailState && playlistPanelDetailState.key === 'mineradio:' + String(id || '')) {
@@ -160,6 +160,6 @@ async function deleteBuiltInPlaylist(id, currentName) {
     playlistPanelDetailState.playlist = null;
   }
   applyBuiltInPlaylistSnapshot(result, { preserveScroll: true, reason: 'built-in-playlist-delete' });
-  if (typeof showToast === 'function') showToast('内置歌单已删除');
+  if (typeof showToast === 'function') showToast('Đã xóa playlist');
   return true;
 }

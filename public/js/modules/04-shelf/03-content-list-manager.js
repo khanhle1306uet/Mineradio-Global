@@ -1,7 +1,7 @@
 // ============================================================
 function makeContentListManager() {
   var group = null;
-  var rows = [];           // 每行一张卡 (歌曲)
+  var rows = [];           // Mỗi dòng là một thẻ (bài hát)
   var panel = null;
   var allTracks = [];
   var renderedStart = -1;
@@ -110,19 +110,19 @@ function makeContentListManager() {
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.font = '800 38px Inter, "Microsoft YaHei", Arial';
+    ctx.font = '800 38px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
     ctx.fillStyle = 'rgba(255,246,220,0.94)';
-    ctx.fillText(ellipsize(ctx, playlistTitle || '歌单详情', W - 310), 72, 92);
-    ctx.font = '500 18px Inter, "Microsoft YaHei", Arial';
+    ctx.fillText(ellipsize(ctx, playlistTitle || 'Chi tiết playlist', W - 310), 72, 92);
+    ctx.font = '500 18px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
     ctx.fillStyle = canvasAccent(0.62);
     var playableCount = allTracks.filter(function (song) { return song && song.id && song.type !== 'podcast-radio'; }).length;
     var contentCount = allTracks.filter(function (song) { return song && song.id; }).length;
     var isLoading = allTracks.length === 1 && isLoadingLabel(allTracks[0] && allTracks[0].name);
     var countLabel = contentKind === 'podcast'
-      ? (contentCount ? (contentCount + ' 项播客内容') : (isLoading ? '正在载入' : '暂无播客内容'))
-      : (playableCount ? (playableCount + ' 首歌曲') : (isLoading ? '正在载入' : '暂无可播放歌曲'));
+      ? (contentCount ? (contentCount + ' mục podcast') : (isLoading ? 'Đang tải' : 'Chưa có nội dung podcast'))
+      : (playableCount ? (playableCount + ' bài hát') : (isLoading ? 'Đang tải' : 'Chưa có bài hát phát được'));
     if (contentKind !== 'podcast' && contentTotalCount && contentTotalCount > playableCount) {
-      countLabel = playableCount + '/' + contentTotalCount + (contentLoadingMore ? ' loading' : ' loaded');
+      countLabel = playableCount + '/' + contentTotalCount + (contentLoadingMore ? ' đang tải' : ' đã tải');
     }
     ctx.fillText(countLabel, 74, 128);
     var coverUrl = sourceCard && sourceCard.item && sourceCard.item.cover;
@@ -167,7 +167,7 @@ function makeContentListManager() {
   }
 
   function isLoadingLabel(text) {
-    return /加载中|正在载入/.test(String(text || ''));
+    return /Đang tải/i.test(String(text || ''));
   }
 
   function isLoadingContent() {
@@ -244,24 +244,14 @@ function makeContentListManager() {
   }
 
   function contentPageUrl(offset) {
-    if (!contentSource) return '';
+    if (!contentSource || contentSource.provider === 'mineradio') return '';
     var limit = PLAYLIST_LAZY_BATCH_SIZE;
-    if (contentSource.provider === 'qq') {
-      return '/api/qq/playlist/tracks?id=' + encodeURIComponent(contentSource.id) + '&limit=' + limit + '&offset=' + Math.max(0, offset || 0);
-    }
-    if (contentSource.provider === 'kugou') {
-      return '/api/kugou/playlist/tracks?id=' + encodeURIComponent(contentSource.id) + '&limit=' + limit + '&offset=' + Math.max(0, offset || 0);
-    }
-    if (contentSource.provider === 'qishui') {
-      return '/api/qishui/playlist/tracks?id=' + encodeURIComponent(contentSource.id) + '&limit=' + limit + '&offset=' + Math.max(0, offset || 0);
-    }
-    if (contentSource.provider === 'spotify') {
-      return '/api/spotify/playlist/tracks?id=' + encodeURIComponent(contentSource.id) + '&limit=' + limit + '&offset=' + Math.max(0, offset || 0);
-    }
-    if (contentSource.provider === 'netease') {
-      return '/api/playlist/tracks?id=' + encodeURIComponent(contentSource.id) + '&limit=' + limit + '&offset=' + Math.max(0, offset || 0);
-    }
-    return '';
+    var safeOffset = Math.max(0, offset || 0);
+    var provider = contentSource.provider || 'ytmusic';
+    return '/api/playlist/tracks?provider=' + encodeURIComponent(provider) +
+      '&id=' + encodeURIComponent(contentSource.id) +
+      '&limit=' + limit +
+      '&offset=' + safeOffset;
   }
 
   async function loadMoreContentRows(reason) {
@@ -273,7 +263,9 @@ function makeContentListManager() {
     panelDirty = true;
     try {
       var r = contentSource.provider === 'mineradio'
-        ? await builtInPlaylistTracksPage(contentSource.id, { limit: PLAYLIST_LAZY_BATCH_SIZE, offset: contentNextOffset })
+        ? (typeof fetchPlaylistTracksPage === 'function'
+          ? await fetchPlaylistTracksPage('mineradio', contentSource.id, { limit: PLAYLIST_LAZY_BATCH_SIZE, offset: contentNextOffset })
+          : await builtInPlaylistTracksPage(contentSource.id, { limit: PLAYLIST_LAZY_BATCH_SIZE, offset: contentNextOffset }))
         : await apiJson(url);
       if (!open || token !== requestToken) return false;
       var tracks = r && r.tracks || [];
@@ -291,7 +283,7 @@ function makeContentListManager() {
       return added > 0;
     } catch (e) {
       console.warn('[ShelfContentLoadMore]', reason || '', e);
-      if (open && token === requestToken) showToast('歌单后续加载失败');
+      if (open && token === requestToken) showToast('Tải thêm bài hát trong playlist thất bại');
       return false;
     } finally {
       if (open && token === requestToken) {
@@ -376,16 +368,16 @@ function makeContentListManager() {
         }
       }
     }
-    // 标题
+    // Tiêu đề
     var textX = (actionReady || hasSongCover) ? 154 : 82;
     var btnW = 104, btnH = 48, btnX = W - 144, btnY = H / 2 - btnH / 2;
     var miniBtn = 44, likeX = btnX - 156, collectX = btnX - 104, nextX = btnX - 52;
     var textMax = actionReady && isCenter ? (isPodcastRadio ? btnX - textX - 24 : likeX - textX - 24) : W - textX - 42;
     var loadingRow = !playable && isLoadingLabel(song && song.name);
     if (loadingRow) {
-      ctx.font = '700 22px Inter, "Microsoft YaHei", Arial';
+      ctx.font = '700 22px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
       ctx.fillStyle = 'rgba(255,247,224,0.88)';
-      ctx.fillText('正在载入歌单', textX, 42);
+      ctx.fillText('Đang tải playlist', textX, 42);
       var phase = ((uniforms.uTime.value || 0) * 0.85) % 1;
       for (var sk = 0; sk < 3; sk++) {
         var barY = 58 + sk * 13;
@@ -402,13 +394,13 @@ function makeContentListManager() {
       row.texture.needsUpdate = true;
       return;
     }
-    ctx.font = isCenter ? '800 24px Inter, "Microsoft YaHei", Arial' : '600 20px Inter, "Microsoft YaHei", Arial';
+    ctx.font = isCenter ? '800 24px "Be Vietnam Pro", Inter, "Segoe UI", Arial' : '600 20px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
     ctx.fillStyle = isCenter ? 'rgba(255,247,224,0.96)' : 'rgba(255,255,255,0.80)';
     ctx.fillText(ellipsize(ctx, song.name || '', textMax), textX, 44);
-    ctx.font = '500 15px Inter, "Microsoft YaHei", Arial';
+    ctx.font = '500 15px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
     ctx.fillStyle = isCenter ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.64)';
     ctx.fillText(ellipsize(ctx, song.artist || '', textMax), textX, 72);
-    // center 行右侧显示红心/收藏/播放按钮
+    // Bên phải dòng center hiện nút thích/lưu/phát
     if (isCenter && actionReady) {
       if (!isPodcastRadio) {
         var liked = isSongLiked(song);
@@ -480,9 +472,9 @@ function makeContentListManager() {
       ctx.strokeStyle = canvasAccent(0.42);
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      ctx.font = '700 15px Inter, Arial';
+      ctx.font = '700 15px "Be Vietnam Pro", Inter, Arial';
       ctx.fillStyle = readableInkForHex(shelfAccentHex());
-      ctx.fillText('播放', btnX + 36, btnY + 29);
+      ctx.fillText('Phát', btnX + 36, btnY + 29);
     }
     row.texture.needsUpdate = true;
   }
@@ -691,48 +683,51 @@ function makeContentListManager() {
       }
       try {
         drawPanelIfNeeded(true);
-        // 清旧
+        // Xóa dữ liệu cũ
         disposeRows();
-        // loading 行
-        allTracks = [{ name: '加载中…', artist: '' }];
+        // Dòng đang tải
+        allTracks = [{ name: 'Đang tải…', artist: '' }];
         panelDirty = true;
         rowsDirty = true;
         syncRenderedRows(true);
       } catch (renderLoadingErr) {
         console.warn('[ShelfContentLoadingRender]', playlistId, renderLoadingErr);
       }
-      var podcastCollectionKey = String(playlistId || '').indexOf('podcast:') === 0 ? String(playlistId).slice(8) : '';
-      var qqPlaylistId = String(playlistId || '').indexOf('qq:') === 0 ? String(playlistId).slice(3) : '';
-      var kugouPlaylistId = String(playlistId || '').indexOf('kugou:') === 0 ? String(playlistId).slice(6) : '';
-      var qishuiPlaylistId = String(playlistId || '').indexOf('qishui:') === 0 ? String(playlistId).slice(7) : '';
-      var spotifyPlaylistId = String(playlistId || '').indexOf('spotify:') === 0 ? String(playlistId).slice(8) : '';
-      var builtInPlaylistId = String(playlistId || '').indexOf('mineradio:') === 0 ? String(playlistId).slice(10) : '';
+      var rawId = String(playlistId || '');
+      var podcastCollectionKey = rawId.indexOf('podcast:') === 0 ? rawId.slice(8) : '';
+      var builtInPlaylistId = rawId.indexOf('mineradio:') === 0 ? rawId.slice(10) : '';
+      var parsedProvider = 'ytmusic';
+      var parsedId = rawId;
+      if (builtInPlaylistId) {
+        parsedProvider = 'mineradio';
+        parsedId = builtInPlaylistId;
+      } else {
+        var prefixMatch = /^(ytmusic|soundcloud|nct|spotify|local):(.*)$/.exec(rawId);
+        if (prefixMatch) {
+          parsedProvider = prefixMatch[1];
+          parsedId = prefixMatch[2];
+        }
+      }
       contentKind = podcastCollectionKey ? 'podcast' : 'playlist';
       contentSource = podcastCollectionKey ? null : {
-        provider: builtInPlaylistId ? 'mineradio' : (qqPlaylistId ? 'qq' : (kugouPlaylistId ? 'kugou' : (qishuiPlaylistId ? 'qishui' : (spotifyPlaylistId ? 'spotify' : 'netease')))),
-        id: builtInPlaylistId || qqPlaylistId || kugouPlaylistId || qishuiPlaylistId || spotifyPlaylistId || playlistId
+        provider: parsedProvider,
+        id: parsedId
       };
-      // 拉取歌单/播客集合
+      // Tải danh sách playlist/podcast
       var r = null;
       try {
         r = builtInPlaylistId
-          ? await builtInPlaylistTracksPage(builtInPlaylistId, { limit: PLAYLIST_LAZY_BATCH_SIZE, offset: 0 })
+          ? (typeof fetchPlaylistTracksPage === 'function'
+            ? await fetchPlaylistTracksPage('mineradio', builtInPlaylistId, { limit: PLAYLIST_LAZY_BATCH_SIZE, offset: 0 })
+            : await builtInPlaylistTracksPage(builtInPlaylistId, { limit: PLAYLIST_LAZY_BATCH_SIZE, offset: 0 }))
           : (podcastCollectionKey
-          ? await apiJson('/api/podcast/my/items?key=' + encodeURIComponent(podcastCollectionKey) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE)
-          : (qqPlaylistId
-            ? await apiJson('/api/qq/playlist/tracks?id=' + encodeURIComponent(qqPlaylistId) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE + '&offset=0')
-            : (kugouPlaylistId
-              ? await apiJson('/api/kugou/playlist/tracks?id=' + encodeURIComponent(kugouPlaylistId) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE + '&offset=0')
-              : (qishuiPlaylistId
-                ? await apiJson('/api/qishui/playlist/tracks?id=' + encodeURIComponent(qishuiPlaylistId) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE + '&offset=0')
-                : (spotifyPlaylistId
-                  ? await apiJson('/api/spotify/playlist/tracks?id=' + encodeURIComponent(spotifyPlaylistId) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE + '&offset=0')
-                  : await apiJson('/api/playlist/tracks?id=' + encodeURIComponent(playlistId) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE + '&offset=0'))))));
+            ? await apiJson('/api/podcast/my/items?key=' + encodeURIComponent(podcastCollectionKey) + '&limit=' + PLAYLIST_LAZY_BATCH_SIZE)
+            : await apiJson(contentPageUrl(0)));
       } catch (e) {
         if (!open || token !== requestToken) return;
         console.warn('[ShelfContentLoadApi]', playlistId, e);
         try {
-          allTracks = [{ name: '歌单加载失败', artist: '' }];
+          allTracks = [{ name: 'Tải playlist thất bại', artist: '' }];
           panelDirty = true;
           rowsDirty = true;
           startRowsLoadedIntro();
@@ -740,16 +735,16 @@ function makeContentListManager() {
         } catch (renderErrorErr) {
           console.warn('[ShelfContentErrorRender]', playlistId, renderErrorErr);
         }
-        showToast('歌单加载失败');
+        showToast('Tải playlist thất bại');
         return;
       }
       if (!open || token !== requestToken) return;
       try {
-        // 清 loading
+        // Xóa trạng thái đang tải
         disposeRows();
         var tracks = podcastCollectionKey ? (r.items || []) : (r.tracks || []);
         if (!tracks.length) {
-          allTracks = [{ name: podcastCollectionKey ? '播客为空' : '歌单为空', artist: '' }];
+          allTracks = [{ name: podcastCollectionKey ? 'Podcast trống' : 'Playlist trống', artist: '' }];
           panelDirty = true;
           rowsDirty = true;
           startRowsLoadedIntro();
@@ -771,7 +766,7 @@ function makeContentListManager() {
         scheduleContentWarmPrefetch(token);
       } catch (renderReadyErr) {
         console.warn('[ShelfContentReadyRender]', playlistId, renderReadyErr);
-        showToast('歌单已载入，3D列表刷新失败');
+        showToast('Đã tải playlist, nhưng làm mới danh sách 3D thất bại');
       }
     },
     close: function () {
@@ -1030,7 +1025,7 @@ function makeContentListManager() {
       return null;
     },
     playRow: function (row) {
-      // 把整个歌单导入队列, 从这首开始播
+      // Đưa toàn bộ playlist vào hàng đợi và phát từ bài này
       pulseObjectValue(row, 'fxPulse', 1.0, 0.34);
       var idx = row.index;
       if (idx < 0) return;
@@ -1045,7 +1040,7 @@ function makeContentListManager() {
         return cloneSong(song);
       });
       if (!allSongs.length || playIndex < 0) return;
-      var queuePlaylistId = contentSource && contentSource.provider && contentSource.provider !== 'netease'
+      var queuePlaylistId = contentSource && contentSource.provider
         ? (contentSource.provider + ':' + contentSource.id)
         : (contentSource && contentSource.id || '');
       if (!queuePlaylistId) return;
@@ -1057,7 +1052,7 @@ function makeContentListManager() {
         hasMore: contentHasMore,
         preserveHomeState: true
       }).catch(function (e) { console.warn('[ContentPlayRow]', e); });
-      // 关闭内容框
+      // Đóng khung nội dung
       var sm = shelfManager;
       if (sm) safeShelfCloseContent('content-play-row');
     }

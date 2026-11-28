@@ -2,14 +2,14 @@ var targetVolume = readSavedVolume();
 var lastNonZeroVolume = targetVolume > 0.01 ? targetVolume : 0.8;
 var volumeCloseTimer = null;
 
-// v7.2: 离线节拍预解析
-//   每次切歌, fetch 完整音频 → OfflineAudioContext 分析 → 标出真鼓点
-//   缓存按 song.id 存, 避免重复
+// v7.2: Phân tích nhịp ngoại tuyến
+//   Mỗi lần đổi bài, tải âm thanh -> OfflineAudioContext -> đánh dấu nhịp trống thực
+//   Lưu cache theo song.id để tránh phân tích lại
 var beatMapCache = {};       // { songId: { kicks: [t1, t2, ...], duration: ... } }
-var currentBeatMap = null;   // 当前播放的歌的 beatMap
-var beatMapNextIdx = 0;      // 下一个待触发的 kick index
-var beatMapBusy = false;     // 正在分析中
-var beatMapToken = 0;        // 取消旧分析
+var currentBeatMap = null;   // beatMap của bài đang phát
+var beatMapNextIdx = 0;      // Chỉ số kick tiếp theo cần kích hoạt
+var beatMapBusy = false;     // Đang phân tích
+var beatMapToken = 0;        // Hủy phân tích cũ
 var beatAnalysisTimer = null;
 var beatAnalysisStartedAt = 0;
 var beatPrefetchTimer = null;
@@ -157,8 +157,8 @@ function maybeAnnounceDjMode() {
   var now = performance.now();
   if (now - djMode.lastNoticeAt > 8000) {
     djMode.lastNoticeAt = now;
-    showToast('DJ Mode · 离线锁拍');
+    showToast('Chế độ DJ · Khóa nhịp ngoại tuyến');
   }
 }
 
-// fx 状态: 预设 + 主滑块 + 开关 + 三态
+// Trạng thái FX: preset + thanh trượt chính + công tắc + ba trạng thái

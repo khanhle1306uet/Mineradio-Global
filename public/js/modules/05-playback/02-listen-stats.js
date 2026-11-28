@@ -72,8 +72,8 @@ function listenReportProvider(snapshot) {
   var provider = String(
     (snapshot && (snapshot.provider || snapshot.sourceKey || snapshot.resolvedPlaybackProvider)) || ''
   ).trim().toLowerCase();
-  if (provider === 'song' || provider === 'music') provider = 'netease';
-  if (/^(netease|qq|kugou|qishui|spotify)$/.test(provider) && typeof normalizePlaybackProvider === 'function') {
+  if (provider === 'song' || provider === 'music' || !provider) provider = 'ytmusic';
+  if (/^(ytmusic|soundcloud|nct|spotify|local)$/.test(provider) && typeof normalizePlaybackProvider === 'function') {
     provider = normalizePlaybackProvider(provider);
   }
   return provider;
@@ -97,7 +97,7 @@ function reportListenSession(record, session, durationMs) {
       uri: snapshot.uri || '',
       type: snapshot.type || 'song',
       sourceKey: snapshot.sourceKey || '',
-      name: snapshot.name || record.name || '未知歌曲',
+      name: snapshot.name || record.name || 'Bài hát chưa rõ',
       artist: snapshot.artist || record.artist || '',
       resolvedPlaybackProvider: snapshot.resolvedPlaybackProvider || '',
     },
@@ -173,7 +173,7 @@ function listenSongSnapshot(song) {
     uri: song.spotifyUri || song.uri || '',
     type: song.type || 'song',
     sourceKey: song.source || song.provider || '',
-    name: song.name || song.title || '未知歌曲',
+    name: song.name || song.title || 'Bài hát chưa rõ',
     artist: song.artist || '',
     cover: songCoverSrc(song, 220) || song.cover || '',
     source: songSourceLabel(song),
@@ -249,7 +249,7 @@ function finalizeListenSession(completed) {
     sourceKey: snap.sourceKey || '',
     provider: snap.provider || '',
     resolvedPlaybackProvider: snap.resolvedPlaybackProvider || '',
-    name: snap.name || '未知歌曲',
+    name: snap.name || 'Bài hát chưa rõ',
     artist: snap.artist || '',
     cover: snap.cover || '',
     source: snap.source || '',

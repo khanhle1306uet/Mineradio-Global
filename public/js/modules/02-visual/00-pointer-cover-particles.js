@@ -12,7 +12,7 @@ var particlePointerWorldHit = new THREE.Vector3();
 var particlePointerLocalHit = new THREE.Vector3();
 var particlePointerQuat = new THREE.Quaternion();
 var particlePointerFrame = { dirty: false, ndcX: 0, ndcY: 0 };
-var CLICK_THRESHOLD = 6;  // 像素, 拖动 > 6px 视为 drag
+var CLICK_THRESHOLD = 6;  // pixel, kéo > 6px được tính là drag
 var UI_HIT_SELECTOR = '#search-area,#upload-panel,#top-right,#fullscreen-diy-zone,#fx-panel,#fx-fab,#fx-fab-hide-btn,#playlist-panel,#bottom-bar,#thumb-wrap,#empty-home,#visual-guide,#trial-banner,#source-fallback-notice,.modal-mask,#toast,#ai-depth-chip,#beat-chip,#drop-overlay';
 
 function isPointerOverUi(e) {
@@ -82,7 +82,8 @@ function beginParticlePointerDrag(e) {
   mouseDownAt.x = e.clientX; mouseDownAt.y = e.clientY;
   mouseDownAt.t = performance.now(); mouseDownAt.hadDrag = false;
 }
-renderer.domElement.addEventListener('mousedown', function (e) {
+var rendererDom = (typeof renderer !== 'undefined' && renderer && renderer.domElement) ? renderer.domElement : null;
+if (rendererDom) rendererDom.addEventListener('mousedown', function (e) {
   if (freeCamera && freeCamera.active) {
     if (typeof requestFreeCameraPointerLock === 'function') requestFreeCameraPointerLock('canvas-mousedown');
     e.preventDefault();
@@ -92,7 +93,7 @@ renderer.domElement.addEventListener('mousedown', function (e) {
 });
 window.addEventListener('mousedown', function (e) {
   if (!(fx && fx.preset === SKULL_PRESET_INDEX)) return;
-  if (orbit.rotating || e.target === renderer.domElement) return;
+  if (orbit.rotating || (rendererDom && e.target === rendererDom)) return;
   beginParticlePointerDrag(e);
 }, true);
 window.addEventListener('mousemove', function (e) {
@@ -129,7 +130,7 @@ window.addEventListener('mousemove', function (e) {
       particlePointerSpin.lastT = nowSpin;
     }
     orbit.last.x = e.clientX; orbit.last.y = e.clientY;
-    // drag 距离判断
+    // Kiểm tra khoảng cách kéo (drag)
     var totalDx = e.clientX - mouseDownAt.x, totalDy = e.clientY - mouseDownAt.y;
     if (Math.sqrt(totalDx * totalDx + totalDy * totalDy) > CLICK_THRESHOLD) mouseDownAt.hadDrag = true;
     if (orbit.recentering) orbit.recentering = false;
@@ -148,13 +149,13 @@ window.addEventListener('mouseup', function (e) {
     MineradioSonicTopography.pointerRipple(nx, nz, strength);
   }
 });
-renderer.domElement.addEventListener('mouseleave', function () {
+if (rendererDom) rendererDom.addEventListener('mouseleave', function () {
   particlePointerFrame.dirty = false;
   mouseWorld.set(-999, -999, 0);
   mouseActive = false;
   idleGuidePointerLeave();
 });
-renderer.domElement.addEventListener('wheel', function (e) {
+if (rendererDom) rendererDom.addEventListener('wheel', function (e) {
   if (isPointerOverUi(e)) return;
   e.preventDefault();
   markRenderInteraction('canvas-wheel', 900);
@@ -173,8 +174,8 @@ renderer.domElement.addEventListener('wheel', function (e) {
   if (orbit.recentering) orbit.recentering = false;
 }, { passive: false });
 
-// 双击屏幕回正 — 不命中卡片时
-renderer.domElement.addEventListener('dblclick', function (e) {
+// Nhấp đúp màn hình để căn giữa góc nhìn — khi không bấm trúng thẻ
+if (rendererDom) rendererDom.addEventListener('dblclick', function (e) {
   if (isPointerOverUi(e)) return;
   if (freeCamera && freeCamera.locked) {
     resetFreeCameraToDefault();
@@ -192,7 +193,7 @@ renderer.domElement.addEventListener('dblclick', function (e) {
 });
 
 // ============================================================
-//  粒子点纹理 (干净圆点, 无 glow)
+//  Texture điểm hạt (chấm tròn sạch, không phát sáng)
 // ============================================================
 function makeDotTexture() {
   var cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -211,14 +212,14 @@ function makeDotTexture() {
 var dotTexture = makeDotTexture();
 
 // ============================================================
-//  主粒子系统
-//   - 5 个 preset, 每个预设走完全不同的 pos 计算
-//   - 共享: 封面色采样, 鼠标交互, 粒子大小限制
+//  Hệ thống hạt chính
+//   - 5 preset, mỗi preset dùng cách tính pos hoàn toàn khác nhau
+//   - Dùng chung: lấy mẫu màu bìa, tương tác chuột, giới hạn kích thước hạt
 // ============================================================
 var PLANE_SIZE = 4.8;
 var RIPPLE_MAX = 12;
 
-var GRID_X = coverParticleGridForResolution(fx.coverResolution), GRID_Y = GRID_X;
+var GRID_X = effectiveCoverParticleGrid(fx.coverResolution), GRID_Y = GRID_X;
 var PCOUNT = GRID_X * GRID_Y;
 var positions = null, uvs = null, aRand = null;
 var coverResolutionReloadTimer = null;
@@ -226,7 +227,17 @@ var currentCoverSource = null;
 var coverPickerCanvas = null;
 
 function buildCoverParticleGeometry(grid) {
-  grid = coverParticleGridForResolution(grid / 118);
+  var num = Number(grid);
+  var maxGrid = effectiveCoverParticleGrid(fx.coverResolution);
+  if (!isFinite(num) || num <= 0) {
+    grid = maxGrid;
+  } else if (num <= 3) {
+    grid = effectiveCoverParticleGrid(num);
+  } else {
+    grid = Math.max(25, Math.min(183, Math.round(num)));
+    if (grid % 2 === 0) grid = Math.max(25, grid - 1);
+    grid = Math.min(grid, maxGrid);
+  }
   var count = grid * grid;
   var nextGeo = new THREE.BufferGeometry();
   var nextPositions = new Float32Array(count * 3);
@@ -260,7 +271,7 @@ var geo = buildCoverParticleGeometry(GRID_X);
 function applyCoverParticleResolution(value, opts) {
   opts = opts || {};
   fx.coverResolution = normalizeCoverResolution(value);
-  var grid = coverParticleGridForResolution(fx.coverResolution);
+  var grid = effectiveCoverParticleGrid(fx.coverResolution);
   if (grid === GRID_X && geo && geo.userData && geo.userData.grid === grid) return;
   var oldGeo = geo;
   var nextGeo = buildCoverParticleGeometry(grid);
@@ -288,14 +299,14 @@ function scheduleCoverResolutionReload() {
   }, 260);
 }
 
-// 涟漪数据纹理 (1×N, RGBA: x, y, age, str)
+// Texture dữ liệu gợn sóng (1xN, RGBA: x, y, age, str)
 var rippleData = new Float32Array(RIPPLE_MAX * 4);
 var rippleTex = new THREE.DataTexture(rippleData, 1, RIPPLE_MAX, THREE.RGBAFormat, THREE.FloatType);
 rippleTex.magFilter = THREE.NearestFilter; rippleTex.minFilter = THREE.NearestFilter;
 var ripples = [];
 for (var ri = 0; ri < RIPPLE_MAX; ri++) ripples.push({ x: 0, y: 0, age: -10, str: 0 });
 
-// 封面纹理 + 边缘/深度纹理
+// Texture ảnh bìa + texture viền/độ sâu
 var coverTex = new THREE.Texture();
 coverTex.minFilter = THREE.LinearFilter; coverTex.magFilter = THREE.LinearFilter;
 coverTex.wrapS = THREE.ClampToEdgeWrapping; coverTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -303,7 +314,7 @@ coverTex.wrapS = THREE.ClampToEdgeWrapping; coverTex.wrapT = THREE.ClampToEdgeWr
 var coverEdgeTex = new THREE.Texture();  // R=depth, G=edge, B=fg-mask, A=lum
 coverEdgeTex.minFilter = THREE.LinearFilter; coverEdgeTex.magFilter = THREE.LinearFilter;
 
-// 初始 1×1 像素
+// Ban đầu 1x1 pixel
 (function () {
   var c = document.createElement('canvas'); c.width = c.height = 4;
   var x = c.getContext('2d'); x.fillStyle = '#1c1c28'; x.fillRect(0, 0, 4, 4);
@@ -313,7 +324,7 @@ coverEdgeTex.minFilter = THREE.LinearFilter; coverEdgeTex.magFilter = THREE.Line
   coverEdgeTex.image = d; coverEdgeTex.needsUpdate = true;
 })();
 
-// 前一首封面纹理 (用于切歌渐变)
+// Texture ảnh bìa bài trước (dùng để chuyển màu mượt khi đổi bài)
 var prevCoverTex = new THREE.Texture();
 prevCoverTex.minFilter = THREE.LinearFilter; prevCoverTex.magFilter = THREE.LinearFilter;
 (function () {
@@ -329,7 +340,7 @@ var uniforms = {
   uTreble: { value: 0 },
   uBeat: { value: 0 },
   uEnergy: { value: 0 },
-  uBurstAmt: { value: 0 },          // 通用预设切换脉冲 0..1
+  uBurstAmt: { value: 0 },          // Xung chuyển preset chung 0..1
   uVinylSpin: { value: 0 },
   uPreset: { value: 0 },
   uIntensity: { value: 0.85 },
@@ -347,7 +358,7 @@ var uniforms = {
   uTintStrength: { value: 0 },
   uCoverTex: { value: coverTex },
   uPrevCoverTex: { value: prevCoverTex },
-  uColorMixT: { value: 1.0 },        // 0=显示旧封面 → 1=显示新封面
+  uColorMixT: { value: 1.0 },        // 0=hiện bìa cũ -> 1=hiện bìa mới
   uEdgeTex: { value: coverEdgeTex },
   uRippleTex: { value: rippleTex },
   uRippleCount: { value: 0 },
@@ -355,24 +366,24 @@ var uniforms = {
   uHasCover: { value: 0 },
   uHasDepth: { value: 0 },
   uEdgeEnabled: { value: 1 },
-  uAiBoost: { value: 0 },          // AI 深度增益, 当 AI 接管时升至 1
+  uAiBoost: { value: 0 },          // Hệ số tăng cường độ sâu AI, tăng lên 1 khi AI tiếp quản
   uMouseXY: { value: new THREE.Vector2(-999, -999) },
   uMouseActive: { value: 0 },
   uHandXY: { value: new THREE.Vector2(-999, -999) },
   uHandActive: { value: 0 },
   uGestureGrip: { value: 0 },
-  uPixel: { value: renderer.getPixelRatio() },
-  uAlpha: { value: 0 },          // 整体粒子透明度 (启动 fade-in)
-  uParticleDim: { value: 1 },          // 覆盖层打开时只压低粒子背景, 不影响 3D 卡片
-  uBackdropAdapt: { value: 0.72 },     // 与歌词共用亮底避光强度
-  uFloatAlpha: { value: 0 },          // 空场/浮空粒子透明度
-  uLoading: { value: 0 },          // 加载动画混合度 0..1 (1 = 完全聚成圆环)
+  uPixel: { value: (typeof renderer !== 'undefined' && renderer && renderer.getPixelRatio) ? renderer.getPixelRatio() : 1 },
+  uAlpha: { value: 0 },          // Độ mờ tổng thể của hạt (fade-in khi khởi động)
+  uParticleDim: { value: 1 },          // Khi mở lớp phủ chỉ làm tối nền hạt, không ảnh hưởng thẻ 3D
+  uBackdropAdapt: { value: 0.72 },     // Độ né sáng nền sáng dùng chung với lời bài hát
+  uFloatAlpha: { value: 0 },          // Độ mờ hạt lơ lửng / khi chưa có nhạc
+  uLoading: { value: 0 },          // Hệ số hòa trộn hiệu ứng tải 0..1 (1 = tụ thành vòng tròn hoàn toàn)
 };
 installRenderPowerHooks();
 applyRendererPowerMode();
 
-// ----- 顶点 Shader -----
-//   v7.1: 律动幅度 ×2.5, Tunnel 自旋, 虚空预设, 切歌颜色渐变
+// ----- Vertex Shader -----
+//   v7.1: Biên độ nhịp x2.5, Tunnel tự xoay, preset Hư Không, chuyển màu khi đổi bài
 var vs = `
 precision highp float;
 uniform float uTime, uBass, uMid, uTreble, uBeat, uEnergy, uBurstAmt;
@@ -461,13 +472,13 @@ float lifeN = age / 2.0;
 float fadeIn  = smoothstep(0.0, 0.06, age);
 float fadeOut = 1.0 - smoothstep(0.7, 1.0, lifeN);
 float env = fadeIn * fadeOut;
-// v7.1: 把幅度放大 — 中心凸起更高更宽
+// v7.1: Phóng đại biên độ — phần giữa nhô cao và rộng hơn
 float bulgeW = 0.55 + age * 0.80;
 float bulge  = exp(-dist*dist / (2.0 * bulgeW * bulgeW)) * (1.0 - smoothstep(0.0, 0.55, lifeN));
 float waveR  = age * 2.10;
 float ringW  = 0.40 + age * 0.22;
 float ring   = exp(-pow((dist - waveR) / ringW, 2.0));
-// v7.1: 提升整体幅度 ×2
+// v7.1: Tăng biên độ tổng thể x2
 float local  = (bulge * 2.4 + ring * 1.30) * env * str;
 sum += local;
 maxAmp = max(maxAmp, abs(local));
@@ -479,7 +490,7 @@ void main(){
   float t = uTime * uSpeed;
   vec3 pos;
   vec2 sampleUv = safeCoverUv(aUv);
-  // 切歌颜色渐变: 在新旧封面间 mix
+  // Chuyển màu khi đổi bài: mix giữa bìa cũ và bìa mới
   vec3 newCol = sampleNewCoverColor(sampleUv);
   vec3 prevCol = samplePrevCoverColor(sampleUv);
   vec3 coverColor = mix(prevCol, newCol, clamp(uColorMixT, 0.0, 1.0));
@@ -499,12 +510,12 @@ aUv.y
   vColor = mix(defaultColor, coverColor, uHasCover);
   vAlpha = 1.0;
 
-  // 律动强度的真实倍数 (放大 intensity 滑块的影响)
-  float K = uIntensity * 1.6;   // 滑块 1.0 → K=1.6, 滑块 1.6 → K=2.56
+  // Hệ số thực của cường độ nhịp (khuếch đại tác động thanh trượt intensity)
+  float K = uIntensity * 1.6;   // Thanh trượt 1.0 -> K=1.6, 1.6 -> K=2.56
 
   // ====================================================
-  //  Preset 0: SILK — 丝绸 (xy 平面, z 涟漪)
-  //  v7.1: 全部位移 ×2.5
+  //  Preset 0: SILK — Lụa (mặt phẳng xy, gợn sóng z)
+  //  v7.1: Toàn bộ dịch chuyển x2.5
   // ====================================================
   if (uPreset < 0.5) {
 pos = position;
@@ -513,29 +524,29 @@ rippleZ = rippleSumAt(pos.xy, maxRippleAmp);
 float midN = snoise(vec3(pos.x*1.4, pos.y*1.4, t*0.55)) * 0.6
            + snoise(vec3(pos.x*2.8+5.0, pos.y*2.8-3.0, t*0.85)) * 0.4;
 float midMask = 0.55 + 0.45 * snoise(vec3(pos.x*0.4, pos.y*0.4, t*0.18));
-float midDisp = midN * uMid * 0.55 * midMask * K;       // 0.20 → 0.55
+float midDisp = midN * uMid * 0.55 * midMask * K;       // 0.20 -> 0.55
 
-float trebleJ = snoise(vec3(pos.x*6.5, pos.y*6.5, t*3.5 + aRand*4.0)) * uTreble * 0.18 * K;  // 0.06→0.18
-float bassBreath = snoise(vec3(pos.x*0.35, pos.y*0.35, t*0.4)) * uBass * 0.42 * K;          // 0.14→0.42
+float trebleJ = snoise(vec3(pos.x*6.5, pos.y*6.5, t*3.5 + aRand*4.0)) * uTreble * 0.18 * K;  // 0.06 -> 0.18
+float bassBreath = snoise(vec3(pos.x*0.35, pos.y*0.35, t*0.4)) * uBass * 0.42 * K;          // 0.14 -> 0.42
 
-// AI 深度: 显著强化 (0.85 → 1.4)
+// Độ sâu AI: tăng cường rõ rệt (0.85 -> 1.4)
 float depthZ = (depthVal - 0.5) * uAiBoost * uDepth * 1.40 * uHasDepth;
 
 pos.z = rippleZ * 1.30 + midDisp + trebleJ + bassBreath + depthZ;
   }
 
   // ====================================================
-  //  Preset 1: TUNNEL — 隧道 + 自旋
+  //  Preset 1: TUNNEL — Đường hầm + tự xoay
   // ====================================================
   else if (uPreset < 1.5) {
-// v7.1: 整体自旋 — 整管缓慢绕 Z 轴
+// v7.1: Tự xoay toàn khối — cả ống xoay chậm quanh trục Z
 float spin = t * 0.12;
 float angle = aUv.x * 2.0 * PI + spin;
 float flow = aUv.y - t * 0.08 * (1.0 + uBass * 0.55);
 flow = fract(flow);
 float zPos = (flow - 0.5) * 9.0;
-float baseR = 2.0 - uBass * 0.28 * K;                  // bass 收缩更明显
-float ripG  = sin(angle * 5.0 + zPos * 1.4 + t * 2.2) * 0.10 * (uMid + uTreble) * K;   // 0.04→0.10
+float baseR = 2.0 - uBass * 0.28 * K;                  // Co bóp theo bass rõ hơn
+float ripG  = sin(angle * 5.0 + zPos * 1.4 + t * 2.2) * 0.10 * (uMid + uTreble) * K;   // 0.04 -> 0.10
 float r = baseR + ripG;
 pos.x = cos(angle) * r;
 pos.y = sin(angle) * r;
@@ -553,15 +564,15 @@ vColor *= 0.4 + depthFade * 0.7;
   }
 
   // ====================================================
-  //  Preset 2: ORBIT — 星球 (保留自转)
-  //  v7.1: 律动幅度加大
+  //  Preset 2: ORBIT — Hành tinh (giữ tự quay)
+  //  v7.1: Tăng biên độ nhịp
   // ====================================================
   else if (uPreset < 2.5) {
 float theta = aUv.x * 2.0 * PI;
 float phi   = (aUv.y - 0.5) * PI;
 float baseR = 2.2;
-float trebFlare = snoise(vec3(theta * 1.5, phi * 1.5, t * 0.7)) * uTreble * 0.85 * K;   // 0.40→0.85
-float bassExpand = uBass * 0.35 * K;                                                      // 0.18→0.35
+float trebFlare = snoise(vec3(theta * 1.5, phi * 1.5, t * 0.7)) * uTreble * 0.85 * K;   // 0.40 -> 0.85
+float bassExpand = uBass * 0.35 * K;                                                      // 0.18 -> 0.35
 float r = baseR * (1.0 + bassExpand) + trebFlare;
 
 pos.x = r * cos(phi) * cos(theta);
@@ -574,7 +585,7 @@ pos.xz = mat2(cy, -sy, sy, cy) * pos.xz;
   }
 
   // ====================================================
-  //  Preset 3: VOID — 虚空 (无粒子, 适合自定义背景)
+  //  Preset 3: VOID — Hư không (không hạt, hợp với nền tùy chỉnh)
   // ====================================================
   else if (uPreset < 3.5) {
 pos = vec3((aUv.x - 0.5) * 0.01, (aUv.y - 0.5) * 0.01, -90.0);
@@ -848,7 +859,7 @@ maxRippleAmp = max(maxRippleAmp, petalWave * bloomDrive * 0.18 + filament * uTre
   }
 
   // ====================================================
-  //  鼠标交互 (仅 SILK)
+  //  Tương tác chuột (chỉ SILK)
   // ====================================================
   if (uMouseActive > 0.5 && uPreset < 0.5) {
 float mdx = pos.x - uMouseXY.x;
@@ -861,7 +872,7 @@ if (md < 1.0) {
   }
 
   // ====================================================
-  //  v8 手势遮挡 — uHandActive 是 0..1 平滑过渡, 大半径推开
+  //  v8 Che chắn cử chỉ tay — uHandActive chuyển mượt 0..1, đẩy rộng bán kính lớn
   // ====================================================
   if (uHandActive > 0.01) {
 float hdx = pos.x - uHandXY.x;
@@ -884,7 +895,7 @@ pos.z += grip * (0.18 + uBass * 0.22 + gripWave * 0.10);
   }
 
   // ====================================================
-  //  通用: 离散感 / 扭曲
+  //  Chung: Độ phân tán / vặn xoắn
   // ====================================================
   if (uScatter > 0.001) {
 vec2 jdir = vec2(cos(aRand * 6.2831), sin(aRand * 6.2831));
@@ -896,7 +907,7 @@ float cs = cos(ta), sn = sin(ta);
 pos.xy = mat2(cs, -sn, sn, cs) * pos.xy;
   }
 
-  // 颜色
+  // Màu sắc
   float vinylHiResGuard = smoothstep(1.08, 1.55, uCoverRes) * step(3.5, uPreset) * (1.0 - step(4.5, uPreset));
   float edgeBoost = uEdgeEnabled * edgeVal * mix(1.0, 0.42, vinylHiResGuard);
   vSourceLum = dot(max(vColor, vec3(0.0)), vec3(0.299, 0.587, 0.114));
@@ -925,7 +936,7 @@ vBright *= bgMul;
   vBright += uGestureGrip * 0.22;
   float loadingMistSize = 1.0;
 
-  // 加载形态: 雾状微尘流，避免廉价旋转圆环
+  // Trạng thái tải: luồng bụi sương mịn, tránh vòng xoay rẻ tiền
   if (uLoading > 0.001) {
 float mistSeed = hash11(aRand * 931.7);
 float mistLayer = floor(mistSeed * 4.0);
@@ -969,14 +980,14 @@ if (uPreset > 8.5) {
 float ringDrive = uBass * 0.30 + uMid * 0.18 + uTreble * 0.22 + uBeat * 0.30;
 sz = clamp(depthSize * (0.90 + ringDrive * 0.62), 1.05, 3.90);
   }
-  // 加载态下粒子稍大
+  // Hạt lớn hơn một chút khi ở trạng thái tải
   sz = mix(sz, sz * loadingMistSize, uLoading);
   gl_PointSize = sz * uPixel * uPointScale;
   gl_Position = projectionMatrix * mvPos;
 }
 `;
 
-// ----- 片元 Shader -----
+// ----- Fragment Shader -----
 var fs = `
 precision highp float;
 uniform sampler2D uDotTex;
@@ -1152,10 +1163,19 @@ var backgroundStarRiverMaterial = new THREE.ShaderMaterial({
   depthTest: false,
   blending: THREE.AdditiveBlending
 });
-var backgroundStarRiverParticles = new THREE.Points(buildBackgroundStarRiverGeometry(BACKGROUND_STAR_RIVER_COUNT), backgroundStarRiverMaterial);
+var bgStarRiverGeo = buildBackgroundStarRiverGeometry(BACKGROUND_STAR_RIVER_COUNT);
+var backgroundStarRiverParticles = new THREE.Points(bgStarRiverGeo, backgroundStarRiverMaterial);
 backgroundStarRiverParticles.frustumCulled = false;
 backgroundStarRiverParticles.renderOrder = -2;
 scene.add(backgroundStarRiverParticles);
+
+function updateBackgroundStarRiverBudget() {
+  if (!bgStarRiverGeo || typeof bgStarRiverGeo.setDrawRange !== 'function') return;
+  var level = (typeof runtimePerfBudgetLevel === 'function') ? runtimePerfBudgetLevel() : 2;
+  var count = level <= 0 ? 900 : (level === 1 ? 1150 : BACKGROUND_STAR_RIVER_COUNT);
+  bgStarRiverGeo.setDrawRange(0, count);
+}
+updateBackgroundStarRiverBudget();
 
 function backgroundStarRiverTargetAlpha() {
   if (!fx || fx.backgroundStarRiver === false) return 0;
@@ -1184,5 +1204,5 @@ function updateBackgroundStarRiverState(dt, immediate) {
 console.log('v7 shell loaded, JS pending');
 
 // ============================================================
-//  浮空粒子层 (独立 Points)
-//   v7.1: 速度大幅放慢, 改用 sin/cos 长周期漂移 (优雅而非乱飞)
+//  Lớp hạt lơ lửng (Points độc lập)
+//   v7.1: Giảm mạnh tốc độ, chuyển sang trôi chu kỳ dài sin/cos (thanh thoát thay vì bay loạn)

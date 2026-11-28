@@ -1,8 +1,8 @@
 'use strict';
 
 (function loadMineradioIndexModules() {
-  const moduleCacheBust = String(Date.now());
   const modulePaths = [
+    'js/modules/00-state/00a-i18n.js',
     'js/modules/00-state/00-core-stores.js',
     'js/modules/00-state/01-perf-render-state.js',
     'js/modules/00-state/02-preferences-ui-modes.js',
@@ -94,7 +94,6 @@
     'js/modules/07-fx/08-cache-storage-settings.js',
     'js/modules/07-fx/09-console-workspace.js',
     'js/modules/08-account/00-update-preview.js',
-    'js/modules/08-account/00-login-easter-egg.js',
     'js/modules/08-account/01-login-modal-utils.js',
     'js/modules/08-account/02-login-status.js',
     'js/modules/08-account/03-login-modal-flows.js',
@@ -110,9 +109,25 @@
     'js/modules/11-main-loop.js',
   ];
 
+  function computeModuleVersion(paths) {
+    let hash = 2166136261;
+    for (let i = 0; i < paths.length; i += 1) {
+      const entry = paths[i];
+      for (let j = 0; j < entry.length; j += 1) {
+        hash ^= entry.charCodeAt(j);
+        hash = Math.imul(hash, 16777619);
+      }
+      hash ^= 10;
+      hash = Math.imul(hash, 16777619);
+    }
+    return 'm' + paths.length + '-' + (hash >>> 0).toString(36);
+  }
+
+  const moduleVersion = computeModuleVersion(modulePaths);
+
   function readModule(path) {
     const request = new XMLHttpRequest();
-    request.open('GET', path + (path.indexOf('?') >= 0 ? '&' : '?') + 'v=' + moduleCacheBust, false);
+    request.open('GET', path + (path.indexOf('?') >= 0 ? '&' : '?') + 'v=' + moduleVersion, false);
     request.send(null);
 
     if ((request.status < 200 || request.status >= 300) && request.status !== 0) {
@@ -122,7 +137,27 @@
     return request.responseText;
   }
 
+  function readBundledModules() {
+    if (typeof window === 'undefined' || !window.location || !/^https?:$/i.test(String(window.location.protocol || ''))) {
+      return null;
+    }
+    try {
+      const request = new XMLHttpRequest();
+      request.open('GET', '/api/bundle/index-modules.js?v=' + moduleVersion, false);
+      request.send(null);
+      if (request.status === 200 && typeof request.responseText === 'string' && request.responseText.trim().length > 0) {
+        return request.responseText;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  const bundledSource = readBundledModules();
+  const combinedSource = bundledSource !== null
+    ? bundledSource
+    : modulePaths.map(readModule).join(';\n');
+
   const script = document.createElement('script');
-  script.text = modulePaths.map(readModule).join('') + '\n//# sourceURL=mineradio-index-modules.js\n';
+  script.text = combinedSource + '\n//# sourceURL=mineradio-index-modules.js\n';
   document.currentScript.parentNode.insertBefore(script, document.currentScript.nextSibling);
 })();

@@ -1,0 +1,47 @@
+name: Provider Request
+description: Request a new zero-auth music, lyrics, or live radio provider integration
+title: "[Provider]: "
+labels: ["provider", "enhancement"]
+body:
+  - type: input
+    id: provider_name
+    attributes:
+      label: Music / Radio Platform Name
+      placeholder: "e.g. Jamendo, SomaFM, Bandcamp..."
+    validations:
+      required: true
+
+  - type: input
+    id: region
+    attributes:
+      label: Primary Region / Languages
+      placeholder: "e.g. Global / Europe / Latin America / Japan"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: auth_type
+    attributes:
+      label: Authentication Requirement
+      description: Mineradio Global prioritizes zero-auth public endpoints whenever possible.
+      options:
+        - Zero-Auth Public API (No login required)
+        - Optional User OAuth / Token
+        - Public RSS / Icecast / HLS Radio Stream
+    validations:
+      required: true
+
+  - type: textarea
+    id: api_docs
+    attributes:
+      label: Official Public API / Documentation Links
+      description: Share official API documentation, endpoints, or terms of use.
+      placeholder: "https://..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Supported Capabilities & Stream Formats
+      description: Search, charts, playlists, synced lyrics, MP3/AAC/FLAC/HLS streams, etc.

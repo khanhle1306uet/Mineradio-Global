@@ -74,6 +74,25 @@ function coverParticleGridForResolution(v) {
   grid = Math.max(88, Math.min(183, grid));
   return grid % 2 ? grid : grid + 1;
 }
+function effectiveCoverParticleGrid(v) {
+  var grid = coverParticleGridForResolution(v);
+  var level = (typeof runtimePerfBudgetLevel === 'function') ? runtimePerfBudgetLevel() : 2;
+  var profile = (typeof runtimeHardwareProfile !== 'undefined' && runtimeHardwareProfile) ? runtimeHardwareProfile : null;
+  var rank = (typeof performanceQualityRank === 'function') ? performanceQualityRank() : 2;
+  if (profile && (profile.lowSpec || profile.softwareGpu || (profile.integratedGpu && rank <= 1))) {
+    level = Math.min(level, 0);
+  }
+  var capped = grid;
+  if (level <= 0) capped = Math.min(grid, 95);
+  else if (level === 1) capped = Math.min(grid, 135);
+  return capped % 2 ? capped : Math.max(1, capped - 1);
+}
+function coverParticlePointSizeCompensation(v) {
+  var fullGrid = coverParticleGridForResolution(v);
+  var activeGrid = Math.max(1, effectiveCoverParticleGrid(v));
+  if (activeGrid >= fullGrid) return 1;
+  return clampRange(Math.sqrt(fullGrid / activeGrid), 1, 1.28);
+}
 function coverParticleCountLabel(v) {
   var grid = coverParticleGridForResolution(v);
   return grid + 'x' + grid;

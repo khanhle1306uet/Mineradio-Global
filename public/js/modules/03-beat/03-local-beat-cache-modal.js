@@ -1,7 +1,7 @@
 function showBeatChip(text) {
-  document.getElementById('beat-text').textContent = text || '分析节奏…';
+  document.getElementById('beat-text').textContent = text || 'Đang phân tích nhịp…';
   document.getElementById('beat-chip').classList.add('show');
-  if (localBeatAnalysis && localBeatAnalysis.active) setLocalBeatStatus(text || '分析中...', 'warn');
+  if (localBeatAnalysis && localBeatAnalysis.active) setLocalBeatStatus(text || 'Đang phân tích...', 'warn');
 }
 function hideBeatChip() {
   document.getElementById('beat-chip').classList.remove('show');
@@ -202,7 +202,7 @@ function applyLocalBeatMap(song, mode, map, fromCache) {
   }
   hideBeatChip();
   notifyDesktopLyricsBeatMapReady();
-  if (fromCache) showToast((mode === 'dj' ? 'DJ' : 'MR') + ' 本地节奏缓存已载入');
+  if (fromCache) showToast('Đã nạp bộ nhớ đệm nhịp cục bộ ' + (mode === 'dj' ? 'DJ' : 'MR'));
   return true;
 }
 function prepareLocalBeatAnalysis(song, audioUrl) {
@@ -258,12 +258,12 @@ function updateLocalBeatModal() {
   if (modal) modal.classList.toggle('analyzing', !!localBeatAnalysis.active);
   var title = document.getElementById('local-beat-title');
   var sub = document.getElementById('local-beat-sub');
-  if (title) title.textContent = song.name || '本地歌曲';
+  if (title) title.textContent = song.name || 'Nhạc cục bộ';
   if (sub) {
     var cachedBits = [];
-    if (song.localKey && getLocalBeatEntry(song.localKey, 'mr')) cachedBits.push('MR 已缓存');
-    if (song.localKey && getLocalBeatEntry(song.localKey, 'dj')) cachedBits.push('DJ 已缓存');
-    sub.textContent = cachedBits.length ? cachedBits.join(' / ') : '选择一种电影视角分析方式';
+    if (song.localKey && getLocalBeatEntry(song.localKey, 'mr')) cachedBits.push('MR đã lưu đệm');
+    if (song.localKey && getLocalBeatEntry(song.localKey, 'dj')) cachedBits.push('DJ đã lưu đệm');
+    sub.textContent = cachedBits.length ? cachedBits.join(' / ') : 'Chọn một chế độ phân tích góc nhìn điện ảnh';
   }
   var mr = document.getElementById('local-beat-tab-mr');
   var dj = document.getElementById('local-beat-tab-dj');
@@ -271,14 +271,14 @@ function updateLocalBeatModal() {
   if (dj) dj.classList.toggle('active', mode === 'dj');
   var desc = document.getElementById('local-beat-desc');
   if (desc) desc.textContent = mode === 'dj'
-    ? '适合 DJ、长混音或鼓点密集的本地音频，会使用更稳定的低频锁拍并进入 DJ 视觉驱动。'
-    : '适合普通歌曲和日常播放，会沿用 Mineradio 电影视角的综合节奏分析。';
+    ? 'Phù hợp cho DJ, bản mix dài hoặc nhạc cục bộ nhiều trống; dùng khóa nhịp trầm ổn định hơn và kích hoạt điều khiển thị giác DJ.'
+    : 'Phù hợp cho bài hát thông thường và nghe hằng ngày; dùng phân tích nhịp tổng hợp theo góc nhìn điện ảnh Mineradio.';
   var start = document.getElementById('local-beat-start-btn');
   var cancel = document.getElementById('local-beat-cancel-btn');
   var later = document.getElementById('local-beat-later-btn');
   if (start) {
     start.disabled = !!localBeatAnalysis.active;
-    start.textContent = getLocalBeatEntry(song.localKey, mode) ? '使用缓存' : '开始分析';
+    start.textContent = getLocalBeatEntry(song.localKey, mode) ? 'Dùng bộ đệm' : 'Bắt đầu phân tích';
   }
   if (cancel) cancel.style.display = localBeatAnalysis.active ? '' : 'none';
   if (later) later.style.display = localBeatAnalysis.active ? 'none' : '';
@@ -298,7 +298,7 @@ function cancelLocalBeatAnalysis() {
   cancelDjBeatAnalysisTimer();
   hideBeatChip();
   if (localBeatAnalysis.mode === 'dj') setDjModeActive(false, localBeatAnalysis.song || currentLocalSong);
-  setLocalBeatStatus('已取消分析', 'fail');
+  setLocalBeatStatus('Đã hủy phân tích', 'fail');
   updateLocalBeatModal();
 }
 async function startLocalBeatAnalysis(mode) {
@@ -318,7 +318,7 @@ async function startLocalBeatAnalysis(mode) {
   localBeatAnalysis.token++;
   var localToken = localBeatAnalysis.token;
   updateLocalBeatModal();
-  setLocalBeatStatus((mode === 'dj' ? 'DJ' : 'MR') + ' 分析准备中...', 'warn');
+  setLocalBeatStatus((mode === 'dj' ? 'DJ' : 'MR') + ' Đang chuẩn bị phân tích...', 'warn');
   try {
     var map = null;
     if (mode === 'dj') {
@@ -345,9 +345,9 @@ async function startLocalBeatAnalysis(mode) {
     storeLocalBeatEntry(song.localKey, mode, map, song);
     applyLocalBeatMap(song, mode, map, false);
     localBeatAnalysis.active = false;
-    setLocalBeatStatus((mode === 'dj' ? 'DJ' : 'MR') + ' 分析完成: ' + localBeatVisualCount(map) + ' 个主拍');
+    setLocalBeatStatus((mode === 'dj' ? 'DJ' : 'MR') + ' Phân tích hoàn tất: ' + localBeatVisualCount(map) + ' phách chính');
     updateLocalBeatModal();
-    showToast((mode === 'dj' ? 'DJ' : 'MR') + ' 本地节奏分析完成');
+    showToast((mode === 'dj' ? 'DJ' : 'MR') + ' Phân tích nhịp cục bộ hoàn tất');
     setTimeout(function () {
       if (!localBeatAnalysis.active) closeGsapModal(document.getElementById('local-beat-modal'));
     }, 900);
@@ -356,9 +356,9 @@ async function startLocalBeatAnalysis(mode) {
     localBeatAnalysis.active = false;
     hideBeatChip();
     if (mode === 'dj') setDjModeActive(false, song);
-    setLocalBeatStatus('分析失败，请换另一种模式重试', 'fail');
+    setLocalBeatStatus('Phân tích thất bại, vui lòng thử chế độ khác', 'fail');
     updateLocalBeatModal();
-    showToast('本地节奏分析失败');
+    showToast('Phân tích nhịp cục bộ thất bại');
   }
 }
 

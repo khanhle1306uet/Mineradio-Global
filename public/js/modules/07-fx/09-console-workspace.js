@@ -1,12 +1,12 @@
 'use strict';
 
 var FX_CONSOLE_TABS = [
-  { key: 'home', label: '常用' },
-  { key: 'interface', label: '界面' },
-  { key: 'lyrics', label: '歌词' },
-  { key: 'motion', label: '动效' },
-  { key: 'shelf', label: '歌单架' },
-  { key: 'system', label: '系统' }
+  { key: 'home', label: 'Cơ bản' },
+  { key: 'interface', label: 'Giao diện' },
+  { key: 'lyrics', label: 'Lời bài hát' },
+  { key: 'motion', label: 'Hiệu ứng' },
+  { key: 'shelf', label: 'Kệ 3D' },
+  { key: 'system', label: 'Hệ thống' }
 ];
 
 function fxConsoleItem(ref, title, aliases, history) {
@@ -22,276 +22,277 @@ var FX_CONSOLE_LAYOUT = [
   {
     key: 'home',
     groups: [
-      { key: 'presets', title: '视觉预设', hint: '先选整体风格，再进入细节调整', open: true, items: [
-        fxConsoleItem('preset-grid', '视觉预设', '风格 场景 Emily 安魂 音域 星河 唱片 星球 滚筒 虚空 月蚀圣环 雨幕霓虹 折光蝶群 深海绽放 Eclipse Halo Neon Drizzle Prism Flock Abyssal Bloom')
+      { key: 'presets', title: 'Preset thị giác', hint: 'Chọn phong cách tổng thể trước, rồi tinh chỉnh chi tiết', open: true, items: [
+        fxConsoleItem('preset-grid', 'Preset thị giác', 'phong cách cảnh emily chiêu hồn địa hình âm vực ngân hà đĩa than hành tinh ống cuộn hư không vòng thánh nhật thực màn mưa neon đàn bướm chiết quang nở rộ biển sâu Eclipse Halo Neon Drizzle Prism Flock Abyssal Bloom')
       ] },
-      { key: 'archives', title: '用户存档', hint: '保存、应用和分享整套视觉参数', items: [
-        fxConsoleItem('user-archive-grid', '用户存档', '方案 快照 预设码 应用 回退')
+      { key: 'archives', title: 'Bản lưu người dùng', hint: 'Lưu, áp dụng và chia sẻ toàn bộ bộ thông số thị giác', items: [
+        fxConsoleItem('user-archive-grid', 'Bản lưu người dùng', 'phương án ảnh chụp mã preset áp dụng khôi phục')
       ] },
-      { key: 'reset', title: '恢复与整理', hint: '恢复全部默认参数', items: [
-        fxConsoleItem({ selector: '.fx-actions' }, '恢复默认', '重置 全部默认')
+      { key: 'reset', title: 'Khôi phục & Sắp xếp', hint: 'Khôi phục toàn bộ thông số mặc định', items: [
+        fxConsoleItem({ selector: '.fx-actions' }, 'Khôi phục mặc định', 'đặt lại tất cả mặc định')
       ] }
     ]
   },
   {
     key: 'interface',
     groups: [
-      { key: 'background', title: '背景媒体', hint: '颜色、封面、图片、视频与 Wallpaper Engine', open: true, items: [
-        fxConsoleItem('bg-color-picker', '背景颜色', '纯色 封面取色'),
-        fxConsoleItem('bg-media-preview', '背景媒体', '封面 图片 视频 上传 裁切 清除', false),
-        fxConsoleItem('wallpaper-engine-value', 'Wallpaper Engine', '壁纸库 识别 导入 恢复原背景', false),
-        fxConsoleItem('fx-bgopacity', '背景透明度', '背景强度'),
-        fxConsoleItem('fx-bgcropx', '裁切左右', '背景水平 位置'),
-        fxConsoleItem('fx-bgcropy', '裁切上下', '背景垂直 位置'),
-        fxConsoleItem('fx-bgzoom', '裁切缩放', '背景放大 缩小')
+      { key: 'background', title: 'Phương tiện nền', hint: 'Màu sắc, ảnh bìa, ảnh, video và Wallpaper Engine', open: true, items: [
+        fxConsoleItem('bg-color-picker', 'Màu nền', 'màu đơn lấy màu bìa'),
+        fxConsoleItem('bg-media-preview', 'Phương tiện nền', 'ảnh bìa ảnh video tải lên cắt xóa', false),
+        fxConsoleItem('wallpaper-engine-value', 'Wallpaper Engine', 'thư viện hình nền nhận diện nhập khôi phục nền gốc', false),
+        fxConsoleItem('fx-bgopacity', 'Độ mờ nền', 'cường độ nền'),
+        fxConsoleItem('fx-bgcropx', 'Cắt trái / phải', 'vị trí ngang nền'),
+        fxConsoleItem('fx-bgcropy', 'Cắt trên / dưới', 'vị trí dọc nền'),
+        fxConsoleItem('fx-bgzoom', 'Thu phóng cắt', 'phóng to thu nhỏ nền')
       ] },
-      { key: 'colors', title: '界面配色', hint: '界面高亮、视觉主色与图标颜色', items: [
-        fxConsoleItem('ui-accent-picker', '界面高亮', '主题色 强调色'),
-        fxConsoleItem('visual-tint-picker', '视觉主色', '粒子主色 封面取色'),
-        fxConsoleItem('home-accent-picker', 'Home 填充', '主页颜色'),
-        fxConsoleItem('home-icon-picker', '主页图标', 'Home 图标颜色'),
-        fxConsoleItem('visual-icon-picker', '视觉图标', '控制台图标颜色')
+      { key: 'colors', title: 'Phối màu giao diện', hint: 'Màu nhấn giao diện, màu chủ đạo thị giác và màu biểu tượng', items: [
+        fxConsoleItem('ui-accent-picker', 'Màu nhấn giao diện', 'màu chủ đề màu nhấn'),
+        fxConsoleItem('visual-tint-picker', 'Màu chủ đạo thị giác', 'màu chính hạt lấy màu bìa'),
+        fxConsoleItem('home-accent-picker', 'Màu nền Trang chủ', 'màu trang chủ'),
+        fxConsoleItem('home-icon-picker', 'Biểu tượng Trang chủ', 'màu icon trang chủ'),
+        fxConsoleItem('visual-icon-picker', 'Biểu tượng thị giác', 'màu icon bảng điều khiển')
       ] },
-      { key: 'glass', title: '玻璃与左栏', hint: '窗口玻璃质感和歌单栏唤出手感', items: [
-        fxConsoleItem('fx-windowbgopacity', '窗口背景透明', '窗口透明度'),
-        fxConsoleItem('fx-bgglassopacity', '毛玻璃透明', '玻璃 背景模糊'),
-        fxConsoleItem('fx-glassaberration', '控制台玻璃色差', 'RGB 色散 玻璃质感'),
-        fxConsoleItem('fx-playlistblur', '左栏雾面', '歌单栏 模糊'),
-        fxConsoleItem('fx-playlistdensity', '左栏遮挡', '歌单栏 密度 透明'),
-        fxConsoleItem('fx-playlistopen', '左栏唤出', '打开速度 秒数'),
-        fxConsoleItem('fx-playlistclose', '左栏收起', '关闭速度 秒数')
+      { key: 'glass', title: 'Kính mờ & Cột trái', hint: 'Chất liệu kính cửa sổ và độ mượt khi mở thanh playlist', items: [
+        fxConsoleItem('fx-windowbgopacity', 'Độ mờ nền cửa sổ', 'độ trong suốt cửa sổ'),
+        fxConsoleItem('fx-bgglassopacity', 'Độ mờ kính mờ', 'kính làm mờ nền'),
+        fxConsoleItem('fx-glassaberration', 'Sắc sai kính bảng điều khiển', 'tán sắc RGB chất liệu kính'),
+        fxConsoleItem('fx-playlistblur', 'Làm mờ cột trái', 'cột playlist độ mờ'),
+        fxConsoleItem('fx-playlistdensity', 'Độ che cột trái', 'cột playlist mật độ trong suốt'),
+        fxConsoleItem('fx-playlistopen', 'Mở cột trái', 'tốc độ mở giây'),
+        fxConsoleItem('fx-playlistclose', 'Thu cột trái', 'tốc độ đóng giây')
       ] }
     ]
   },
   {
     key: 'lyrics',
     groups: [
-      { key: 'display', title: '显示与翻译', hint: '歌词来源、行数和双语译文', open: true, items: [
-        fxConsoleItem('lyric-source-seg', '歌词来源', '原词 自定义歌词', false),
-        fxConsoleItem('lyric-display-mode-seg', '歌词行数', '单行 双行 三行 沉浸 自定义'),
-        fxConsoleItem('fx-lyriccustomlines', '显示行数', '自定义歌词行数'),
-        fxConsoleItem('lyric-translation-mode-seg', '双语翻译', '译文 当前 双行 多行 关闭'),
-        fxConsoleItem('fx-lyrictranslationgap', '译文间距', '翻译距离'),
-        fxConsoleItem('fx-lyrictranslationscale', '译文字号', '翻译大小'),
-        fxConsoleItem('fx-lyrictranslationopacity', '译文透明', '翻译透明度')
+      { key: 'display', title: 'Hiển thị & Dịch thuật', hint: 'Nguồn lời bài hát, số dòng và bản dịch song ngữ', open: true, items: [
+        fxConsoleItem('lyric-source-seg', 'Nguồn lời bài hát', 'lời gốc lời tùy chỉnh', false),
+        fxConsoleItem('lyric-display-mode-seg', 'Số dòng lời', '1 dòng 2 dòng 3 dòng đắm chìm tùy chỉnh'),
+        fxConsoleItem('fx-lyriccustomlines', 'Số dòng hiển thị', 'tùy chỉnh số dòng lời'),
+        fxConsoleItem('lyric-translation-mode-seg', 'Dịch song ngữ', 'bản dịch hiện tại 2 dòng nhiều dòng tắt'),
+        fxConsoleItem('fx-lyrictranslationgap', 'Khoảng cách bản dịch', 'khoảng cách dịch'),
+        fxConsoleItem('fx-lyrictranslationscale', 'Cỡ chữ bản dịch', 'kích thước dịch'),
+        fxConsoleItem('fx-lyrictranslationopacity', 'Độ mờ bản dịch', 'độ trong suốt dịch')
       ] },
-      { key: 'colors', title: '颜色与光效', hint: '文字、高亮、溢光和亮底可读性', items: [
-        fxConsoleItem('lyric-color-grid', '歌词颜色', '文字颜色 封面取色'),
-        fxConsoleItem('lyric-color-picker', '歌词自定义颜色', '文字色轮'),
-        fxConsoleItem('lyric-highlight-picker', '跟唱高亮', '高亮颜色 逐字'),
-        fxConsoleItem('lyric-glow-picker', '歌词溢光颜色', '辉光 光晕 颜色'),
-        fxConsoleItem({ selector: '.lyric-glow-effect-row' }, '歌词溢光开关', '后层溢光 跟随鼓点'),
-        fxConsoleItem('fx-lyricglow', '溢光强度', '歌词辉光 强度'),
-        fxConsoleItem('fx-lyricbgadapt', '亮底避光', '亮背景 可读性 自动压光'),
-        fxConsoleItem('t-lyricGlow', '歌词溢光', '后层辉光 开关'),
-        fxConsoleItem('t-lyricGlowBeat', '鼓点溢光', '歌词辉光 跟随节拍'),
-        fxConsoleItem('t-lyricGlowParticles', '歌词光粒', '歌词粒子 光点')
+      { key: 'colors', title: 'Màu sắc & Ánh sáng', hint: 'Chữ, tô sáng, hào quang và độ rõ trên nền sáng', items: [
+        fxConsoleItem('lyric-color-grid', 'Màu lời bài hát', 'màu chữ lấy màu bìa'),
+        fxConsoleItem('lyric-color-picker', 'Màu lời tùy chỉnh', 'bảng màu chữ'),
+        fxConsoleItem('lyric-highlight-picker', 'Tô sáng hát theo', 'màu tô sáng từng chữ'),
+        fxConsoleItem('lyric-glow-picker', 'Màu hào quang lời', 'hào quang quầng sáng màu'),
+        fxConsoleItem({ selector: '.lyric-glow-effect-row' }, 'Công tắc hào quang lời', 'hào quang lớp sau theo trống'),
+        fxConsoleItem('fx-lyricglow', 'Cường độ hào quang', 'cường độ quầng sáng lời'),
+        fxConsoleItem('fx-lyricbgadapt', 'Né sáng nền sáng', 'nền sáng độ đọc tự giảm chói'),
+        fxConsoleItem('t-lyricGlow', 'Hào quang lời', 'công tắc hào quang sau'),
+        fxConsoleItem('t-lyricGlowBeat', 'Hào quang theo trống', 'hào quang lời theo nhịp'),
+        fxConsoleItem('t-lyricGlowParticles', 'Hạt sáng lời', 'hạt sáng đốm sáng lời')
       ] },
-      { key: 'type', title: '字体与排版', hint: '字体、字重、大小、位置和角度', items: [
-        fxConsoleItem('lyric-texture-quality-seg', '歌词清晰度', '分辨率 纹理 1x 2x 3x 4x 标清 高清 超清 极致 低配 显存 放大 清楚'),
-        fxConsoleItem('lyric-font-grid', '歌词字体', '黑体 宋体 楷宋 Serif Gothic 等宽 上传字体'),
-        fxConsoleItem('fx-lyricspacing', '字间距', '文字间距'),
-        fxConsoleItem('fx-lyriclineheight', '行距', '歌词行间距'),
-        fxConsoleItem('fx-lyricweight', '字重', '粗细'),
-        fxConsoleItem('fx-lyricscale', '歌词大小', '字号 缩放'),
-        fxConsoleItem('fx-lyricx', '左右位置', '歌词水平'),
-        fxConsoleItem('fx-lyricy', '上下位置', '歌词垂直 高度'),
-        fxConsoleItem('fx-lyricz', '前后景深', '歌词远近 Z'),
-        fxConsoleItem('fx-lyrictiltx', '上下旋转', '歌词俯仰'),
-        fxConsoleItem('fx-lyrictilty', '左右旋转', '歌词侧旋')
+      { key: 'type', title: 'Phông chữ & Bố cục', hint: 'Phông chữ, độ đậm, kích thước, vị trí và góc nghiêng', items: [
+        fxConsoleItem('lyric-texture-quality-seg', 'Độ nét lời bài hát', 'độ phân giải texture 1x 2x 3x 4x tiêu chuẩn HD siêu nét cực nét máy yếu VRAM phóng to rõ'),
+        fxConsoleItem('lyric-font-grid', 'Phông chữ lời', 'Không chân Có chân Serif Gothic Monospace tải phông'),
+        fxConsoleItem('fx-lyricspacing', 'Giãn cách chữ', 'khoảng cách chữ'),
+        fxConsoleItem('fx-lyriclineheight', 'Giãn cách dòng', 'khoảng cách dòng lời'),
+        fxConsoleItem('fx-lyricweight', 'Độ đậm chữ', 'nét dày mảnh'),
+        fxConsoleItem('fx-lyricscale', 'Kích thước lời', 'cỡ chữ thu phóng'),
+        fxConsoleItem('fx-lyricx', 'Vị trí ngang', 'lời theo chiều ngang'),
+        fxConsoleItem('fx-lyricy', 'Vị trí dọc', 'lời theo chiều dọc độ cao'),
+        fxConsoleItem('fx-lyricz', 'Độ sâu trước/sau', 'lời gần xa Z'),
+        fxConsoleItem('fx-lyrictiltx', 'Xoay lên / xuống', 'ngẩng cúi lời'),
+        fxConsoleItem('fx-lyrictilty', 'Xoay trái / phải', 'xoay ngang lời')
       ] },
-      { key: 'motion', title: '歌词动画', hint: '滚动手感、上下文层次与故障效果', items: [
-        fxConsoleItem('lyric-motion-style-seg', '歌词动画', '漂浮 柔滑 玻璃 线光 故障'),
-        fxConsoleItem('lyric-glitch-controls', '故障细节', '故障强度 切片 色散 触发速度 抖动 鼓点'),
-        fxConsoleItem('fx-lyriccontextopacity', '上下句清晰', '上下文透明度'),
-        fxConsoleItem('fx-lyriccontextspread', '上下句间距', '上下文距离'),
-        fxConsoleItem('fx-lyricedgefade', '边缘渐隐', '歌词边缘淡出'),
-        fxConsoleItem('fx-lyricmotionsoftness', '动画柔顺', '歌词滚动 丝滑 缓动'),
-        fxConsoleItem('t-lyricVerticalFloat', '歌词上下浮动', '漂浮 垂直'),
-        fxConsoleItem('t-lyricCameraLock', '歌词镜头绑定', '跟随镜头 锁定'),
-        fxConsoleItem('t-lyricPauseHold', '暂停保留歌词', '暂停不隐藏')
+      { key: 'motion', title: 'Chuyển động lời', hint: 'Cảm giác cuộn, lớp ngữ cảnh trên/dưới và hiệu ứng nhiễu', items: [
+        fxConsoleItem('lyric-motion-style-seg', 'Chuyển động lời', 'trôi nổi mượt mà kính tia sáng nhiễu glitch'),
+        fxConsoleItem('lyric-glitch-controls', 'Chi tiết nhiễu', 'cường độ nhiễu cắt lớp tán sắc tốc độ kích hoạt rung trống'),
+        fxConsoleItem('fx-lyriccontextopacity', 'Độ rõ câu trên/dưới', 'độ mờ ngữ cảnh'),
+        fxConsoleItem('fx-lyriccontextspread', 'Khoảng cách câu trên/dưới', 'khoảng cách ngữ cảnh'),
+        fxConsoleItem('fx-lyricedgefade', 'Làm mờ viền', 'mờ dần mép lời'),
+        fxConsoleItem('fx-lyricmotionsoftness', 'Độ mượt chuyển động', 'cuộn lời mượt mà giảm chấn'),
+        fxConsoleItem('t-lyricVerticalFloat', 'Trôi lên xuống lời', 'trôi nổi chiều dọc'),
+        fxConsoleItem('t-lyricCameraLock', 'Gắn lời theo camera', 'theo góc máy khóa'),
+        fxConsoleItem('t-lyricPauseHold', 'Giữ lời khi tạm dừng', 'tạm dừng không ẩn')
       ] },
-      { key: 'desktop', title: '桌面歌词', hint: '桌面层开关、位置、透明度和帧数', items: [
-        fxConsoleItem('t-desktopLyrics', '桌面歌词', '全屏置顶歌词'),
-        fxConsoleItem('t-desktopLyricsClickThrough', '桌面歌词锁定', '鼠标穿透 防误触'),
-        fxConsoleItem('t-desktopLyricsCinema', '桌面歌词电影震动', '桌面歌词 鼓点'),
-        fxConsoleItem('t-desktopLyricsHighlight', '桌面歌词高亮跟随', '桌面逐字高亮'),
-        fxConsoleItem('fx-desktoplyricssize', '桌面歌词大小', '桌面字号'),
-        fxConsoleItem('fx-desktoplyricsopacity', '桌面歌词透明度', '桌面歌词透明'),
-        fxConsoleItem('fx-desktoplyricsy', '桌面歌词高度', '桌面位置'),
-        fxConsoleItem('desktop-lyrics-fps-seg', '桌面歌词帧率', '24 30 60 120 无上限 FPS')
+      { key: 'desktop', title: 'Lời màn hình nền', hint: 'Bật/tắt lớp desktop, vị trí, độ mờ và tốc độ khung hình', items: [
+        fxConsoleItem('t-desktopLyrics', 'Lời màn hình nền', 'lời nổi toàn màn hình'),
+        fxConsoleItem('t-desktopLyricsClickThrough', 'Khóa lời màn hình nền', 'xuyên chuột tránh chạm nhầm'),
+        fxConsoleItem('t-desktopLyricsCinema', 'Rung điện ảnh lời desktop', 'lời desktop nhịp trống'),
+        fxConsoleItem('t-desktopLyricsHighlight', 'Tô sáng theo tiến trình desktop', 'tô sáng từng chữ desktop'),
+        fxConsoleItem('fx-desktoplyricssize', 'Cỡ lời màn hình nền', 'cỡ chữ desktop'),
+        fxConsoleItem('fx-desktoplyricsopacity', 'Độ mờ lời màn hình nền', 'độ trong suốt lời desktop'),
+        fxConsoleItem('fx-desktoplyricsy', 'Độ cao lời màn hình nền', 'vị trí desktop'),
+        fxConsoleItem('desktop-lyrics-fps-seg', 'FPS lời màn hình nền', '24 30 60 120 không giới hạn FPS')
       ] }
     ]
   },
   {
     key: 'motion',
     groups: [
-      { key: 'base', title: '基础画面', hint: '整体律动、景深、封面和电影镜头', open: true, items: [
-        fxConsoleItem('fx-intensity', '律动强度', '音乐响应 节奏'),
-        fxConsoleItem('fx-depth', '画面景深', '立体感 深度'),
-        fxConsoleItem('fx-coverres', '封面清晰度', '粒子数量 分辨率'),
-        fxConsoleItem('fx-cineshake', '电影镜头', '镜头晃动 强度'),
-        fxConsoleItem('t-cinema', '电影镜头开关', '动态镜头')
+      { key: 'base', title: 'Hình ảnh cơ bản', hint: 'Nhịp điệu tổng thể, độ sâu trường ảnh, bìa và camera điện ảnh', open: true, items: [
+        fxConsoleItem('fx-intensity', 'Cường độ nhịp', 'phản hồi âm nhạc nhịp điệu'),
+        fxConsoleItem('fx-depth', 'Độ sâu trường ảnh', 'nổi khối độ sâu'),
+        fxConsoleItem('fx-coverres', 'Độ nét ảnh bìa', 'số lượng hạt độ phân giải'),
+        fxConsoleItem('fx-cineshake', 'Camera điện ảnh', 'rung máy cường độ'),
+        fxConsoleItem('t-cinema', 'Công tắc camera điện ảnh', 'camera động')
       ] },
-      { key: 'particles', title: '粒子与光影', hint: '粒子尺寸、运动、扭曲和溢光', items: [
-        fxConsoleItem('t-float', '浮空粒子层', '漂浮粒子'),
-        fxConsoleItem('t-bloom', '粒子溢光', '粒子光晕'),
-        fxConsoleItem('t-edge', '轮廓高亮', '边缘光'),
-        fxConsoleItem('t-backgroundStarRiver', '背景星河', '星空 粒子背景'),
-        fxConsoleItem('fx-point', '粒子尺寸', '点大小'),
-        fxConsoleItem('fx-speed', '运动速度', '粒子流速'),
-        fxConsoleItem('fx-twist', '粒子扭曲', '旋转 扭曲'),
-        fxConsoleItem('fx-color', '色彩张力', '粒子颜色 饱和'),
-        fxConsoleItem('fx-bloom', '光晕强度', '溢光 bloom'),
-        fxConsoleItem('fx-scatter', '离散感', '粒子散开'),
-        fxConsoleItem('fx-bgfade', '背景压暗', '背景压缩 暗度')
+      { key: 'particles', title: 'Hạt & Ánh sáng', hint: 'Kích thước hạt, chuyển động, độ xoắn và tỏa sáng', items: [
+        fxConsoleItem('t-float', 'Lớp hạt lơ lửng', 'hạt trôi nổi'),
+        fxConsoleItem('t-bloom', 'Hào quang hạt', 'quầng sáng hạt'),
+        fxConsoleItem('t-edge', 'Viền sáng đường nét', 'ánh sáng viền'),
+        fxConsoleItem('t-backgroundStarRiver', 'Dải ngân hà nền', 'bầu trời sao nền hạt'),
+        fxConsoleItem('fx-point', 'Kích thước hạt', 'cỡ điểm'),
+        fxConsoleItem('fx-speed', 'Tốc độ chuyển động', 'tốc độ hạt'),
+        fxConsoleItem('fx-twist', 'Độ xoắn hạt', 'xoay vặn xoắn'),
+        fxConsoleItem('fx-color', 'Độ căng màu sắc', 'màu hạt bão hòa'),
+        fxConsoleItem('fx-bloom', 'Cường độ tỏa sáng', 'hào quang bloom'),
+        fxConsoleItem('fx-scatter', 'Độ phân tán', 'hạt tản ra'),
+        fxConsoleItem('fx-bgfade', 'Làm tối nền', 'nén nền độ tối')
       ] },
-      { key: 'sonic-terrain', title: '音域地形', hint: '地面形态、颜色和空间位置', items: [
-        fxConsoleItem('fx-sonicamp', '地面起伏', '音域振幅'),
-        fxConsoleItem('fx-sonicspeed', '起伏速度', '地形运动'),
-        fxConsoleItem('fx-sonicdensity', '地形密度', '网格密度'),
-        fxConsoleItem('fx-sonicrange', '地面范围', '地形大小'),
-        fxConsoleItem('fx-soniclower', '歌词避让', '地形降低'),
-        fxConsoleItem('fx-sonicdepth', '地面远近', '地形景深'),
-        fxConsoleItem('fx-sonicautorotate', '地形自转', '旋转速度'),
-        fxConsoleItem('sonic-ground-base-picker', '地形暗部', '音域底色'),
-        fxConsoleItem('sonic-ground-cool-picker', '冷色峰值', '音域冷色'),
-        fxConsoleItem('sonic-ground-warm-picker', '暖色峰值', '音域暖色'),
-        fxConsoleItem('sonic-ground-accent-picker', '涟漪高光', '音域强调色'),
-        fxConsoleItem('fx-sonicglow', '音域光强', '地形辉光')
+      { key: 'sonic-terrain', title: 'Địa Hình Âm Vực', hint: 'Hình thái mặt đất, màu sắc và vị trí không gian', items: [
+        fxConsoleItem('fx-sonicamp', 'Độ nhấp nhô mặt đất', 'biên độ âm vực'),
+        fxConsoleItem('fx-sonicspeed', 'Tốc độ nhấp nhô', 'chuyển động địa hình'),
+        fxConsoleItem('fx-sonicdensity', 'Mật độ địa hình', 'mật độ lưới'),
+        fxConsoleItem('fx-sonicrange', 'Phạm vi mặt đất', 'kích thước địa hình'),
+        fxConsoleItem('fx-soniclower', 'Né lời bài hát', 'hạ thấp địa hình'),
+        fxConsoleItem('fx-sonicdepth', 'Độ xa gần mặt đất', 'độ sâu địa hình'),
+        fxConsoleItem('fx-sonicautorotate', 'Tự xoay địa hình', 'tốc độ xoay'),
+        fxConsoleItem('sonic-ground-base-picker', 'Vùng tối địa hình', 'màu đáy âm vực'),
+        fxConsoleItem('sonic-ground-cool-picker', 'Đỉnh sắc lạnh', 'màu lạnh âm vực'),
+        fxConsoleItem('sonic-ground-warm-picker', 'Đỉnh sắc ấm', 'màu ấm âm vực'),
+        fxConsoleItem('sonic-ground-accent-picker', 'Điểm sáng gợn sóng', 'màu nhấn âm vực'),
+        fxConsoleItem('fx-sonicglow', 'Cường độ sáng âm vực', 'hào quang địa hình')
       ] },
-      { key: 'sonic-audio', title: '频谱响应', hint: 'Kick 检测、频段范围和各段权重', items: [
-        fxConsoleItem('t-sonicAudioMonitorEnabled', '实时频谱', '音频分析 频谱开关'),
-        fxConsoleItem('t-sonicAudioAutoTrack', 'Kick 自动', '鼓点自动追踪'),
-        fxConsoleItem('sonic-audio-monitor-toggle', '频谱面板', '音频监视器'),
-        fxConsoleItem('fx-sonicaudiosensitivity', 'Kick 灵敏', '鼓点灵敏度'),
-        fxConsoleItem('fx-sonicaudiobandstart', '范围起点', '频谱起点'),
-        fxConsoleItem('fx-sonicaudiobandend', '范围终点', '频谱终点'),
-        fxConsoleItem('fx-sonicaudiothreshold', '触发阈值', '频谱门限'),
-        fxConsoleItem('fx-sonicaudiopulse', '触发力度', '频谱脉冲'),
-        fxConsoleItem('fx-sonicsubbass', '中心低频', 'Sub Bass'),
-        fxConsoleItem('fx-sonicbass', '低频重量', 'Bass'),
-        fxConsoleItem('fx-soniclowmid', '慢波流动', 'Low Mid'),
-        fxConsoleItem('fx-sonicmid', '方向流', 'Mid'),
-        fxConsoleItem('fx-sonichighmid', '尖峰', 'High Mid'),
-        fxConsoleItem('fx-sonicpresence', '闪光触发', 'Presence'),
-        fxConsoleItem('fx-sonicbrilliance', '边缘微闪', 'Brilliance'),
-        fxConsoleItem('fx-sonicair', '空气颗粒', 'Air 高频')
+      { key: 'sonic-audio', title: 'Phản hồi phổ tần', hint: 'Phát hiện Kick, dải tần số và trọng số từng dải', items: [
+        fxConsoleItem('t-sonicAudioMonitorEnabled', 'Phổ tần thời gian thực', 'phân tích âm thanh công tắc phổ'),
+        fxConsoleItem('t-sonicAudioAutoTrack', 'Kick tự động', 'tự động bám nhịp trống'),
+        fxConsoleItem('sonic-audio-monitor-toggle', 'Bảng phổ tần', 'bộ theo dõi âm thanh'),
+        fxConsoleItem('fx-sonicaudiosensitivity', 'Độ nhạy Kick', 'độ nhạy trống'),
+        fxConsoleItem('fx-sonicaudiobandstart', 'Điểm đầu dải', 'điểm đầu phổ tần'),
+        fxConsoleItem('fx-sonicaudiobandend', 'Điểm cuối dải', 'điểm cuối phổ tần'),
+        fxConsoleItem('fx-sonicaudiothreshold', 'Ngưỡng kích hoạt', 'ngưỡng phổ tần'),
+        fxConsoleItem('fx-sonicaudiopulse', 'Lực kích hoạt', 'xung phổ tần'),
+        fxConsoleItem('fx-sonicsubbass', 'Siêu trầm trung tâm', 'Sub Bass'),
+        fxConsoleItem('fx-sonicbass', 'Độ nặng âm trầm', 'Bass'),
+        fxConsoleItem('fx-soniclowmid', 'Sóng trôi chậm', 'Low Mid'),
+        fxConsoleItem('fx-sonicmid', 'Luồng định hướng', 'Mid'),
+        fxConsoleItem('fx-sonichighmid', 'Đỉnh nhọn', 'High Mid'),
+        fxConsoleItem('fx-sonicpresence', 'Kích hoạt lóe sáng', 'Presence'),
+        fxConsoleItem('fx-sonicbrilliance', 'Viền lấp lánh nhẹ', 'Brilliance'),
+        fxConsoleItem('fx-sonicair', 'Hạt không khí', 'Air tần số cao')
       ] },
-      { key: 'sonic-blocks', title: '音域方块', hint: '浮空方块的数量、尺寸和速度', items: [
-        fxConsoleItem('t-sonicGroundFloatingEnabled', '浮空方块', '音域方块开关'),
-        fxConsoleItem('fx-sonicfloatcount', '方块数量', '浮空数量'),
-        fxConsoleItem('fx-sonicfloatintensity', '方块强度', '浮空强度'),
-        fxConsoleItem('fx-sonicfloatmin', '方块小值', '最小尺寸'),
-        fxConsoleItem('fx-sonicfloatmax', '方块大值', '最大尺寸'),
-        fxConsoleItem('fx-sonicfloatspeed', '方块速度', '浮空速度')
+      { key: 'sonic-blocks', title: 'Khối Âm Vực', hint: 'Số lượng, kích thước và tốc độ khối lơ lửng', items: [
+        fxConsoleItem('t-sonicGroundFloatingEnabled', 'Khối lơ lửng', 'công tắc khối âm vực'),
+        fxConsoleItem('fx-sonicfloatcount', 'Số lượng khối', 'số lượng lơ lửng'),
+        fxConsoleItem('fx-sonicfloatintensity', 'Cường độ khối', 'cường độ lơ lửng'),
+        fxConsoleItem('fx-sonicfloatmin', 'Cỡ khối tối thiểu', 'kích thước nhỏ nhất'),
+        fxConsoleItem('fx-sonicfloatmax', 'Cỡ khối tối đa', 'kích thước lớn nhất'),
+        fxConsoleItem('fx-sonicfloatspeed', 'Tốc độ khối', 'tốc độ lơ lửng')
       ] },
-      { key: 'sonic-we', title: '音域回响 · WE', hint: 'Wallpaper Engine 派生地形的响应与配色', items: [
-        fxConsoleItem('fx-sonicwegain', '输入压制', 'WE 输入增益'),
-        fxConsoleItem('fx-sonicweaudio', '音频响应', 'WE 音频强度'),
-        fxConsoleItem('fx-sonicwerange', '响应范围', 'WE 范围'),
-        fxConsoleItem('fx-sonicwepeak', '中心高光', 'WE 峰值'),
-        fxConsoleItem('sonic-workshop-cover-picker', 'WE 主题基色', '主题 封面取色'),
-        fxConsoleItem('sonic-workshop-base-picker', '地形底色', 'WE 底色'),
-        fxConsoleItem('sonic-workshop-warm-picker', '暖色主体', 'WE 暖色'),
-        fxConsoleItem('sonic-workshop-cool-picker', '上层高光', 'WE 冷色'),
-        fxConsoleItem('sonic-workshop-ripple-picker', '波纹亮区', 'WE 波纹'),
-        fxConsoleItem('sonic-workshop-peak-picker', '峰值高光', 'WE 高光'),
-        fxConsoleItem('sonic-workshop-theme-seg', 'WE 主题', '珊瑚 深海 冰蓝 翠绿 极简')
+      { key: 'sonic-we', title: 'Địa Hình Âm Vực · WE', hint: 'Phản hồi và phối màu địa hình phái sinh Wallpaper Engine', items: [
+        fxConsoleItem('fx-sonicwegain', 'Nén tín hiệu vào', 'WE độ lợi đầu vào'),
+        fxConsoleItem('fx-sonicweaudio', 'Phản hồi âm thanh', 'WE cường độ âm thanh'),
+        fxConsoleItem('fx-sonicwerange', 'Phạm vi phản hồi', 'WE phạm vi'),
+        fxConsoleItem('fx-sonicwepeak', 'Điểm sáng trung tâm', 'WE đỉnh'),
+        fxConsoleItem('sonic-workshop-cover-picker', 'Màu chủ đề WE', 'chủ đề lấy màu bìa'),
+        fxConsoleItem('sonic-workshop-base-picker', 'Màu nền địa hình', 'WE màu đáy'),
+        fxConsoleItem('sonic-workshop-warm-picker', 'Khối sắc ấm', 'WE màu ấm'),
+        fxConsoleItem('sonic-workshop-cool-picker', 'Ánh sáng tầng trên', 'WE màu lạnh'),
+        fxConsoleItem('sonic-workshop-ripple-picker', 'Vùng sáng gợn sóng', 'WE gợn sóng'),
+        fxConsoleItem('sonic-workshop-peak-picker', 'Điểm sáng đỉnh', 'WE điểm sáng'),
+        fxConsoleItem('sonic-workshop-theme-seg', 'Chủ đề WE', 'San hô Biển sâu Xanh băng Xanh ngọc Tối giản')
       ] }
     ]
   },
   {
     key: 'shelf',
     groups: [
-      { key: 'display', title: '显示方式', hint: '模式、镜头、常驻状态和内容来源', open: true, items: [
-        fxConsoleItem('shelf-seg', '3D 歌单架', '关闭 侧栏 舞台'),
-        fxConsoleItem('shelf-camera-seg', '歌单架镜头', '动态镜头 静态镜头'),
-        fxConsoleItem('shelf-presence-seg', '歌单架显示', '自动隐藏 常驻'),
-        fxConsoleItem('t-shelfShowPodcasts', '显示播客歌单', '3D 播客'),
-        fxConsoleItem('t-shelfMergeCollections', '合并收藏歌单', '我的歌单 收藏 连续滚动')
+      { key: 'display', title: 'Cách hiển thị', hint: 'Chế độ, góc máy, trạng thái thường trú và nguồn nội dung', open: true, items: [
+        fxConsoleItem('shelf-seg', 'Kệ playlist 3D', 'tắt thanh bên sân khấu'),
+        fxConsoleItem('shelf-camera-seg', 'Camera kệ 3D', 'camera động camera tĩnh'),
+        fxConsoleItem('shelf-presence-seg', 'Hiển thị kệ 3D', 'tự động ẩn luôn hiển thị'),
+        fxConsoleItem('t-shelfShowPodcasts', 'Hiện playlist podcast', '3D podcast'),
+        fxConsoleItem('t-shelfMergeCollections', 'Gộp playlist yêu thích', 'playlist của tôi yêu thích cuộn liên tục')
       ] },
-      { key: 'look', title: '外观与位置', hint: '歌单架颜色、大小、位置和透明度', items: [
-        fxConsoleItem('shelf-accent-picker', '歌单架颜色', '3D 强调色'),
-        fxConsoleItem('fx-shelfsize', '歌单架大小', '3D 缩放'),
-        fxConsoleItem('fx-shelfx', '左右位置', '歌单架水平'),
-        fxConsoleItem('fx-shelfy', '上下位置', '歌单架垂直'),
-        fxConsoleItem('fx-shelfz', '前后景深', '歌单架远近'),
-        fxConsoleItem('fx-shelfangle', '侧向角度', '歌单架旋转'),
-        fxConsoleItem('fx-shelfopacity', '整体透明度', '歌单架透明'),
-        fxConsoleItem('fx-shelfbgalpha', '背景透明度', '歌单架背景')
+      { key: 'look', title: 'Giao diện & Vị trí', hint: 'Màu sắc, kích thước, vị trí và độ mờ kệ playlist', items: [
+        fxConsoleItem('shelf-accent-picker', 'Màu kệ playlist', 'màu nhấn 3D'),
+        fxConsoleItem('fx-shelfsize', 'Kích thước kệ 3D', 'thu phóng 3D'),
+        fxConsoleItem('fx-shelfx', 'Vị trí ngang', 'kệ ngang'),
+        fxConsoleItem('fx-shelfy', 'Vị trí dọc', 'kệ dọc'),
+        fxConsoleItem('fx-shelfz', 'Độ sâu trước/sau', 'kệ gần xa'),
+        fxConsoleItem('fx-shelfangle', 'Góc nghiêng bên', 'xoay kệ'),
+        fxConsoleItem('fx-shelfopacity', 'Độ mờ tổng thể', 'độ trong suốt kệ'),
+        fxConsoleItem('fx-shelfbgalpha', 'Độ mờ nền thẻ', 'nền kệ')
       ] },
-      { key: 'detail-position', title: '详情页位置', hint: '详情页位置、比例、角度与行距', items: [
-        fxConsoleItem('fx-shelfdetailx', '详情左右', '详情页水平'),
-        fxConsoleItem('fx-shelfdetaily', '详情上下', '详情页垂直'),
-        fxConsoleItem('fx-shelfdetailz', '详情前后', '详情页景深'),
-        fxConsoleItem('fx-shelfdetailscale', '详情大小', '详情页缩放'),
-        fxConsoleItem('fx-shelfdetailanglex', '详情俯仰', '详情页上下角度'),
-        fxConsoleItem('fx-shelfdetailangley', '详情侧旋', '详情页左右角度'),
-        fxConsoleItem('fx-shelfdetailrowgap', '详情行间距', '歌曲行距')
+      { key: 'detail-position', title: 'Vị trí trang chi tiết', hint: 'Vị trí, tỷ lệ, góc độ và giãn dòng trang chi tiết', items: [
+        fxConsoleItem('fx-shelfdetailx', 'Chi tiết ngang', 'trang chi tiết ngang'),
+        fxConsoleItem('fx-shelfdetaily', 'Chi tiết dọc', 'trang chi tiết dọc'),
+        fxConsoleItem('fx-shelfdetailz', 'Chi tiết sâu', 'trang chi tiết độ sâu'),
+        fxConsoleItem('fx-shelfdetailscale', 'Kích thước chi tiết', 'thu phóng trang chi tiết'),
+        fxConsoleItem('fx-shelfdetailanglex', 'Góc ngẩng chi tiết', 'góc lên xuống trang chi tiết'),
+        fxConsoleItem('fx-shelfdetailangley', 'Xoay ngang chi tiết', 'góc trái phải trang chi tiết'),
+        fxConsoleItem('fx-shelfdetailrowgap', 'Giãn dòng chi tiết', 'khoảng cách dòng bài hát')
       ] },
-      { key: 'detail-motion', title: '详情页动画', hint: '展开、关闭和歌曲行入场手感', items: [
-        fxConsoleItem('fx-shelfdetailopen', '展开秒数', '详情打开速度'),
-        fxConsoleItem('fx-shelfdetailclose', '关闭秒数', '详情关闭速度'),
-        fxConsoleItem('fx-shelfdetailrowtime', '行入场秒数', '歌曲行动画'),
-        fxConsoleItem('fx-shelfdetailintro', '展开位移', '详情入场位移'),
-        fxConsoleItem('fx-shelfdetailparallax', '悬浮视差', '详情视差')
+      { key: 'detail-motion', title: 'Hiệu ứng trang chi tiết', hint: 'Cảm giác mở rộng, đóng lại và hiệu ứng vào dòng bài hát', items: [
+        fxConsoleItem('fx-shelfdetailopen', 'Giây mở rộng', 'tốc độ mở chi tiết'),
+        fxConsoleItem('fx-shelfdetailclose', 'Giây đóng lại', 'tốc độ đóng chi tiết'),
+        fxConsoleItem('fx-shelfdetailrowtime', 'Giây dòng vào', 'hiệu ứng dòng bài hát'),
+        fxConsoleItem('fx-shelfdetailintro', 'Dịch chuyển khi mở', 'dịch chuyển vào chi tiết'),
+        fxConsoleItem('fx-shelfdetailparallax', 'Thị sai khi rê chuột', 'thị sai chi tiết')
       ] },
-      { key: 'summon', title: '唤出动画', hint: '歌单架整体唤出、收起和镜头速度', items: [
-        fxConsoleItem('fx-shelfsummonopen', '唤出秒数', '歌单架打开速度'),
-        fxConsoleItem('fx-shelfsummonclose', '收起秒数', '歌单架关闭速度'),
-        fxConsoleItem('fx-shelfsummonslide', '唤出位移', '歌单架滑入'),
-        fxConsoleItem('fx-shelfsummonstagger', '卡片错层', '卡片延迟'),
-        fxConsoleItem('fx-shelfsummonscale', '唤出缩放', '卡片缩放'),
-        fxConsoleItem('fx-shelfsummonparallax', '唤出视差', '卡片视差'),
-        fxConsoleItem('fx-shelfcamenter', '镜头进入速度', '歌单镜头进入'),
-        fxConsoleItem('fx-shelfcamexit', '镜头离开速度', '歌单镜头退出')
+      { key: 'summon', title: 'Hiệu ứng gọi kệ 3D', hint: 'Tốc độ gọi ra, thu lại và camera của toàn bộ kệ playlist', items: [
+        fxConsoleItem('fx-shelfsummonopen', 'Giây gọi lên', 'tốc độ mở kệ'),
+        fxConsoleItem('fx-shelfsummonclose', 'Giây thu lại', 'tốc độ đóng kệ'),
+        fxConsoleItem('fx-shelfsummonslide', 'Dịch chuyển gọi lên', 'trượt vào kệ'),
+        fxConsoleItem('fx-shelfsummonstagger', 'Độ lệch tầng thẻ', 'độ trễ thẻ'),
+        fxConsoleItem('fx-shelfsummonscale', 'Thu phóng gọi lên', 'thu phóng thẻ'),
+        fxConsoleItem('fx-shelfsummonparallax', 'Thị sai gọi lên', 'thị sai thẻ'),
+        fxConsoleItem('fx-shelfcamenter', 'Tốc độ camera vào', 'camera kệ vào'),
+        fxConsoleItem('fx-shelfcamexit', 'Tốc độ camera rời', 'camera kệ ra')
       ] },
-      { key: 'camera', title: '摄像头交互', hint: '摄像头手势触碰开关', items: [
-        fxConsoleItem('cam-seg', '摄像头交互', '关闭 手势触碰'),
-        fxConsoleItem('gesture-settings-card', '播放手势', '播放 暂停 上一首 下一首 音量 喜欢 歌词 手部光迹 灵敏度')
+      { key: 'camera', title: 'Tương tác camera', hint: 'Công tắc chạm cử chỉ qua camera', items: [
+        fxConsoleItem('cam-seg', 'Tương tác camera', 'tắt cử chỉ chạm'),
+        fxConsoleItem('gesture-settings-card', 'Cử chỉ phát nhạc', 'phát tạm dừng bài trước bài tiếp âm lượng thích lời bài hát vệt sáng tay độ nhạy')
       ] }
     ]
   },
   {
     key: 'system',
     groups: [
-      { key: 'startup', title: '启动与退出', hint: '关闭窗口行为和恢复播放方式', open: true, items: [
-        fxConsoleItem('close-behavior-seg', '关闭窗口', '直接退出 后台托盘'),
-        fxConsoleItem('t-startupAutoplay', '启动自动播放', '打开软件继续播放'),
-        fxConsoleItem('t-startupFastSkip', '秒启动跳过启动页', '快速启动'),
-        fxConsoleItem('startup-resume-mode-seg', '恢复播放位置', '按上次进度 重播整首')
+      { key: 'startup', title: 'Khởi động & Thoát', hint: 'Hành vi đóng cửa sổ và cách khôi phục phát nhạc', open: true, items: [
+        fxConsoleItem('fx-lang-row', 'Ngôn ngữ giao diện', 'language i18n auto english tiếng việt nhật hàn trung tây ban nha'),
+        fxConsoleItem('close-behavior-seg', 'Đóng cửa sổ', 'thoát hẳn khay hệ thống nền'),
+        fxConsoleItem('t-startupAutoplay', 'Tự động phát khi mở', 'mở phần mềm phát tiếp'),
+        fxConsoleItem('t-startupFastSkip', 'Bỏ qua màn hình chờ', 'khởi động nhanh'),
+        fxConsoleItem('startup-resume-mode-seg', 'Vị trí phát tiếp', 'theo tiến độ cũ phát lại từ đầu')
       ] },
-      { key: 'output', title: '播放输出', hint: '音频输出设备和路由面板', items: [
-        fxConsoleItem('audio-output-panel', '播放输出设备', '声卡 耳机 扬声器 路由', false)
+      { key: 'output', title: 'Đầu ra âm thanh', hint: 'Thiết bị xuất âm thanh và bảng định tuyến', items: [
+        fxConsoleItem('audio-output-panel', 'Thiết bị xuất âm thanh', 'card âm thanh tai nghe loa định tuyến', false)
       ] },
-      { key: 'performance', title: '性能与后台', hint: '画质档位、后台渲染和直播保持', items: [
-        fxConsoleItem('performance-quality-seg', '画质档位', '低配 中 高 超高 渲染质量'),
-        fxConsoleItem('foreground-fps-seg', '前台帧率上限', 'FPS 跟随屏幕 垂直同步 VSync 高刷 节能 45 60 75 90 120'),
-        fxConsoleItem('t-lyricLiveViewportFit', '歌词实时边界', '逐帧 投影 长歌词 屏幕余量 性能'),
-        fxConsoleItem('t-lyricContextHighQuality', '上下句高清纹理', '歌词 高清 预热 GPU 显存'),
-        fxConsoleItem('t-lyricBackdropAdapt', '全局歌词避光', '歌词 亮底 可读性 动态'),
-        fxConsoleItem('t-coverBackdropAdapt', '封面粒子避光', '粒子 亮底 GPU 着色器'),
-        fxConsoleItem('performance-background-seg', '后台渲染策略', '自动优化 保持运行 停止释放'),
-        fxConsoleItem('t-liveBackgroundKeep', '直播后台保持', '最小化继续渲染')
+      { key: 'performance', title: 'Hiệu năng & Nền', hint: 'Mức chất lượng, kết xuất nền và giữ phát khi livestream', items: [
+        fxConsoleItem('performance-quality-seg', 'Mức chất lượng hình ảnh', 'thấp trung bình cao siêu cao chất lượng kết xuất'),
+        fxConsoleItem('foreground-fps-seg', 'Giới hạn FPS tiền cảnh', 'FPS theo màn hình đồng bộ dọc VSync tần số quét cao tiết kiệm 45 60 75 90 120'),
+        fxConsoleItem('t-lyricLiveViewportFit', 'Khung biên lời thời gian thực', 'từng khung hình chiếu lời dài lề màn hình hiệu năng'),
+        fxConsoleItem('t-lyricContextHighQuality', 'Texture HD câu trên/dưới', 'lời HD nạp trước GPU VRAM'),
+        fxConsoleItem('t-lyricBackdropAdapt', 'Né sáng nền toàn cục', 'lời nền sáng độ đọc động'),
+        fxConsoleItem('t-coverBackdropAdapt', 'Né sáng hạt bìa', 'hạt nền sáng GPU shader'),
+        fxConsoleItem('performance-background-seg', 'Chiến lược kết xuất nền', 'tối ưu tự động duy trì chạy dừng giải phóng'),
+        fxConsoleItem('t-liveBackgroundKeep', 'Giữ nền khi livestream', 'thu nhỏ vẫn kết xuất')
       ] },
-      { key: 'memory', title: '内存管理', hint: '播放器压缩、系统释放范围和阈值', items: [
-        fxConsoleItem('memory-status-chip', '系统内存状态', 'Mem Reduct 占用', false),
-        fxConsoleItem('memory-status-sub', '内存说明', '工作集 待机页', false),
-        fxConsoleItem('t-memoryAutoTrimApp', '自动压缩播放器', '内存 压缩 Electron'),
-        fxConsoleItem('t-memoryAutoTrimOnBackground', '后台触发压缩', '最小化内存'),
-        fxConsoleItem('t-memoryAutoSystemTrim', '系统级定时释放', 'Mem Reduct 自动'),
-        fxConsoleItem('t-memorySystemAutoElevate', '需要时请求管理员', 'UAC 提权'),
-        fxConsoleItem('memory-mask-seg', '系统释放范围', '工作集 修改页 待机页'),
-        fxConsoleItem('fx-memory-interval', '定时释放', '分钟 间隔'),
-        fxConsoleItem('fx-memory-threshold', '占用阈值', '内存百分比'),
-        fxConsoleItem({ selector: '.memory-action-row' }, '手动内存操作', '压缩播放器 系统释放 提权释放', false)
+      { key: 'memory', title: 'Quản lý bộ nhớ', hint: 'Nén trình phát, phạm vi giải phóng hệ thống và ngưỡng', items: [
+        fxConsoleItem('memory-status-chip', 'Trạng thái RAM hệ thống', 'Mem Reduct mức chiếm dụng', false),
+        fxConsoleItem('memory-status-sub', 'Chi tiết bộ nhớ', 'working set standby page', false),
+        fxConsoleItem('t-memoryAutoTrimApp', 'Tự động nén trình phát', 'bộ nhớ nén Electron'),
+        fxConsoleItem('t-memoryAutoTrimOnBackground', 'Nén khi xuống nền', 'thu nhỏ bộ nhớ'),
+        fxConsoleItem('t-memoryAutoSystemTrim', 'Giải phóng định kỳ hệ thống', 'Mem Reduct tự động'),
+        fxConsoleItem('t-memorySystemAutoElevate', 'Yêu cầu Quản trị viên khi cần', 'UAC nâng quyền'),
+        fxConsoleItem('memory-mask-seg', 'Phạm vi giải phóng hệ thống', 'working set modified page standby page'),
+        fxConsoleItem('fx-memory-interval', 'Giải phóng định kỳ', 'phút chu kỳ'),
+        fxConsoleItem('fx-memory-threshold', 'Ngưỡng chiếm dụng', 'phần trăm RAM'),
+        fxConsoleItem({ selector: '.memory-action-row' }, 'Thao tác bộ nhớ thủ công', 'nén trình phát giải phóng hệ thống giải phóng nâng quyền', false)
       ] },
-      { key: 'cache', title: '缓存与存储', hint: '统一缓存目录、占用和各类路径', items: [
-        fxConsoleItem('cache-storage-panel', '本地缓存', '缓存路径 缓存目录 占用 歌词 封面 音频 更新', false)
+      { key: 'cache', title: 'Bộ đệm & Lưu trữ', hint: 'Thư mục bộ đệm thống nhất, dung lượng và các đường dẫn', items: [
+        fxConsoleItem('cache-storage-panel', 'Bộ đệm cục bộ', 'đường dẫn bộ đệm thư mục bộ đệm dung lượng lời bìa âm thanh cập nhật', false)
       ] },
-      { key: 'experimental', title: '实验功能', hint: '尚未开放或需要谨慎使用的能力', items: [
-        fxConsoleItem('t-wallpaperMode', '完整桌面模式', '完整 Mineradio 进入桌面层 Ctrl Shift M 切换操作层 本次启动有效', false)
+      { key: 'experimental', title: 'Tính năng thử nghiệm', hint: 'Các tính năng chưa mở rộng hoặc cần dùng thận trọng', items: [
+        fxConsoleItem('t-wallpaperMode', 'Chế độ toàn màn hình nền desktop', 'Mineradio đầy đủ vào lớp desktop Ctrl Shift M chuyển lớp thao tác hiệu lực trong phiên này', false)
       ] }
     ]
   }
@@ -318,12 +319,12 @@ function fxConsoleMakeToolbar(panel) {
   toolbar.innerHTML =
     '<div class="fx-console-search-row" role="search">' +
     '<span class="fx-console-search-icon" aria-hidden="true">⌕</span>' +
-    '<input id="fx-console-search" class="fx-console-search" type="search" autocomplete="off" spellcheck="false" aria-label="搜索视觉控制台功能" aria-controls="fx-console-search-results" aria-expanded="false" placeholder="搜索功能，如：粒子、缓存、歌词">' +
-    '<button id="fx-console-undo" class="fx-console-tool-btn" type="button" disabled aria-label="撤销上一步设置" title="撤销上一步设置">↶<span>撤销</span></button>' +
-    '<button id="fx-console-history-toggle" class="fx-console-tool-btn" type="button" aria-label="最近操作" aria-controls="fx-console-history" aria-haspopup="true" aria-expanded="false" title="最近操作">◷<span>历史</span></button>' +
+    '<input id="fx-console-search" class="fx-console-search" type="search" autocomplete="off" spellcheck="false" aria-label="Tìm tính năng bảng điều khiển thị giác" aria-controls="fx-console-search-results" aria-expanded="false" placeholder="Tìm tính năng, vd: hạt, bộ đệm, lời">' +
+    '<button id="fx-console-undo" class="fx-console-tool-btn" type="button" disabled aria-label="Hoàn tác bước trước" title="Hoàn tác bước trước">↶<span>Hoàn tác</span></button>' +
+    '<button id="fx-console-history-toggle" class="fx-console-tool-btn" type="button" aria-label="Thao tác gần đây" aria-controls="fx-console-history" aria-haspopup="true" aria-expanded="false" title="Thao tác gần đây">◷<span>Lịch sử</span></button>' +
     '</div>' +
     '<div id="fx-console-search-results" class="fx-console-popover fx-console-search-results" hidden></div>' +
-    '<div id="fx-panel-tabs" class="fx-panel-tabs" role="tablist" aria-label="视觉控制台分类"></div>' +
+    '<div id="fx-panel-tabs" class="fx-panel-tabs" role="tablist" aria-label="Danh mục bảng điều khiển thị giác"></div>' +
     '<div id="fx-console-history" class="fx-console-popover fx-console-history-popover" hidden></div>';
   var tabs = toolbar.querySelector('#fx-panel-tabs');
   FX_CONSOLE_TABS.forEach(function (meta) {
@@ -490,13 +491,13 @@ function organizeFxConsoleWorkspace() {
   });
   var residual = fxConsoleFindUnclassifiedControls(oldRoots);
   if (residual.length) {
-    var fallbackMeta = { key: 'other', title: '其他设置', hint: '尚未归入明确分类的兼容项' };
-    var fallbackBody = fxConsoleMakeGroup(pages.system, { key: 'system', label: '系统' }, fallbackMeta);
+    var fallbackMeta = { key: 'other', title: 'Cài đặt khác', hint: 'Các mục tương thích chưa được phân nhóm rõ ràng' };
+    var fallbackBody = fxConsoleMakeGroup(pages.system, { key: 'system', label: 'Hệ thống' }, fallbackMeta);
     residual.forEach(function (node, index) {
-      fxConsoleAppendItem(fallbackBody, { key: 'system', label: '系统' }, fallbackMeta, {
+      fxConsoleAppendItem(fallbackBody, { key: 'system', label: 'Hệ thống' }, fallbackMeta, {
         ref: { element: node },
-        title: String(node.textContent || '兼容设置').trim().slice(0, 40) || '兼容设置',
-        aliases: '其他 兼容',
+        title: String(node.textContent || 'Cài đặt tương thích').trim().slice(0, 40) || 'Cài đặt tương thích',
+        aliases: 'khác tương thích',
         history: true
       }, { toggleGrid: null });
     });
@@ -550,7 +551,7 @@ function fxConsoleCurrentValue(entry) {
   }
   var color = el.matches && el.matches('input[type="color"]') ? el : el.querySelector && el.querySelector('input[type="color"]');
   if (color) return String(color.value || '').toUpperCase();
-  if (el.classList && el.classList.contains('fx-toggle')) return el.classList.contains('on') ? '已开启' : '已关闭';
+  if (el.classList && el.classList.contains('fx-toggle')) return el.classList.contains('on') ? 'Đang bật' : 'Đang tắt';
   var active = el.querySelector && el.querySelector('.active');
   if (active && active.textContent) return active.textContent.trim();
   return '';
@@ -626,7 +627,7 @@ function renderFxConsoleSearchResults(query) {
   if (!matches.length) {
     var empty = document.createElement('div');
     empty.className = 'fx-console-empty';
-    empty.textContent = '没有找到“' + String(query || '').trim().slice(0, 30) + '”';
+    empty.textContent = 'Không tìm thấy "' + String(query || '').trim().slice(0, 30) + '"';
     results.appendChild(empty);
   } else {
     matches.forEach(function (entry) {
@@ -707,10 +708,10 @@ function fxConsoleStateEqual(a, b) {
 }
 
 function fxConsoleFormatHistoryValue(value) {
-  if (value === true) return '开启';
-  if (value === false) return '关闭';
+  if (value === true) return 'Bật';
+  if (value === false) return 'Tắt';
   if (typeof value === 'number') return Math.abs(value - Math.round(value)) < 0.0001 ? String(Math.round(value)) : String(Math.round(value * 100) / 100);
-  if (value == null) return '无';
+  if (value == null) return 'Không';
   return String(value);
 }
 
@@ -724,12 +725,12 @@ function fxConsoleHistoryDetail(before, after, changes) {
     changed.push([before[key], after[key]]);
   });
   if (!changed.length) return '';
-  if (changed.length > 1) return changed.length + ' 项参数';
+  if (changed.length > 1) return changed.length + ' thông số';
   return fxConsoleFormatHistoryValue(changed[0][0]) + ' → ' + fxConsoleFormatHistoryValue(changed[0][1]);
 }
 
 function fxConsoleHistoryControlLabel(entry, target) {
-  var label = entry ? entry.title : '视觉设置';
+  var label = entry ? entry.title : 'Cài đặt thị giác';
   var button = target && target.closest ? target.closest('button') : null;
   if (button && button.textContent && !button.classList.contains('fx-reset-one')) {
     var text = button.textContent.replace(/\s+/g, ' ').trim();
@@ -832,16 +833,16 @@ function fxConsoleApplyState(state, label, records, allowAdapter) {
       var current = captureFxConsoleState();
       var merged = Object.assign({}, current.fx);
       changes.fx.forEach(function (key) { merged[key] = state.fx[key]; });
-      if (typeof applyFxArchiveSnapshot !== 'function' || !applyFxArchiveSnapshot(merged)) throw new Error('视觉状态恢复失败');
+      if (typeof applyFxArchiveSnapshot !== 'function' || !applyFxArchiveSnapshot(merged)) throw new Error('Khôi phục trạng thái thị giác thất bại');
     }
     fxConsoleApplyPreferences(state, changes);
     if (typeof configureMemoryReductFromFx === 'function') configureMemoryReductFromFx('history-undo', false);
     if (typeof saveLyricLayout === 'function') saveLyricLayout({ user: true, reason: 'consoleHistoryUndo' });
-    if (typeof showToast === 'function') showToast('已回退：' + label);
+    if (typeof showToast === 'function') showToast('Đã hoàn tác: ' + label);
     return true;
   } catch (error) {
     console.error('[FxConsole] history rollback failed', error);
-    if (typeof showToast === 'function') showToast('回退失败，请重试');
+    if (typeof showToast === 'function') showToast('Hoàn tác thất bại, vui lòng thử lại');
     return false;
   } finally {
     setTimeout(function () {
@@ -876,12 +877,12 @@ function renderFxConsoleHistory() {
   pop.innerHTML = '';
   var head = document.createElement('div');
   head.className = 'fx-console-popover-head';
-  head.innerHTML = '<strong>最近操作</strong><small>当前会话 · 最多 40 条</small>';
+  head.innerHTML = '<strong>Thao tác gần đây</strong><small>Phiên hiện tại · Tối đa 40 mục</small>';
   pop.appendChild(head);
   if (!fxConsoleHistory.length) {
     var empty = document.createElement('div');
     empty.className = 'fx-console-empty';
-    empty.textContent = '调整设置后会在这里留下可回退记录';
+    empty.textContent = 'Sau khi điều chỉnh cài đặt, lịch sử có thể hoàn tác sẽ xuất hiện tại đây';
     pop.appendChild(empty);
     return;
   }
@@ -900,7 +901,7 @@ function renderFxConsoleHistory() {
       text.appendChild(meta);
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = index === fxConsoleHistory.length - 1 ? '撤销' : '撤销至此项前';
+      btn.textContent = index === fxConsoleHistory.length - 1 ? 'Hoàn tác' : 'Hoàn tác về trước mục này';
       btn.addEventListener('click', function () {
         if (index === fxConsoleHistory.length - 1) undoFxConsoleHistory();
         else rollbackFxConsoleHistoryTo(index);
@@ -920,7 +921,7 @@ function fxConsoleClickIsReversible(target, entry) {
   var archive = target.closest('#user-archive-grid');
   if (archive) {
     var archiveBtn = target.closest('button');
-    return !!(archiveBtn && archiveBtn.textContent.trim() === '应用');
+    return !!(archiveBtn && archiveBtn.textContent.trim() === 'Áp dụng');
   }
   return !!target.closest('button,.fx-toggle,.fx-seg,.lyric-color-row,.fx-font-grid,.preset-card,.fx-actions');
 }
@@ -960,12 +961,12 @@ function fxConsoleRegisterHotkeySearchEntry() {
   if (!hotkey || hotkey.getAttribute('data-fx-console-entry')) return;
   var entry = {
     id: 'fx-console-entry-' + (fxConsoleRegistry.length + 1),
-    title: '热键设置',
-    aliases: '快捷键 局内热键 全局热键 键盘',
+    title: 'Cài đặt phím tắt',
+    aliases: 'phím tắt phím tắt trong app phím tắt toàn cục bàn phím',
     tab: 'system',
-    tabLabel: '系统',
+    tabLabel: 'Hệ thống',
     group: 'startup',
-    groupLabel: '启动与退出',
+    groupLabel: 'Khởi động & Thoát',
     history: false,
     element: hotkey
   };

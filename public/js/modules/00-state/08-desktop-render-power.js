@@ -37,13 +37,56 @@ var runtimePerfState = {
 };
 var runtimeGpuDiagnostics = null;
 var runtimeGpuDiagnosticsError = '';
+var MINERADIO_ULTRA_LITE_STORE_KEY = 'mineradio.ultraLiteMode';
+var GPU_SOFTWARE_RENDERER_RE = /swiftshader|llvmpipe|microsoft basic render|warp|software|mesa offscreen/i;
+var GPU_DISCRETE_RENDERER_RE = /nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro|arc(?:\s*\(tm\))?\s*a\d/i;
+var GPU_IGPU_RENDERER_RE = /intel.*(uhd|hd graphics|iris|xe|graphics)|amd radeon\(tm\) graphics|radeon.*vega|mali|adreno|powervr/i;
+function classifyGpuRenderer(rendererName) {
+  var name = String(rendererName == null ? '' : rendererName).trim();
+  if (!name) {
+    return { rendererName: '', tier: 'unknown', softwareGpu: false, integratedGpu: false };
+  }
+  if (GPU_SOFTWARE_RENDERER_RE.test(name)) {
+    return { rendererName: name, tier: 'software', softwareGpu: true, integratedGpu: false };
+  }
+  if (GPU_DISCRETE_RENDERER_RE.test(name)) {
+    return { rendererName: name, tier: 'discrete', softwareGpu: false, integratedGpu: false };
+  }
+  if (GPU_IGPU_RENDERER_RE.test(name)) {
+    return { rendererName: name, tier: 'igpu', softwareGpu: false, integratedGpu: true };
+  }
+  return { rendererName: name, tier: 'unknown', softwareGpu: false, integratedGpu: false };
+}
+if (typeof window !== 'undefined') window.__mineradioClassifyGpuRenderer = classifyGpuRenderer;
+function detectWebglGpuRenderer(gl) {
+  if (!gl) return classifyGpuRenderer('');
+  var raw = '';
+  try {
+    if (typeof gl.getExtension === 'function' && typeof gl.getParameter === 'function') {
+      var dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbgExt && dbgExt.UNMASKED_RENDERER_WEBGL != null) {
+        raw = gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '';
+      }
+    }
+  } catch (e) { }
+  if (!raw) {
+    try {
+      if (typeof gl.getParameter === 'function' && typeof gl.RENDERER !== 'undefined') {
+        raw = gl.getParameter(gl.RENDERER) || '';
+      }
+    } catch (e2) { }
+  }
+  return classifyGpuRenderer(raw);
+}
 var runtimeHardwareProfile = detectRuntimeHardwareProfile();
 function detectRuntimeHardwareProfile() {
-  var nav = window.navigator || {};
+  var nav = (typeof window !== 'undefined' && window.navigator) ? window.navigator : {};
   var cores = Number(nav.hardwareConcurrency) || 0;
   var memory = Number(nav.deviceMemory) || 0;
-  var dpr = Number(window.devicePixelRatio) || 1;
-  var cssPixels = Math.max(1, (Number(window.innerWidth) || 1) * (Number(window.innerHeight) || 1));
+  var dpr = (typeof window !== 'undefined' ? Number(window.devicePixelRatio) : 1) || 1;
+  var w = (typeof window !== 'undefined' ? Number(window.innerWidth) : 1) || 1;
+  var h = (typeof window !== 'undefined' ? Number(window.innerHeight) : 1) || 1;
+  var cssPixels = Math.max(1, w * h);
   var renderPixels = cssPixels * dpr * dpr;
   var lowCore = cores > 0 && cores <= 4;
   var lowMemory = memory > 0 && memory <= 4;
@@ -62,7 +105,12 @@ function detectRuntimeHardwareProfile() {
     largeSurface: largeSurface,
     veryLargeSurface: veryLargeSurface,
     lowSpec: lowSpec,
-    balancedSpec: balancedSpec
+    balancedSpec: balancedSpec,
+    gpuRenderer: '',
+    gpuTier: 'unknown',
+    softwareGpu: false,
+    integratedGpu: false,
+    webglAvailable: true
   };
 }
 function refreshRuntimeHardwareSurfaceProfile() {
@@ -72,8 +120,34 @@ function refreshRuntimeHardwareSurfaceProfile() {
   runtimeHardwareProfile.renderPixels = next.renderPixels;
   runtimeHardwareProfile.largeSurface = next.largeSurface;
   runtimeHardwareProfile.veryLargeSurface = next.veryLargeSurface;
-  runtimeHardwareProfile.lowSpec = runtimeHardwareProfile.lowCore || runtimeHardwareProfile.lowMemory || (runtimeHardwareProfile.cores > 0 && runtimeHardwareProfile.cores <= 6 && next.veryLargeSurface);
-  runtimeHardwareProfile.balancedSpec = runtimeHardwareProfile.lowSpec || (runtimeHardwareProfile.cores > 0 && runtimeHardwareProfile.cores <= 8) || next.largeSurface;
+  runtimeHardwareProfile.lowSpec = runtimeHardwareProfile.lowCore
+    || runtimeHardwareProfile.lowMemory
+    || !!runtimeHardwareProfile.softwareGpu
+    || (runtimeHardwareProfile.cores > 0 && runtimeHardwareProfile.cores <= 6 && next.veryLargeSurface);
+  runtimeHardwareProfile.balancedSpec = runtimeHardwareProfile.lowSpec
+    || !!runtimeHardwareProfile.integratedGpu
+    || (runtimeHardwareProfile.cores > 0 && runtimeHardwareProfile.cores <= 8)
+    || next.largeSurface;
+  return runtimeHardwareProfile;
+}
+function syncRuntimeGpuProfile(rendererInstance) {
+  var gl = null;
+  try {
+    if (rendererInstance) {
+      if (typeof rendererInstance.getContext === 'function') gl = rendererInstance.getContext();
+      else gl = rendererInstance.context || rendererInstance.gl || null;
+    }
+  } catch (e) {
+    gl = null;
+  }
+  var info = detectWebglGpuRenderer(gl);
+  runtimeHardwareProfile.gpuRenderer = info.rendererName;
+  runtimeHardwareProfile.gpuTier = info.tier;
+  runtimeHardwareProfile.softwareGpu = !!info.softwareGpu;
+  runtimeHardwareProfile.integratedGpu = !!info.integratedGpu;
+  runtimeHardwareProfile.webglAvailable = !!gl;
+  refreshRuntimeHardwareSurfaceProfile();
+  applyPerformanceBodyClasses();
   return runtimeHardwareProfile;
 }
 function performanceQualityRank() {
@@ -90,9 +164,93 @@ function runtimePerfBudgetLevel() {
   var profile = runtimeHardwareProfile || detectRuntimeHardwareProfile();
   if (rank <= 0) return 0;
   if (profile.lowSpec && rank <= 2) return 0;
+  if (profile.integratedGpu && rank <= 1) return 0;
   if (rank <= 1 || (profile.balancedSpec && rank <= 2)) return 1;
   if (rank >= 3 && !profile.lowSpec) return 3;
   return 2;
+}
+function shouldUseGpuLiteGlass() {
+  var profile = runtimeHardwareProfile || {};
+  return !!(profile && profile.softwareGpu);
+}
+function normalizeUltraLite2dPreference(mode) {
+  var value = String(mode || '').trim().toLowerCase();
+  if (value === 'on' || value === 'off' || value === 'auto') return value;
+  return 'auto';
+}
+function getUltraLite2dPreference() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      return normalizeUltraLite2dPreference(localStorage.getItem(MINERADIO_ULTRA_LITE_STORE_KEY));
+    }
+  } catch (e) { }
+  return 'auto';
+}
+function isUltraLite2dMode() {
+  var pref = getUltraLite2dPreference();
+  if (pref === 'on') return true;
+  if (pref === 'off') return false;
+  var profile = runtimeHardwareProfile || {};
+  if (profile.softwareGpu) return true;
+  if (profile.webglAvailable === false) return true;
+  if (typeof renderer !== 'undefined' && !renderer) return true;
+  return false;
+}
+function applyPerformanceBodyClasses() {
+  var ultra = isUltraLite2dMode();
+  var gpuLite = !ultra && shouldUseGpuLiteGlass();
+  if (typeof document !== 'undefined') {
+    if (document.documentElement && document.documentElement.classList) {
+      document.documentElement.classList.toggle('perf-gpu-lite', gpuLite);
+      document.documentElement.classList.toggle('perf-ultra-lite', ultra);
+    }
+    if (document.body && document.body.classList) {
+      document.body.classList.toggle('ultra-lite-2d', ultra);
+    }
+    var stageEl = document.getElementById('ultra-lite-stage');
+    if (stageEl) {
+      stageEl.hidden = !ultra;
+      stageEl.style.display = ultra ? '' : 'none';
+    }
+    var canvasContainer = document.getElementById('canvas-container');
+    if (canvasContainer) {
+      canvasContainer.style.display = ultra ? 'none' : '';
+    }
+  }
+  return { ultraLite: ultra, gpuLite: gpuLite };
+}
+function setUltraLite2dMode(mode, silent) {
+  var next = normalizeUltraLite2dPreference(mode);
+  var prevUltra = isUltraLite2dMode();
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      localStorage.setItem(MINERADIO_ULTRA_LITE_STORE_KEY, next);
+    }
+  } catch (e) { }
+  var classes = applyPerformanceBodyClasses();
+  if (classes && classes.ultraLite) {
+    if (typeof cancelStageLyricResidentBuild === 'function') cancelStageLyricResidentBuild();
+    if (typeof disposeStageLyricPrewarmMesh === 'function') disposeStageLyricPrewarmMesh();
+    if (typeof clearStageLyrics === 'function') clearStageLyrics();
+    if (typeof invalidateLyricQualityTextures === 'function') invalidateLyricQualityTextures('ultra-lite-2d', { release: true });
+  } else if (prevUltra) {
+    if (typeof updateLyricsHighlight === 'function') updateLyricsHighlight(true);
+    if (typeof tickLyricsParticles === 'function') tickLyricsParticles();
+  }
+  if (typeof applyRendererPowerMode === 'function') applyRendererPowerMode();
+  if (typeof updatePerformanceControls === 'function') updatePerformanceControls();
+  if (typeof updateUltraLiteStage === 'function') updateUltraLiteStage(performance.now(), true);
+  if (typeof wakeMainLoopFromBackground === 'function') wakeMainLoopFromBackground();
+  if (!silent && typeof showToast === 'function') {
+    var label = next === 'on' ? 'Bật' : (next === 'off' ? 'Tắt' : 'Tự động');
+    showToast('Chế độ Siêu nhẹ 2D: ' + label);
+  }
+  return next;
+}
+function toggleUltraLite2dMode() {
+  var cur = getUltraLite2dPreference();
+  var next = cur === 'auto' ? 'on' : (cur === 'on' ? 'off' : 'auto');
+  return setUltraLite2dMode(next, false);
 }
 function runtimePerfScale() {
   var level = runtimePerfBudgetLevel();
@@ -297,7 +455,10 @@ function collectRuntimePerfSnapshot(now) {
       qualityRank: performanceQualityRank(),
       level: runtimePerfBudgetLevel(),
       perfScale: runtimePerfScale(),
-      audioScale: runtimeAudioAnalysisScale()
+      audioScale: runtimeAudioAnalysisScale(),
+      gpuLiteGlass: shouldUseGpuLiteGlass(),
+      ultraLite2d: isUltraLite2dMode(),
+      ultraLitePref: getUltraLite2dPreference()
     },
     renderer: (typeof renderer !== 'undefined' && renderer && renderer.info) ? {
       geometries: renderer.info.memory && renderer.info.memory.geometries,
@@ -406,17 +567,19 @@ function maybeTrimRuntimeCaches(now) {
 function applyRendererPowerMode() {
   if (typeof renderer === 'undefined' || !renderer) return;
   var deep = isDeepBackgroundMode();
-  var width = deep ? 4 : Math.max(1, innerWidth);
-  var height = deep ? 4 : Math.max(1, innerHeight);
+  var ultraLite = isUltraLite2dMode();
+  var shrink = deep || ultraLite;
+  var width = shrink ? 4 : Math.max(1, innerWidth);
+  var height = shrink ? 4 : Math.max(1, innerHeight);
   var pixelRatio = getRenderPixelRatio();
-  var mode = deep ? 'sleep' : 'active';
+  var mode = deep ? 'sleep' : (ultraLite ? 'ultra-lite' : 'active');
   if (renderPowerState.mode === mode && renderPowerState.width === width && renderPowerState.height === height && Math.abs(renderPowerState.pixelRatio - pixelRatio) < 0.001) return;
   renderPowerState = { mode: mode, width: width, height: height, pixelRatio: pixelRatio };
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width, height, false);
   if (typeof uniforms !== 'undefined' && uniforms && uniforms.uPixel) uniforms.uPixel.value = renderer.getPixelRatio();
+  if (shrink && renderer.renderLists && renderer.renderLists.dispose) renderer.renderLists.dispose();
   if (deep) {
-    if (renderer.renderLists && renderer.renderLists.dispose) renderer.renderLists.dispose();
     scheduleBackgroundCacheTrim();
     requestBackgroundAppMemoryTrim('renderer-deep-sleep', isBackgroundReleaseMode() ? 900 : 2200);
   }
@@ -444,6 +607,7 @@ function updateDesktopRuntimeState(state) {
 }
 function installRenderPowerHooks() {
   updateRenderPowerClasses();
+  applyPerformanceBodyClasses();
   if (window.desktopWindow && typeof window.desktopWindow.getGpuDiagnostics === 'function') {
     window.desktopWindow.getGpuDiagnostics().then(function (info) {
       runtimeGpuDiagnostics = info || null;
@@ -477,6 +641,7 @@ function installRenderPowerHooks() {
     }
   }
 }
+applyPerformanceBodyClasses();
 
 // ============================================================
-//  Three.js 场景
+//  Cảnh Three.js

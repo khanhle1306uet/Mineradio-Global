@@ -94,4 +94,4 @@ window.addEventListener('beforeunload', function () {
 });
 
 // ============================================================
-//  主循环
+//  Vòng lặp chính

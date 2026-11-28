@@ -1,7 +1,8 @@
 function compactCount(n) {
   n = Number(n) || 0;
-  if (n >= 100000000) return (n / 100000000).toFixed(1) + '亿';
-  if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+  if (n >= 1000000000) return (n / 1000000000).toFixed(1) + ' tỷ';
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + ' Tr';
+  if (n >= 1000) return (n / 1000).toFixed(1) + ' K';
   return String(n);
 }
 function drawCanvasHeart(ctx, cx, cy, size, color) {
@@ -48,8 +49,8 @@ function requestPlaylistCover(url, cb) {
 }
 
 // ============================================================
-//  3D 卡片交互 - PSP 风格
-//   - 滚轮: 滚动 center 卡 (一级或二级)
-//   - 点击 center 卡: 打开内容框 (歌单) 或 播放 (队列)
-//   - 点击两侧卡: 滚到那张
-//   - ESC: 关闭内容框
+//  Tương tác thẻ 3D - Phong cách PSP
+//   - Con lăn: Cuộn thẻ trung tâm (cấp 1 hoặc cấp 2)
+//   - Nhấp thẻ trung tâm: Mở khung nội dung (playlist) hoặc phát (hàng đợi)
+//   - Nhấp thẻ hai bên: Cuộn tới thẻ đó
+//   - ESC: Đóng khung nội dung

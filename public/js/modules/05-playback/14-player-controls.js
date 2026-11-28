@@ -73,9 +73,9 @@ function currentResumeSeconds(fallback) {
 }
 
 function canRefreshCurrentPlaybackUrlForResume(song) {
-  if (!song || song.type === 'local' || song.source === 'local' || song.localUrl) return false;
+  if (!song || song.type === 'local' || song.source === 'local' || song.localUrl || song.isLiveStream) return false;
   var provider = normalizePlaybackProvider(songProviderKey(song));
-  return provider === 'netease' || provider === 'qq' || provider === 'kugou' || provider === 'qishui';
+  return provider === 'ytmusic' || provider === 'soundcloud' || provider === 'audius' || provider === 'deezer' || provider === 'jiosaavn' || provider === 'nct' || provider === 'spotify';
 }
 
 function playbackResumeProvider(song) {
@@ -100,69 +100,9 @@ function playbackResumePausedLongEnough(song) {
   return Date.now() - playbackResumeRecovery.pausedAt >= playbackResumeLongPauseThresholdMs(song);
 }
 
-function trackSwitchStallRecoveryAllowed(song, opts) {
-  opts = opts || {};
-  if (!opts.trackSwitch || opts.resumeRecovery) return true;
-  return playbackResumeProvider(song) === 'qishui';
-}
-
-function isQishuiTrackStartStalled(song, opts, media, startTime, current) {
-  opts = opts || {};
-  if (!(opts.trackSwitch || opts.manual || opts.fastResume) || opts.resumeRecovery) return false;
-  if (playbackResumeProvider(song) !== 'qishui') return false;
-  if (!media || media.seeking || media.ended) return false;
-  var start = Math.max(0, Number(startTime) || 0);
-  var now = Math.max(0, Number(current) || 0);
-  return start < 0.18 && now < 0.24;
-}
-
-function qishuiTrackStartNudgeSeconds(media) {
-  var target = 0.22;
-  var duration = media && isFinite(media.duration) ? Number(media.duration) : 0;
-  if (duration > 0) target = Math.min(target, Math.max(0.05, duration - 0.75));
-  return Math.max(0.05, target);
-}
-
-async function nudgeQishuiTrackStart(media, src, token) {
-  if (!isSameAudioPlaybackTarget(media, src) || token !== trackSwitchToken || media.paused || media.ended) return false;
-  var current = isFinite(media.currentTime) ? media.currentTime : 0;
-  if (current >= 0.24) return false;
-  try {
-    if (media.readyState < 1) await waitForAudioReadyToPlay(media, 700);
-    if (!isSameAudioPlaybackTarget(media, src) || token !== trackSwitchToken || media.paused || media.ended) return false;
-    var target = qishuiTrackStartNudgeSeconds(media);
-    media.currentTime = target;
-    if (typeof syncBeatMapPlaybackCursor === 'function') syncBeatMapPlaybackCursor(target, true);
-    if (typeof syncPodcastDjMapCursor === 'function') syncPodcastDjMapCursor(target, true);
-    updatePlaybackProgressUi();
-    await media.play();
-    return isSameAudioPlaybackTarget(media, src) && token === trackSwitchToken && !media.paused && !media.ended;
-  } catch (err) {
-    console.warn('[PlaybackResumeRecovery] qishui start nudge failed:', err && (err.message || err));
-    return false;
-  }
-}
-
-function qishuiTrackStartResumeSeconds(media, current, startTime) {
-  var target = Math.max(Number(current) || 0, Number(startTime) || 0, qishuiTrackStartNudgeSeconds(media));
-  var duration = media && isFinite(media.duration) ? Number(media.duration) : 0;
-  if (duration > 0) target = Math.min(target, Math.max(0, duration - 0.75));
-  return Math.max(0, target);
-}
-
-function showQishuiTrackStartStallNotice() {
-  var now = performance.now();
-  if (now - (playbackResumeRecovery.lastQishuiStartNoticeAt || 0) < 8000) return;
-  playbackResumeRecovery.lastQishuiStartNoticeAt = now;
-  var title = '汽水播放未响应';
-  var body = '音频开头解码卡住，已尝试重新接入；如果仍不播放，请拖动一下进度或切换音质。';
-  if (typeof showSourceFallbackNotice === 'function') showSourceFallbackNotice(title, body);
-  else if (typeof showToast === 'function') showToast(title + '：' + body);
-}
-
 function playbackFreshUrlRecoverySongKey(song) {
   if (typeof queueItemKey === 'function') return queueItemKey(song);
-  return song ? [songProviderKey(song), song.id || song.mid || song.hash || ''].join(':') : '';
+  return song ? [songProviderKey(song), song.id || ''].join(':') : '';
 }
 
 function resetPlaybackFreshUrlRecoveryBudget(song) {
@@ -208,7 +148,7 @@ async function recoverCurrentTrackPlaybackFromFreshUrl(reason, opts) {
     return settleSourceFallbackTerminal(
       currentIdx,
       trackSwitchToken,
-      '当前歌曲重新取链后仍无法播放，已停止自动重试。',
+      'Đã làm mới liên kết phát nhưng bài hát vẫn không phát được, đã dừng tự động thử lại.',
       { silent: !!opts.silent, sourceFallbackRecovery: recovery }
     );
   }
@@ -221,7 +161,7 @@ async function recoverCurrentTrackPlaybackFromFreshUrl(reason, opts) {
   var resumeAt = currentResumeSeconds(opts.resumeAt);
   try {
     if (!opts.silent && typeof showSourceFallbackNotice === 'function') {
-      showSourceFallbackNotice('播放恢复保护', '旧播放链接可能已失效，正在重新取链并回到原进度。');
+      showSourceFallbackNotice('Khôi phục phát nhạc', 'Liên kết phát cũ có thể đã hết hạn, đang làm mới luồng phát và quay lại vị trí cũ.');
     }
     var recovered = await playQueueAt(currentIdx, {
       manual: true,
@@ -229,6 +169,7 @@ async function recoverCurrentTrackPlaybackFromFreshUrl(reason, opts) {
       preserveHomeState: true,
       suppressPlayFailureNotice: true,
       resumeRecovery: true,
+      forceRefresh: true,
       sourceFallbackRecovery: recovery
     });
     if (recovered === true) return true;
@@ -236,7 +177,7 @@ async function recoverCurrentTrackPlaybackFromFreshUrl(reason, opts) {
       return settleSourceFallbackTerminal(
         currentIdx,
         trackSwitchToken,
-        '当前歌曲重新取链后仍无法播放，已停止自动重试。',
+        'Đã làm mới liên kết phát nhưng bài hát vẫn không phát được, đã dừng tự động thử lại.',
         { silent: !!opts.silent, sourceFallbackRecovery: recovery }
       );
     }
@@ -247,7 +188,7 @@ async function recoverCurrentTrackPlaybackFromFreshUrl(reason, opts) {
       settleSourceFallbackTerminal(
         currentIdx,
         trackSwitchToken,
-        '当前歌曲恢复失败，已停止自动重试。',
+        'Khôi phục bài hát hiện tại thất bại, đã dừng tự động thử lại.',
         { silent: !!opts.silent, sourceFallbackRecovery: recovery }
       );
     }
@@ -276,7 +217,7 @@ function schedulePlaybackStallRecovery(reason, opts) {
   if (queueKey && String(media.__mineradioQueueItemKey || '') !== queueKey) return;
   if (typeof playbackMediaMatchesCurrentQueueItem === 'function' && !playbackMediaMatchesCurrentQueueItem(media)) return;
   var song = playQueue[currentIdx];
-  if (!trackSwitchStallRecoveryAllowed(song, opts)) return;
+  if (opts.trackSwitch && !opts.resumeRecovery) return;
   if (!canRefreshCurrentPlaybackUrlForResume(song)) return;
   clearPlaybackResumeWatchdogs();
   playbackResumeRecovery.serial = (Number(playbackResumeRecovery.serial) || 0) + 1;
@@ -290,18 +231,6 @@ function schedulePlaybackStallRecovery(reason, opts) {
       var current = isFinite(media.currentTime) ? media.currentTime : 0;
       var minAdvance = delayMs > 2000 ? 0.28 : 0.08;
       if (current >= startTime + minAdvance) return;
-      var qishuiStartStall = isQishuiTrackStartStalled(song, opts, media, startTime, current);
-      if (qishuiStartStall && delayMs < 3000) {
-        try {
-          await ensurePlaybackAudioGraph('qishui-start-stall-before-nudge');
-          ensureAudiblePlaybackGain('qishui-start-stall-before-nudge');
-        } catch (nudgeGraphErr) {
-          console.warn('[PlaybackResumeRecovery] qishui graph precheck failed:', nudgeGraphErr);
-        }
-        if (!playbackStallRecoveryOwnerStillCurrent(media, src, token, recoverySerial, queueKey)) return;
-        if (await nudgeQishuiTrackStart(media, src, token)) return;
-        return;
-      }
       if (delayMs < 3000 && media.readyState >= 2 && media.networkState !== media.NETWORK_NO_SOURCE) return;
       try {
         await ensurePlaybackAudioGraph('resume-stall-before-refresh');
@@ -312,13 +241,10 @@ function schedulePlaybackStallRecovery(reason, opts) {
       if (!playbackStallRecoveryOwnerStillCurrent(media, src, token, recoverySerial, queueKey)) return;
       current = isFinite(media.currentTime) ? media.currentTime : 0;
       if (current >= startTime + minAdvance) return;
-      qishuiStartStall = isQishuiTrackStartStalled(song, opts, media, startTime, current);
-      var recovered = await recoverCurrentTrackPlaybackFromFreshUrl(qishuiStartStall ? 'qishui-track-start-stalled' : (reason || 'resume-stalled'), {
-        resumeAt: qishuiStartStall ? qishuiTrackStartResumeSeconds(media, current, startTime) : (current || startTime),
+      await recoverCurrentTrackPlaybackFromFreshUrl(reason || 'resume-stalled', {
+        resumeAt: current || startTime,
         silent: opts.silent
       });
-      if (!playbackStallRecoveryOwnerStillCurrent(media, src, token, recoverySerial, queueKey)) return;
-      if (!recovered && qishuiStartStall) showQishuiTrackStartStallNotice();
     }, delayMs);
     playbackResumeRecovery.timerIds.push(timerId);
   });
@@ -528,7 +454,7 @@ async function attemptAudioPlay(opts) {
     playing = false; setPlayIcon(false);
     hideLoading();
     forcePlaybackControlsInteractive();
-    if (!opts.silent && !opts.trackSwitch) showToast(opts.manual ? '播放启动失败, 请重新选择歌曲' : '播放被系统拦截, 请点击播放按钮');
+    if (!opts.silent && !opts.trackSwitch) showToast(opts.manual ? 'Khởi chạy phát thất bại, vui lòng chọn lại bài hát' : 'Trình duyệt chặn tự động phát, vui lòng nhấn nút Phát');
     return false;
   }
 }
@@ -550,7 +476,7 @@ async function togglePlay() {
       return;
     }
     if ((!audio || !audio.src) && currentLocalSong && (currentLocalSong.localMissing || !currentLocalSong.localUrl)) {
-      showToast('上次播放的是本地文件，请重新导入后继续');
+      showToast('Bài phát gần nhất là tệp cục bộ, vui lòng nhập lại để tiếp tục');
       return;
     }
     if (!audio) return;
@@ -582,7 +508,7 @@ async function togglePlay() {
     setPlayIcon(playing);
     hideLoading();
     forcePlaybackControlsInteractive();
-    if (!audio || !audio.src) showToast('播放控制失败');
+    if (!audio || !audio.src) showToast('Điều khiển phát thất bại');
   } finally {
     playToggleBusy = false;
   }
@@ -633,7 +559,7 @@ function nextTrack(userInitiated) {
     var previousTail = currentIdx;
     Promise.resolve(hydratePlaylistQueueNextPage('queue-tail')).then(function () {
       if (playQueue.length <= previousTail + 1 && queueHydrationState && queueHydrationState.error) {
-        showToast('后续歌曲载入失败，当前歌曲保持不变');
+        showToast('Tải bài tiếp theo thất bại, giữ nguyên bài hiện tại');
         return false;
       }
       currentIdx = playQueue.length > previousTail + 1 ? previousTail + 1 : 0;
@@ -660,7 +586,7 @@ function prevTrack(userInitiated) {
 }
 function shuffleQueue() {
   reorderQueueForShufflePlaybackOrder(currentIdx, { reason: 'shuffle-queue' });
-  showToast('队列已随机');
+  showToast('Đã xáo trộn hàng đợi');
 }
 function clearQueue() {
   if (typeof cancelPlaylistQueueHydration === 'function') cancelPlaylistQueueHydration('clear-queue');
@@ -687,7 +613,7 @@ function removeFromQueue(idx) {
   updateEmptyHomeVisibility({ forceLoad: false });
 }
 function playModeLabel(mode) {
-  return { loop: '顺序循环', shuffle: '随机播放', single: '单曲循环' }[mode] || '顺序循环';
+  return { loop: 'Phát lặp danh sách', shuffle: 'Phát ngẫu nhiên', single: 'Lặp lại một bài' }[mode] || 'Phát lặp danh sách';
 }
 
 function playModeIconMarkup(mode) {
@@ -747,6 +673,6 @@ function cyclePlayMode() {
     if (typeof resetCuefieldAutoMix === 'function') resetCuefieldAutoMix('play-mode-single');
   }
   updatePlayModeButton(true);
-  showToast('播放模式: ' + playModeLabel(playMode));
+  showToast('Chế độ phát: ' + playModeLabel(playMode));
 }
 updatePlayModeButton(false);

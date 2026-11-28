@@ -409,7 +409,7 @@ window.addEventListener('mousemove', function (e) {
   }
   updateShelfHoverCueFromPointer(e);
   updateShelfCardHoverSelection(e);
-  // 搜索 (上): 顶部 48px 内进入; 已显示时鼠标在 280px 内保留
+  // Tìm kiếm (trên): vào trong phạm vi 48px đỉnh; khi đã hiện, giữ nếu chuột trong 280px
   var saOn = sa.classList.contains('peek');
   var saRect = sa.getBoundingClientRect();
   var searchFocused = document.activeElement === $input;
@@ -419,7 +419,7 @@ window.addEventListener('mousemove', function (e) {
   var inSearchPanel = saOn && ex >= saRect.left - 24 && ex <= saRect.right + 24 && ey >= saRect.top - 22 && ey <= saRect.bottom + 42;
   if (ey < 66 || inSearchPanel || searchFocused || uploadTipOpen || uploadImportOpen) setPeek(sa, true, 'search');
   else if ((saOn || isSearchPeekRevealPending()) && !emptyHomeActive) setPeek(sa, false, 'search');
-  // 控制台: 右下角触发；一旦面板出现，就按真实面板矩形保留显示
+  // Bảng điều khiển: kích hoạt ở góc dưới phải; khi đã mở, giữ hiển thị theo vùng chữ nhật thực tế của bảng
   var fpOn = fp.classList.contains('peek') || fp.classList.contains('show');
   var fpRect = fp.getBoundingClientRect();
   var fab = document.getElementById('fx-fab');
@@ -430,7 +430,7 @@ window.addEventListener('mousemove', function (e) {
   if (!diyPlayerMode) inFxPanel = inFxFab = inFxBridge = false;
   if (inFxFab || inFxPanel || inFxBridge) setPeek(fp, true, 'fx');
   else if (fpOn) setPeek(fp, false, 'fx');
-  // 歌单/队列 DOM 面板只在左侧明确停留时出现，避免和右侧 3D 架抢焦点
+  // Bảng DOM playlist/hàng đợi chỉ hiện khi dừng chuột rõ ở cạnh trái, tránh tranh tiêu điểm với kệ 3D bên phải
   var ppOn = isPlaylistPanelActiveState(pp);
   var ppRect = pp.getBoundingClientRect();
   var inQueueTrigger = isPlaylistEdgeTrigger(ex, ey, H, e.target);
@@ -439,10 +439,10 @@ window.addEventListener('mousemove', function (e) {
   if (inQueueTrigger || inQueuePanel || inQueueBridge) setPeek(pp, true, 'pl');
   else if (shouldClosePlaylistPanelFromPointer(ppOn, ex, ppRect, ey, H)) setPeek(pp, false, 'pl');
 
-  // v8: 镜头跟拍触发判断
-  //   - 队列面板 peek 时 → queue focus
-  //   - 3D shelf side 模式只在点击展开后 → shelf-side
-  //   - 3D shelf stage 模式 + 鼠标在下 35% → shelf-stage
+  // v8: Xác định kích hoạt bám tiêu điểm camera
+  //   - Khi bảng hàng đợi peek -> queue focus
+  //   - Kệ 3D chế độ side chỉ sau khi bấm mở -> shelf-side
+  //   - Kệ 3D chế độ stage + chuột ở 35% dưới -> shelf-stage
   var shelfCanFocus = !!(shelfManager && shelfManager.canInteract && shelfManager.canInteract());
   if (!shelfCanFocus && !(shelfManager && shelfManager.hasOpenContent && shelfManager.hasOpenContent())) {
     shelfPinnedOpen = false;
@@ -465,4 +465,4 @@ window.addEventListener('mousemove', function (e) {
 });
 
 // ============================================================
-//  启动页 (splash) 控制
+//  Điều khiển màn hình chờ (splash)

@@ -397,7 +397,7 @@ function lyricCurrentCoverPaletteKey() {
 function updateLyricPaletteFromCover(coverCanvas) {
   if (!coverCanvas) return;
   try {
-    var ctx = coverCanvas.getContext('2d');
+    var ctx = coverCanvas.getContext('2d', { willReadFrequently: true }) || coverCanvas.getContext('2d');
     var img = ctx.getImageData(0, 0, coverCanvas.width, coverCanvas.height).data;
     var w = coverCanvas.width, h = coverCanvas.height;
     var sumR = 0, sumG = 0, sumB = 0, count = 0;
@@ -528,7 +528,7 @@ function wrapLyricText(ctx, text, maxWidth, maxLines, fontSize) {
       line = units[i].trimStart ? units[i].trimStart() : units[i].replace(/^\s+/, '');
       if (lines.length >= maxLines) {
         var rest = units.slice(i).join('').trim();
-        if (rest) lines[lines.length - 1] = lines[lines.length - 1].replace(/[.。,…，、\s]*$/, '') + '...';
+        if (rest) lines[lines.length - 1] = lines[lines.length - 1].replace(/[.\u3002,\u2026\uff0c\u3001\s]*$/, '') + '...';
         return lines;
       }
     } else {

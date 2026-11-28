@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,7 +10,7 @@
       --lyric-secondary:#a8f6ff;
       --lyric-highlight:#fff0b8;
       --lyric-glow:#9cffdf;
-      --lyric-font:Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+      --lyric-font:"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,sans-serif;
       --lyric-weight:900;
       --lyric-letter-spacing:0px;
       --lyric-line-height:1;
@@ -137,7 +137,7 @@
       border:1px solid color-mix(in srgb,var(--lyric-glow) 58%,rgba(255,255,255,.36));
       background:rgba(4,6,10,.44);
       color:rgba(255,255,255,.84);
-      font:800 12px/1 "Microsoft YaHei",sans-serif;
+      font:800 12px/1 "Be Vietnam Pro","Inter","Noto Sans","Segoe UI",sans-serif;
       text-shadow:0 1px 10px rgba(0,0,0,.55);
       box-shadow:0 0 20px color-mix(in srgb,var(--lyric-glow) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.16);
       opacity:0;
@@ -167,7 +167,7 @@
       padding:0 0 1px 9px;
       background:transparent;
       color:rgba(255,255,255,.82);
-      font:800 12px/1 "Microsoft YaHei",sans-serif;
+      font:800 12px/1 "Be Vietnam Pro","Inter","Noto Sans","Segoe UI",sans-serif;
       cursor:pointer;
       text-shadow:0 0 12px var(--lyric-primary);
       -webkit-app-region:no-drag;
@@ -188,7 +188,7 @@
   <div class="wrap">
     <div id="stage" class="stage">
       <div id="lyricViewport" class="lyric-viewport"><div id="lyricScroller" class="lyric-scroll"><div id="line" class="line" data-text="Mineradio">Mineradio</div></div></div>
-      <div id="lockHint" class="lock-hint"><span class="lock-icon"></span><span id="lockText">&#20013;&#38190;&#35299;&#38145;</span><button id="closeLyricsBtn" class="lyrics-close" type="button" aria-label="Close desktop lyrics">&#20851;&#38381;&#26700;&#38754;&#27468;&#35789;</button></div>
+      <div id="lockHint" class="lock-hint"><span class="lock-icon"></span><span id="lockText">Mở khóa bằng chuột giữa</span><button id="closeLyricsBtn" class="lyrics-close" type="button" aria-label="Đóng lời bài hát desktop">Đóng lời bài hát desktop</button></div>
     </div>
   </div>
   <script>
@@ -226,7 +226,7 @@
       playbackTime:0,playbackDuration:0,playbackRate:1,playbackReceivedAt:0,beatMapKey:'',
       size:1,opacity:.92,clickThrough:true,lyricGlowParticles:false,cinema:true,highlightFollow:false,frameRate:60,
       lyricGlow:true,lyricGlowBeat:true,lyricGlowStrength:.35,highBloom:0,beatGlow:0,beatPulse:0,bass:0,feather:.055,
-      fontFamily:'Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",Arial,sans-serif',
+      fontFamily:'"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,sans-serif',
       customFont:null,
       fontWeight:900,letterSpacing:0,lineHeight:1,lyricScale:1,
       colors:{primary:'#f6fdff',secondary:'#a8f6ff',highlight:'#fff0b8',glow:'#9cffdf'},
@@ -686,11 +686,53 @@
       void line.offsetWidth;
       line.classList.add('in');
     }
+    var desktopLocaleStrings = {
+      unlock: 'Mở khóa bằng chuột giữa',
+      lock: 'Khóa bằng chuột giữa',
+      close: 'Đóng lời bài hát desktop'
+    };
+    function resolveDesktopLocaleCode(pref) {
+      var raw = String(pref || '').trim().toLowerCase();
+      if (!raw || raw === 'auto') {
+        raw = String((navigator && (navigator.language || (navigator.languages && navigator.languages[0]))) || 'en').toLowerCase();
+      }
+      if (raw.indexOf('vi') === 0) return 'vi';
+      if (raw.indexOf('ja') === 0) return 'ja';
+      if (raw.indexOf('ko') === 0) return 'ko';
+      if (raw.indexOf('zh') === 0) return 'zh';
+      if (raw.indexOf('es') === 0) return 'es';
+      return 'en';
+    }
+    function applyDesktopLocaleTexts(phrases) {
+      phrases = phrases || {};
+      desktopLocaleStrings.unlock = String(phrases['Mở khóa bằng chuột giữa'] || 'Mở khóa bằng chuột giữa');
+      desktopLocaleStrings.lock = String(phrases['Khóa bằng chuột giữa'] || 'Khóa bằng chuột giữa');
+      desktopLocaleStrings.close = String(phrases['Đóng lời bài hát desktop'] || 'Đóng lời bài hát desktop');
+      if (closeLyricsBtn) {
+        closeLyricsBtn.textContent = desktopLocaleStrings.close;
+        closeLyricsBtn.setAttribute('aria-label', desktopLocaleStrings.close);
+      }
+      syncLockClasses();
+    }
+    function loadDesktopLyricsLocale(pref) {
+      var lang = resolveDesktopLocaleCode(pref);
+      document.documentElement.lang = lang;
+      if (lang === 'vi') {
+        applyDesktopLocaleTexts({});
+        return;
+      }
+      fetch('/locales/' + encodeURIComponent(lang) + '.json')
+        .then(function(res){ return res && res.ok ? res.json() : null; })
+        .then(function(data){
+          if (data && data.phrases) applyDesktopLocaleTexts(data.phrases);
+        })
+        .catch(function(){});
+    }
     function syncLockClasses() {
       var locked = isLocked();
       document.body.classList.toggle('locked', locked);
       document.body.classList.toggle('unlocked', !locked);
-      if (lockText) lockText.textContent = locked ? '\u4e2d\u952e\u89e3\u9501' : '\u4e2d\u952e\u9501\u5b9a';
+      if (lockText) lockText.textContent = locked ? desktopLocaleStrings.unlock : desktopLocaleStrings.lock;
     }
     function setPointerCapture(active) {
       active = !!active;
@@ -782,7 +824,7 @@
       setRootVar('--lyric-edge', 'rgba(4,6,12,.42)');
       setRootVar('--lyric-drop', colorWithAlpha(state.displayColors.primary, .26));
       setRootVar('--lyric-drop-paused', colorWithAlpha(state.displayColors.primary, .18));
-      setRootVar('--lyric-font', state.fontFamily || 'Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",Arial,sans-serif');
+      setRootVar('--lyric-font', state.fontFamily || '"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,sans-serif');
       setRootVar('--lyric-weight', String(state.fontWeight));
       setRootVar('--lyric-line-height', String(state.lineHeight));
       setRootVar('--lyric-feather', (state.feather * 100).toFixed(2) + '%');
@@ -1231,6 +1273,24 @@
     if (window.desktopOverlay && window.desktopOverlay.onLyricsState) {
       window.desktopOverlay.onLyricsState(applyState);
     }
+    (function initDesktopLyricsI18n(){
+      try {
+        loadDesktopLyricsLocale(localStorage.getItem('mineradio.lang') || 'auto');
+      } catch (e) {
+        loadDesktopLyricsLocale('auto');
+      }
+      try {
+        if (typeof BroadcastChannel === 'function') {
+          var i18nCh = new BroadcastChannel('mineradio-i18n');
+          i18nCh.onmessage = function(ev) {
+            var msg = ev && ev.data;
+            if (msg && msg.type === 'language-change') {
+              loadDesktopLyricsLocale(msg.lang || msg.preference || 'auto');
+            }
+          };
+        }
+      } catch (e) {}
+    })();
     requestAnimationFrame(draw);
   </script>
 </body>

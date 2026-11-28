@@ -62,7 +62,8 @@ function tickPresetTransition() {
   var wallpaperFlow = presetTransition.to === 5;
   uniforms.uScatter.value = Math.max(uniforms.uScatter.value, fx.scatter + wave * (newVisual ? (wallpaperFlow ? 0.008 : 0.026) : 0.16));
   uniforms.uBurstAmt.value = Math.max(uniforms.uBurstAmt.value, wave * (wallpaperFlow ? 0.045 : (newVisual ? 0.12 : 0.15)));
-  uniforms.uPointScale.value = fx.point * (1 + wave * (wallpaperFlow ? 0.016 : 0.048));
+  var pointComp = typeof coverParticlePointSizeCompensation === 'function' ? coverParticlePointSizeCompensation(fx.coverResolution) : 1;
+  uniforms.uPointScale.value = fx.point * pointComp * (1 + wave * (wallpaperFlow ? 0.016 : 0.048));
   if (raw >= 1) {
     presetTransition.active = false;
     syncFxUniforms();
@@ -83,7 +84,7 @@ function setPreset(p, opts) {
   if (typeof updateSonicSeriesControlVisibility === 'function') updateSonicSeriesControlVisibility();
   if (typeof updateSonicWorkshopColorControls === 'function') updateSonicWorkshopColorControls();
   if (changed && !opts.skipTransition) triggerPresetParticleTransition(prev, p);
-  // 每个预设对应的相机基线 (改 userOrbit)
+  // Đường cơ sở camera tương ứng với từng preset (sửa userOrbit)
   if (changed && !opts.preserveCamera) {
     if (p === 5) {
       captureCurrentOrbitAsBaseline();
@@ -92,7 +93,7 @@ function setPreset(p, opts) {
       applyPresetOrbitBaseline(p);
     }
   }
-  if (changed && !opts.silent) showToast('视觉预设: ' + presetMeta[p].name);
+  if (changed && !opts.silent) showToast('Preset thị giác: ' + presetMeta[p].name);
   var shouldCommitPlaybackPreset = !!opts.commitPlaybackPreset || !opts.noSave;
   if (shouldCommitPlaybackPreset) {
     playbackVisualPreset = p;
@@ -107,7 +108,7 @@ function syncFxUniforms() {
   uniforms.uPreset.value = fx.preset;
   uniforms.uIntensity.value = fx.intensity;
   uniforms.uDepth.value = fx.depth;
-  uniforms.uPointScale.value = fx.point;
+  uniforms.uPointScale.value = fx.point * (typeof coverParticlePointSizeCompensation === 'function' ? coverParticlePointSizeCompensation(fx.coverResolution) : 1);
   uniforms.uSpeed.value = fx.speed;
   uniforms.uTwist.value = fx.twist;
   uniforms.uColorBoost.value = fx.color;

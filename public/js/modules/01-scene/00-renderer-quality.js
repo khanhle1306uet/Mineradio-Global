@@ -126,15 +126,16 @@ function selectAdaptiveRenderCadence(kind, tier) {
 function renderQualityProfile() {
   var quality = normalizePerformanceQuality(fx && fx.performanceQuality);
   var profile = (typeof runtimeHardwareProfile !== 'undefined' && runtimeHardwareProfile) ? runtimeHardwareProfile : null;
-  var lowSpec = profile && profile.lowSpec;
-  if (quality === 'eco') return { cap: lowSpec ? 0.88 : 0.95, min: 0.52, budget: lowSpec ? 1900000 : 2400000 };
-  if (quality === 'balanced') return { cap: lowSpec ? 0.98 : 1.12, min: 0.62, budget: lowSpec ? 2800000 : 3800000 };
+  var lowSpec = !!(profile && profile.lowSpec);
+  var igpu = !!(profile && profile.integratedGpu);
+  if (quality === 'eco') return { cap: (lowSpec || igpu) ? 0.78 : 0.88, min: 0.50, budget: (lowSpec || igpu) ? 1400000 : 1900000 };
+  if (quality === 'balanced') return { cap: (lowSpec || igpu) ? 0.92 : 1.08, min: 0.58, budget: (lowSpec || igpu) ? 2200000 : 3200000 };
   if (quality === 'ultra') return { cap: 1.75, min: 0.85, budget: 7800000 };
   return { cap: lowSpec ? 1.12 : RENDER_DPR_CAP, min: lowSpec ? 0.66 : RENDER_MIN_DPR, budget: lowSpec ? 3600000 : RENDER_PIXEL_BUDGET };
 }
 function getRenderPixelRatio() {
   var device = window.devicePixelRatio || 1;
-  if (isDeepBackgroundMode()) return Math.min(device, 0.30);
+  if (isDeepBackgroundMode() || (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode())) return Math.min(device, 0.30);
   var cssPixels = Math.max(1, innerWidth * innerHeight);
   var quality = renderQualityProfile();
   var budgetCap = Math.sqrt(quality.budget / cssPixels);
@@ -174,20 +175,31 @@ function getRenderLoadTier() {
   if (cssPixels >= 3200000 || renderPixels >= 3600000) return 1;
   return 0;
 }
-var renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
-renderer.setClearColor(0x000000, 0);
-renderer.setPixelRatio(getRenderPixelRatio());
-renderer.setSize(innerWidth, innerHeight);
-renderer.domElement.style.background = 'transparent';
-renderer.domElement.style.display = 'block';
-renderer.domElement.style.width = '100%';
-renderer.domElement.style.height = '100%';
-renderer.domElement.tabIndex = 0;
-document.getElementById('canvas-container').appendChild(renderer.domElement);
+var renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+} catch (webglErr) {
+  renderer = null;
+  if (typeof runtimeGpuDiagnosticsError !== 'undefined') {
+    runtimeGpuDiagnosticsError = String(webglErr && webglErr.message || webglErr || 'WEBGL_INIT_FAILED');
+  }
+}
+if (typeof syncRuntimeGpuProfile === 'function') syncRuntimeGpuProfile(renderer);
+if (renderer) {
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(getRenderPixelRatio());
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.domElement.style.background = 'transparent';
+  renderer.domElement.style.display = 'block';
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+  renderer.domElement.tabIndex = 0;
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+}
 
 // ============================================================
-//  相机系统 v7.1 — 分离 user offset / cinema offset
-//   - userOrbit: 用户拖拽的目标 (永久保留, 不会被电影模式覆盖)
-//   - cinemaOffset: 电影模式的微偏移 (始终叠加, 即使用户在拖)
-//   - 最终 theta = userOrbit.theta + cinemaOffset.theta
-//   - 回正按钮 / 双击屏幕: 让 userOrbit 缓慢归零
+//  Hệ thống camera v7.1 — Tách biệt user offset / cinema offset
+//   - userOrbit: Mục tiêu xoay của người dùng (lưu giữ vĩnh viễn, không bị chế độ điện ảnh ghi đè)
+//   - cinemaOffset: Độ lệch nhẹ của chế độ điện ảnh (luôn cộng dồn, ngay cả khi người dùng đang kéo)
+//   - Cuối cùng theta = userOrbit.theta + cinemaOffset.theta
+//   - Nút căn giữa / nhấp đúp màn hình: đưa userOrbit từ từ về 0

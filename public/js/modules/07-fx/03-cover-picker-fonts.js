@@ -44,7 +44,7 @@ function openCoverColorPicker(target) {
   if (!cv) {
     setVisualTintAuto();
     closeCoverColorPicker();
-    showToast('暂无封面，已切换为自动封面取色');
+    showToast('Chưa có ảnh bìa, đã chuyển sang tự động lấy màu từ bìa');
     return;
   }
   var imgSrc = '';
@@ -53,7 +53,7 @@ function openCoverColorPicker(target) {
   art.style.backgroundImage = imgSrc ? 'url("' + cssImageUrl(imgSrc) + '")' : '';
   setCoverPickerPreview(fx.visualTintColor || (stageLyrics.coverPalette && stageLyrics.coverPalette.primary) || '#9db8cf');
   renderCoverPickerSwatches();
-  if (hint) hint.textContent = '点击专辑封面任意位置取色，或使用下方推荐色。';
+  if (hint) hint.textContent = 'Nhấp vào bất kỳ vị trí nào trên ảnh bìa album để lấy màu, hoặc dùng màu gợi ý bên dưới.';
   pop.classList.add('show');
   placeFxFloatingPanel(pop, document.getElementById('visual-tint-auto-btn') || document.getElementById('visual-tint-picker') || art, { gap: 12, pad: 14 });
 }
@@ -67,7 +67,7 @@ function applyCoverPickerColor(hex) {
   setCoverPickerPreview(hex);
   if (coverColorPickerState.target === 'visualTint') {
     setVisualTintCustom(hex, true);
-    showToast('视觉主色: ' + hex.toUpperCase());
+    showToast('Màu chủ đạo thị giác: ' + hex.toUpperCase());
   }
   closeCoverColorPicker();
 }
@@ -103,10 +103,11 @@ function pickCoverColorFromArt(e) {
   var sx = Math.max(0, Math.min(cv.width - 1, Math.floor(x * cv.width)));
   var sy = Math.max(0, Math.min(cv.height - 1, Math.floor(y * cv.height)));
   try {
-    var data = cv.getContext('2d').getImageData(sx, sy, 1, 1).data;
+    var ctx = cv.getContext('2d', { willReadFrequently: true }) || cv.getContext('2d');
+    var data = ctx.getImageData(sx, sy, 1, 1).data;
     applyCoverPickerColor(rgbToHexColor(data[0], data[1], data[2]));
   } catch (err) {
-    showToast('封面取色不可用，已保留自动取色');
+    showToast('Không thể lấy màu từ ảnh bìa, đã giữ chế độ tự động lấy màu');
     setVisualTintAuto();
     closeCoverColorPicker();
   }
@@ -132,7 +133,7 @@ function setLyricFont(key) {
   refreshCurrentLyricStyle();
   saveLyricLayout({ user: true, reason: 'lyricFont' });
   pushDesktopLyricsState(true);
-  showToast('歌词字体已切换');
+  showToast('Đã chuyển phông chữ lời bài hát');
 }
 function renderCustomLyricFontButtons() {
   var grid = document.getElementById('lyric-font-grid');
@@ -146,9 +147,9 @@ function renderCustomLyricFontButtons() {
     btn.type = 'button';
     btn.dataset.font = key;
     btn.dataset.customFont = '1';
-    btn.title = font.name + ' / 点右侧小叉删除';
+    btn.title = font.name + ' / Nhấp dấu x bên phải để xóa';
     btn.style.fontFamily = lyricFontStackForKey(key);
-    btn.innerHTML = '<span>' + escHtml(font.name) + '</span><span class="font-remove" title="删除字体" onclick="removeCustomLyricFont(event,\'' + font.id + '\')">×</span>';
+    btn.innerHTML = '<span>' + escHtml(font.name) + '</span><span class="font-remove" title="Xóa phông chữ" onclick="removeCustomLyricFont(event,\'' + font.id + '\')">×</span>';
     btn.onclick = function () { setLyricFont(key); };
     if (uploadBtn) grid.insertBefore(btn, uploadBtn);
     else grid.appendChild(btn);
@@ -175,11 +176,11 @@ async function handleLyricFontFiles(files) {
   files = Array.from(files || []);
   var file = files.find(isSupportedLyricFontFile);
   if (!file) {
-    showToast('没有找到可用字体文件');
+    showToast('Không tìm thấy tệp phông chữ hợp lệ');
     return;
   }
   if (file.size > CUSTOM_LYRIC_FONT_MAX_BYTES) {
-    showToast('字体文件太大，建议小于 3.6MB');
+    showToast('Tệp phông chữ quá lớn, nên nhỏ hơn 3.6MB');
     return;
   }
   try {
@@ -194,12 +195,12 @@ async function handleLyricFontFiles(files) {
       savedAt: Date.now()
     });
     if (!record) {
-      showToast('字体文件读取失败');
+      showToast('Đọc tệp phông chữ thất bại');
       return;
     }
     var loaded = await registerCustomLyricFont(record);
     if (!loaded) {
-      showToast('字体加载失败，请换一个字体文件');
+      showToast('Tải phông chữ thất bại, hãy thử tệp khác');
       return;
     }
     customLyricFonts = [record].concat((customLyricFonts || []).filter(function (item) {
@@ -208,10 +209,10 @@ async function handleLyricFontFiles(files) {
     var saved = saveCustomLyricFonts();
     updateLyricFontControls();
     setLyricFont(customLyricFontKey(record.id));
-    showToast(saved ? '歌词字体已上传' : '字体已临时加载，文件过大无法保存');
+    showToast(saved ? 'Đã tải lên phông chữ lời bài hát' : 'Đã nạp tạm thời phông chữ, tệp quá lớn nên không thể lưu');
   } catch (e) {
     console.warn('[LyricFont] upload failed', e);
-    showToast('字体上传失败');
+    showToast('Tải lên phông chữ thất bại');
   }
 }
 function removeCustomLyricFont(event, id) {
@@ -229,7 +230,7 @@ function removeCustomLyricFont(event, id) {
   refreshCurrentLyricStyle();
   saveLyricLayout({ user: true, reason: 'lyricFontRemove' });
   pushDesktopLyricsState(true);
-  showToast('已删除上传字体');
+  showToast('Đã xóa phông chữ đã tải lên');
 }
 function currentLyricPaletteSource() {
   return fx.lyricColorMode === 'custom'
@@ -271,7 +272,7 @@ function setLyricGlowCustom(color, silent) {
   updateLyricGlowControls();
   saveLyricLayout({ syncDisk: true, user: true, reason: 'lyricGlowColor' });
   pushDesktopLyricsState(true);
-  if (!silent) showToast('溢光颜色: ' + fx.lyricGlowColor.toUpperCase());
+  if (!silent) showToast('Màu hào quang: ' + fx.lyricGlowColor.toUpperCase());
 }
 function setLyricColorAuto() {
   fx.lyricColorMode = 'auto';
@@ -281,7 +282,7 @@ function setLyricColorAuto() {
   updateLyricGlowControls();
   saveLyricLayout({ syncDisk: true, user: true, reason: 'lyricColorAuto' });
   pushDesktopLyricsState(true);
-  showToast('歌词颜色: 封面取色');
+  showToast('Màu lời bài hát: Lấy từ ảnh bìa');
 }
 function setLyricColorCustom(color, silent) {
   fx.lyricColorMode = 'custom';
@@ -292,7 +293,7 @@ function setLyricColorCustom(color, silent) {
   updateLyricGlowControls();
   saveLyricLayout({ syncDisk: true, user: true, reason: 'lyricColorCustom' });
   pushDesktopLyricsState(true);
-  if (!silent) showToast('歌词颜色: ' + fx.lyricColor.toUpperCase());
+  if (!silent) showToast('Màu lời bài hát: ' + fx.lyricColor.toUpperCase());
 }
 function setLyricColorPreset(i) {
   var p = lyricColorPresets[i];
@@ -306,7 +307,7 @@ function setLyricHighlightAuto() {
   updateLyricGlowControls();
   saveLyricLayout({ syncDisk: true, user: true, reason: 'lyricHighlightAuto' });
   pushDesktopLyricsState(true);
-  showToast('高亮颜色: 跟随歌词');
+  showToast('Màu tô sáng: Theo lời bài hát');
 }
 function setLyricHighlightCustom(color, silent) {
   fx.lyricHighlightMode = 'custom';
@@ -316,5 +317,5 @@ function setLyricHighlightCustom(color, silent) {
   updateLyricGlowControls();
   saveLyricLayout({ syncDisk: true, user: true, reason: 'lyricHighlightCustom' });
   pushDesktopLyricsState(true);
-  if (!silent) showToast('高亮颜色: ' + fx.lyricHighlightColor.toUpperCase());
+  if (!silent) showToast('Màu tô sáng: ' + fx.lyricHighlightColor.toUpperCase());
 }

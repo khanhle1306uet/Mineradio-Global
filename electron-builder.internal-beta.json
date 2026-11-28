@@ -69,7 +69,7 @@
     "uninstallerSidebar": "build/installerSidebar.bmp",
     "installerHeader": "build/installerHeader.bmp",
     "include": "build/installer-internal-beta.nsh",
-    "artifactName": "Mineradio_Beat-v${version}-灰度内测版-Setup.${ext}"
+    "artifactName": "Mineradio_Beat-v${version}-InternalBeta-Setup.${ext}"
   },
   "publish": null
 }
