@@ -382,7 +382,7 @@
     "Kệ 3D": "3D 歌单架",
     "Hệ thống": "系统",
     "Tìm tính năng bảng điều khiển thị giác": "搜索视觉控制台功能",
-    "Tìm tính năng, vd: hạt, bộ đệm, lời": "搜索功能，如：粒子、缓存、歌词",
+    "Tìm tính năng, vd: hạt, bộ đệm, lời": "搜索效果与设置...",
     "Hoàn tác": "撤销",
     "Hoàn tác bước trước": "撤销上一步",
     "Lịch sử": "历史",
@@ -1436,6 +1436,12 @@
     "Khám phá bảng xếp hạng các nền tảng": "探索各平台排行榜",
     "Nhấn để phát ngay": "点击立即播放",
     "Đang tải gợi ý trực tiếp": "正在加载实时推荐",
-    "Đang dùng dữ liệu ngoại tuyến": "正在使用离线数据"
+    "Đang dùng dữ liệu ngoại tuyến": "正在使用离线数据",
+    "mục · Nhạc cục bộ & Danh sách phát": "项 · 本地与歌单",
+    "Bài hát chưa rõ": "未知歌曲",
+    "Gợi ý Mineradio": "Mineradio 推荐",
+    "Spotify · Tự động khớp luồng phát": "Spotify · 自动匹配音源",
+    "Bật chế độ DIY Player để mở bảng điều khiển thị giác": "请开启 DIY Player 模式以打开视觉控制台",
+    "Bật chế độ DIY Player để mở bảng điều khiển hiệu ứng": "请开启 DIY Player 模式以打开效果控制台"
   }
 }

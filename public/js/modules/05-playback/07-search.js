@@ -757,21 +757,30 @@ function songVipTagHtml(song) {
   return songRequiresVip(song) ? '<span class="tag-vip">VIP</span>' : '';
 }
 function searchResultMetaText(song) {
+  var tr = typeof translateUiText === 'function' ? translateUiText : function (s) { return s; };
   var bits = [];
-  if (song.artist) bits.push(song.artist);
-  if (song.album) bits.push(song.album);
-  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push('Spotify · Tự động khớp luồng phát');
+  var artist = String(song && song.artist || '').trim();
+  var album = String(song && song.album || '').trim();
+  if (artist) bits.push(artist);
+  if (album && (!artist || (album.toLowerCase() !== artist.toLowerCase() && artist.toLowerCase().indexOf(album.toLowerCase()) !== 0))) {
+    bits.push(album);
+  }
+  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push(tr('Spotify · Tự động khớp luồng phát'));
   return bits.join('  ·  ') || songSourceLabel(song);
 }
 function searchResultMetaHtml(song, index) {
   song = song || {};
+  var tr = typeof translateUiText === 'function' ? translateUiText : function (s) { return s; };
   var artist = String(song.artist || '').trim();
+  var album = String(song.album || '').trim();
   var bits = [];
-  if (song.album) bits.push(song.album);
-  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push('Spotify · Tự động khớp luồng phát');
+  if (album && (!artist || (album.toLowerCase() !== artist.toLowerCase() && artist.toLowerCase().indexOf(album.toLowerCase()) !== 0))) {
+    bits.push(album);
+  }
+  if (songProviderKey(song) === 'spotify' && !song.playable) bits.push(tr('Spotify · Tự động khớp luồng phát'));
   var tail = bits.length ? (' · ' + escHtml(bits.join('  ·  '))) : '';
-  if (!artist) return escHtml(searchResultMetaText(song));
-  return '<button class="search-artist-link" type="button" onclick="event.stopPropagation();openSearchResultArtist(' + index + ')">' + escHtml(artist) + '</button>' + tail;
+  if (!artist) return '<span class="search-meta-tail">' + escHtml(searchResultMetaText(song)) + '</span>';
+  return '<button class="search-artist-link" type="button" onclick="event.stopPropagation();openSearchResultArtist(' + index + ')">' + escHtml(artist) + '</button>' + (tail ? ('<span class="search-meta-tail">' + tail + '</span>') : '');
 }
 function openSearchResultArtist(index) {
   var song = playlist && playlist[index];

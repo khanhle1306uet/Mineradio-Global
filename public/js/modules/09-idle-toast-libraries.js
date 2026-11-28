@@ -575,7 +575,7 @@ var toastTimer = null;
 function showToast(msg) {
   var t = document.getElementById('toast');
   if (!t) return;
-  t.textContent = msg;
+  t.textContent = typeof translateUiText === 'function' ? translateUiText(msg) : msg;
   t.classList.remove('show');
   void t.offsetWidth;
   t.classList.add('show');

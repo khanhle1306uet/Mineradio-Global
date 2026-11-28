@@ -382,7 +382,7 @@
     "Kệ 3D": "Estante 3D",
     "Hệ thống": "Sistema",
     "Tìm tính năng bảng điều khiển thị giác": "Buscar controles de la consola visual",
-    "Tìm tính năng, vd: hạt, bộ đệm, lời": "Buscar ajustes, ej. partículas, caché, letras",
+    "Tìm tính năng, vd: hạt, bộ đệm, lời": "Buscar controles FX...",
     "Hoàn tác": "Deshacer",
     "Hoàn tác bước trước": "Deshacer paso anterior",
     "Lịch sử": "Historial",
@@ -1436,6 +1436,12 @@
     "Khám phá bảng xếp hạng các nền tảng": "Explorar listas de plataformas",
     "Nhấn để phát ngay": "Haz clic para reproducir",
     "Đang tải gợi ý trực tiếp": "Cargando recomendaciones en vivo",
-    "Đang dùng dữ liệu ngoại tuyến": "Usando datos sin conexión"
+    "Đang dùng dữ liệu ngoại tuyến": "Usando datos sin conexión",
+    "mục · Nhạc cục bộ & Danh sách phát": "elementos · Local y listas",
+    "Bài hát chưa rõ": "Pista desconocida",
+    "Gợi ý Mineradio": "Selección Mineradio",
+    "Spotify · Tự động khớp luồng phát": "Spotify · Transmisión automática",
+    "Bật chế độ DIY Player để mở bảng điều khiển thị giác": "Activa el modo DIY Player para abrir la consola de efectos visuales",
+    "Bật chế độ DIY Player để mở bảng điều khiển hiệu ứng": "Activa el modo DIY Player para abrir la consola de efectos"
   }
 }

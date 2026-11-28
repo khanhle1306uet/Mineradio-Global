@@ -364,9 +364,16 @@ html.desktop-shell-root body {
   background: transparent
 }
 
+html,
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale
+}
+
 :root {
-  --font-sans: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "JetBrains Mono", "Geist Mono", "SF Mono", ui-monospace, monospace;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, ui-monospace, monospace;
   --fc-bg: #08090B;
   --fc-paper: #0E1014;
   --fc-ink: #E8ECEF;
@@ -2106,29 +2113,43 @@ body.empty-home-active.diy-mode #search-area:not(.has-results) #search-mode-tabs
 }
 
 .search-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   font-size: 11px;
-  font-weight: 300;
-  color: rgba(255, 255, 255, 0.35);
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.48);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis
 }
 
 .search-artist-link {
-  display: inline-flex;
-  max-width: 48%;
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
   vertical-align: baseline;
   border: 0;
   background: transparent;
-  color: rgba(var(--fc-accent-rgb), .78);
+  color: rgba(var(--fc-accent-rgb), .82);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   padding: 0;
-  margin: 0 3px 0 0;
+  margin: 0;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis
+}
+
+.search-meta-tail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
 }
 
 .search-artist-link:hover {
@@ -2168,13 +2189,38 @@ body.empty-home-active.diy-mode #search-area:not(.has-results) #search-mode-tabs
   height: 16px;
   padding: 0 6px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .12);
-  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .065);
+  color: rgba(238, 245, 255, .92);
   font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: .55px;
+  font-weight: 700;
+  letter-spacing: .45px;
   line-height: 1;
   flex-shrink: 0
+}
+
+.tag-source.ytmusic {
+  color: #ffd9e0;
+  border-color: rgba(255, 78, 106, .38);
+  background: rgba(255, 78, 106, .12)
+}
+
+.tag-source.soundcloud {
+  color: #ffe2c8;
+  border-color: rgba(255, 136, 51, .38);
+  background: rgba(255, 136, 51, .12)
+}
+
+.tag-source.nct {
+  color: #d0ecff;
+  border-color: rgba(56, 178, 255, .42);
+  background: rgba(56, 178, 255, .13)
+}
+
+.tag-source.local {
+  color: #e2effa;
+  border-color: rgba(157, 184, 207, .38);
+  background: rgba(157, 184, 207, .12)
 }
 
 .tag-source.netease {
@@ -2277,6 +2323,18 @@ body.empty-home-active.diy-mode #search-area:not(.has-results) #search-mode-tabs
 
 .search-result.spotify-source:hover {
   background: rgba(30, 215, 96, .052)
+}
+
+.search-result.ytmusic-source:hover {
+  background: rgba(255, 78, 106, .052)
+}
+
+.search-result.soundcloud-source:hover {
+  background: rgba(255, 136, 51, .052)
+}
+
+.search-result.nct-source:hover {
+  background: rgba(56, 178, 255, .052)
 }
 
 .search-result.netease-source:hover {
@@ -2444,8 +2502,8 @@ body.simple-mode .mini-queue-popover {
   z-index: 4;
   left: 50%;
   top: 158px;
-  bottom: 58px;
-  width: min(1240px, calc(100vw - 72px));
+  bottom: 78px;
+  width: min(1180px, calc(100vw - 144px));
   transform: translateX(-50%) translateY(18px) scale(.992);
   opacity: 0;
   pointer-events: none;
@@ -2540,8 +2598,8 @@ body.home-wallpaper-preview #canvas-container {
 .home-kicker {
   grid-column: 1;
   font-size: 10px;
-  font-weight: 780;
-  letter-spacing: .18em;
+  font-weight: 600;
+  letter-spacing: .14em;
   color: color-mix(in srgb, var(--home-accent) 62%, rgba(255, 255, 255, .36));
   text-transform: uppercase;
   margin-bottom: 14px
@@ -2550,9 +2608,9 @@ body.home-wallpaper-preview #canvas-container {
 .home-title {
   grid-column: 1;
   font-size: clamp(34px, 4.6vw, 58px);
-  line-height: .98;
-  font-weight: 760;
-  letter-spacing: 0;
+  line-height: 1.06;
+  font-weight: 600;
+  letter-spacing: -.025em;
   color: rgba(255, 255, 255, .98);
   max-width: 380px;
   text-shadow: 0 10px 36px rgba(0, 0, 0, .26)
@@ -2998,8 +3056,8 @@ body.empty-home-active .home-visual {
 
 .home-card-label {
   font-size: 10px;
-  font-weight: 760;
-  letter-spacing: .14em;
+  font-weight: 600;
+  letter-spacing: .12em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--tone-a) 70%, #fff);
   margin-bottom: 8px;
@@ -3007,12 +3065,17 @@ body.empty-home-active .home-visual {
 }
 
 .home-card-title {
-  font-size: 19px;
-  font-weight: 780;
-  line-height: 1.16;
-  letter-spacing: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -.015em;
   color: rgba(255, 255, 255, .96);
-  max-width: 70%
+  max-width: calc(100% - 112px);
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden
 }
 
 .home-card-sub {
@@ -3020,17 +3083,22 @@ body.empty-home-active .home-visual {
   font-size: 11.5px;
   line-height: 1.45;
   color: rgba(255, 255, 255, .55);
-  max-width: 70%
+  max-width: calc(100% - 112px);
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden
 }
 
 .home-card-art {
   position: absolute;
   z-index: 1;
-  right: 13px;
-  bottom: 13px;
-  width: 108px;
-  height: 108px;
-  border-radius: 24px;
+  right: 12px;
+  bottom: 12px;
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--tone-a) 78%, #14141a), color-mix(in srgb, var(--tone-b) 68%, #09090d));
   background-size: cover;
   background-position: center;
@@ -3268,15 +3336,15 @@ body.empty-home-active .home-visual {
   }
 
   .home-card-title {
-    font-size: 16.5px;
-    max-width: 66%
+    font-size: 15.5px;
+    max-width: calc(100% - 88px)
   }
 
   .home-card-sub {
     margin-top: 6px;
     font-size: 10.8px;
     line-height: 1.34;
-    max-width: 64%;
+    max-width: calc(100% - 88px);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -3284,11 +3352,11 @@ body.empty-home-active .home-visual {
   }
 
   .home-card-art {
-    right: 11px;
-    bottom: 11px;
-    width: 80px;
-    height: 80px;
-    border-radius: 18px
+    right: 10px;
+    bottom: 10px;
+    width: 74px;
+    height: 74px;
+    border-radius: 16px
   }
 
   .home-card-art:not(.has-cover)::before {
@@ -3318,8 +3386,8 @@ body.empty-home-active .home-visual {
 
 @media (max-height:760px) {
   #empty-home {
-    top: 132px;
-    bottom: 44px
+    top: 126px;
+    bottom: 78px
   }
 
   .empty-home-shell {
@@ -3368,13 +3436,14 @@ body.empty-home-active .home-visual {
   }
 
   .home-card-title {
-    font-size: 17px
+    font-size: 16px;
+    max-width: calc(100% - 98px)
   }
 
   .home-card-art {
-    width: 92px;
-    height: 92px;
-    border-radius: 21px
+    width: 84px;
+    height: 84px;
+    border-radius: 19px
   }
 
   .home-tile {
@@ -7936,9 +8005,9 @@ body.login-guide-active #login-guide-canvas {
 .login-easter-egg-wish h1 {
   margin: 0 0 28px;
   color: rgba(255, 255, 255, .96);
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(42px, 6vw, 58px);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: .16em;
   text-indent: .16em;
@@ -7990,9 +8059,9 @@ body.login-guide-active #login-guide-canvas {
   background: rgba(255, 255, 255, .035);
   color: rgba(255, 255, 255, .94);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .055), 0 12px 28px rgba(0, 0, 0, .16);
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 700;
   transition: border-color .22s ease, background .22s ease, transform .22s ease, color .22s ease
 }
 
@@ -8097,7 +8166,7 @@ body.login-guide-active #login-guide-canvas {
   justify-content: center;
   gap: .06em;
   color: #fff;
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", monospace;
+  font-family: var(--font-sans);
   font-size: clamp(72px, 9.4vw, 132px);
   font-weight: 900;
   line-height: 1;
@@ -8270,9 +8339,9 @@ body.login-guide-active #login-guide-canvas {
 
 .login-easter-achievement-copy small {
   color: #ffd85a;
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: .12em
 }
@@ -8280,9 +8349,9 @@ body.login-guide-active #login-guide-canvas {
 .login-easter-achievement-copy b {
   overflow: hidden;
   color: #fff;
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", monospace;
+  font-family: var(--font-mono);
   font-size: 17px;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: .1em;
   text-overflow: ellipsis;
@@ -8500,8 +8569,8 @@ body.login-guide-active #login-guide-canvas {
   border-radius: 9px;
   background: rgba(92, 25, 31, .28);
   color: rgba(255, 226, 226, .78);
-  font: 700 11px/1 "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", sans-serif;
-  letter-spacing: .05em;
+  font: 600 11px/1 var(--font-sans);
+  letter-spacing: .04em;
   cursor: pointer;
   transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, opacity .18s ease
 }
@@ -10958,7 +11027,7 @@ body.login-guide-active #login-guide-canvas {
   background: rgba(255, 255, 255, .045);
   color: rgba(255, 255, 255, .92);
   padding: 13px 14px;
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   font-size: 12.5px;
   line-height: 1.65;
   outline: none;
@@ -11799,6 +11868,19 @@ body.desktop-shell.diy-mode.controls-visible #fx-fab {
   bottom: 126px
 }
 
+body.controls-visible #fx-panel,
+body.desktop-shell.diy-mode.controls-visible #fx-panel {
+  bottom: 190px;
+  max-height: min(560px, calc(100dvh - 246px))
+}
+
+body.empty-home-active #fx-fab {
+  right: 18px;
+  bottom: 18px;
+  width: 46px;
+  height: 46px
+}
+
 body.desktop-shell.diy-mode #bottom-bar,
 body.desktop-shell.diy-mode #bottom-bar.stage-mode {
   left: 50%;
@@ -11815,8 +11897,22 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
     padding: 14px 14px 28px
   }
 
+  body.controls-visible #fx-panel,
+  body.desktop-shell.diy-mode.controls-visible #fx-panel {
+    top: 68px;
+    bottom: 174px;
+    max-height: calc(100dvh - 242px)
+  }
+
   body.desktop-shell.diy-mode #fx-fab {
     bottom: 22px
+  }
+
+  body.empty-home-active #fx-fab {
+    right: 18px;
+    bottom: 18px;
+    width: 46px;
+    height: 46px
   }
 
   body.desktop-shell.diy-mode #fx-fab-hide-btn {
@@ -12111,9 +12207,9 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 
 .preset-card[data-preset="6"] .pc-name,
 .preset-card[data-preset="6"] .pc-desc {
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "SimHei", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
-  font-weight: 800;
-  letter-spacing: .4px
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: .3px
 }
 
 .preset-card[data-preset="6"] .pc-name {
@@ -12123,15 +12219,15 @@ body.desktop-shell.diy-mode #bottom-bar.stage-mode {
 .preset-card[data-preset="6"] .pc-desc {
   font-size: 10.5px;
   color: rgba(255, 255, 255, .52);
-  font-weight: 700
+  font-weight: 500
 }
 
 .preset-card[data-preset="6"] .pc-yui7w {
   color: #3257f7;
-  font-family: "Be Vietnam Pro", "Inter", "Noto Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
-  font-weight: 900;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-style: italic;
-  letter-spacing: .7px
+  letter-spacing: .5px
 }
 
 .preset-card[data-preset="6"] .pc-icon {
@@ -17620,8 +17716,8 @@ body.panel-reordering .mini-queue-item.is-reordering {
 
 #empty-home .daily-review-date {
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .15em;
+  font-weight: 600;
+  letter-spacing: .14em;
   color: rgba(255, 255, 255, .62);
   text-transform: uppercase
 }
@@ -17629,18 +17725,19 @@ body.panel-reordering .mini-queue-item.is-reordering {
 #empty-home .daily-review-time {
   margin-top: 7px;
   font-size: clamp(42px, 5vw, 68px);
-  font-weight: 760;
+  font-weight: 600;
   line-height: 1;
+  letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 12px 38px rgba(0, 0, 0, .54)
 }
 
 #empty-home .daily-review-quote {
   margin-top: 24px;
-  font-size: clamp(21px, 2.2vw, 34px);
-  font-weight: 760;
-  line-height: 1.36;
-  letter-spacing: .01em;
+  font-size: clamp(20px, 2.05vw, 32px);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -.01em;
   text-shadow: 0 8px 34px rgba(0, 0, 0, .68)
 }
 
@@ -17664,7 +17761,7 @@ body.panel-reordering .mini-queue-item.is-reordering {
   border-radius: 999px;
   background: rgba(0, 0, 0, .26);
   color: rgba(255, 255, 255, .78);
-  font: 700 11px inherit;
+  font: 600 11px var(--font-sans);
   cursor: pointer;
   backdrop-filter: blur(12px)
 }
@@ -17677,7 +17774,7 @@ body.panel-reordering .mini-queue-item.is-reordering {
 #empty-home .home-grid.home-quick-grid {
   grid-column: 2;
   grid-row: 1;
-  grid-template-columns: minmax(320px, 1.75fr) repeat(3, minmax(145px, 1fr));
+  grid-template-columns: minmax(300px, 1.75fr) repeat(3, minmax(135px, 1fr));
   grid-auto-flow: row;
   align-items: stretch;
   gap: 13px;
@@ -17685,40 +17782,56 @@ body.panel-reordering .mini-queue-item.is-reordering {
 }
 
 #empty-home .home-grid.home-quick-grid .home-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
   min-height: 158px;
   height: auto;
-  padding: 20px
+  padding: 18px
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-featured {
-  min-height: 176px
+  min-height: 176px;
+  padding: 18px 124px 18px 18px
+}
+
+#empty-home .home-grid.home-quick-grid .home-card-featured .home-card-label {
+  max-width: 100%
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-title {
-  max-width: calc(100% - 142px);
-  font-size: 24px
+  max-width: 100%;
+  font-size: clamp(16.5px, 1.5vw, 21px);
+  line-height: 1.24
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-sub {
-  max-width: calc(100% - 142px);
-  font-size: 12.5px
+  max-width: 100%;
+  font-size: 12px
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-art {
-  right: 20px;
-  bottom: 20px;
-  width: 126px;
-  height: 126px;
-  border-radius: 26px
+  right: 16px;
+  bottom: 16px;
+  width: 92px;
+  height: 92px;
+  border-radius: 22px
+}
+
+#empty-home .home-grid.home-quick-grid .home-card-quick .home-card-label {
+  max-width: 100%
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-quick .home-card-title {
-  max-width: calc(100% - 78px);
-  font-size: 18px
+  max-width: 100%;
+  font-size: 15.5px;
+  line-height: 1.24;
+  -webkit-line-clamp: 2
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-quick .home-card-sub {
-  max-width: calc(100% - 74px);
+  max-width: calc(100% - 62px);
   display: -webkit-box;
   overflow: hidden;
   font-size: 10.5px;
@@ -17728,11 +17841,11 @@ body.panel-reordering .mini-queue-item.is-reordering {
 }
 
 #empty-home .home-grid.home-quick-grid .home-card-quick .home-card-art {
-  right: 14px;
-  bottom: 14px;
-  width: 70px;
-  height: 70px;
-  border-radius: 18px
+  right: 12px;
+  bottom: 12px;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px
 }
 
 #empty-home .home-insight-rail {
@@ -17806,8 +17919,8 @@ body.panel-reordering .mini-queue-item.is-reordering {
 
 #empty-home .home-insight-kicker {
   font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: .18em;
+  font-weight: 600;
+  letter-spacing: .16em;
   color: rgba(var(--fc-accent-rgb), .82)
 }
 
@@ -17816,7 +17929,7 @@ body.panel-reordering .mini-queue-item.is-reordering {
   border: 0;
   background: transparent;
   color: rgba(255, 255, 255, .42);
-  font: 700 10px inherit;
+  font: 600 10px var(--font-sans);
   cursor: pointer
 }
 
@@ -17843,8 +17956,8 @@ body.panel-reordering .mini-queue-item.is-reordering {
 #empty-home .home-listen-value {
   display: block;
   overflow: hidden;
-  font-size: 21px;
-  font-weight: 780;
+  font-size: clamp(14px, 1.25vw, 17.5px);
+  font-weight: 600;
   line-height: 1.05;
   color: rgba(255, 255, 255, .96);
   white-space: nowrap;
@@ -17902,8 +18015,8 @@ body.panel-reordering .mini-queue-item.is-reordering {
   display: block;
   overflow: hidden;
   margin-top: 8px;
-  font-size: 17px;
-  font-weight: 760;
+  font-size: 16.5px;
+  font-weight: 600;
   color: rgba(255, 255, 255, .96);
   white-space: nowrap;
   text-overflow: ellipsis
@@ -17947,8 +18060,8 @@ body.panel-reordering .mini-queue-item.is-reordering {
 #empty-home .home-ranking-entry-title {
   display: block;
   margin-top: 7px;
-  font-size: 18px;
-  font-weight: 790;
+  font-size: 17.5px;
+  font-weight: 600;
   color: rgba(255, 255, 255, .97)
 }
 
@@ -18091,8 +18204,8 @@ body.panel-reordering .mini-queue-item.is-reordering {
 #empty-home .home-discovery-title {
   display: block;
   margin-top: 7px;
-  font-size: 17px;
-  font-weight: 790;
+  font-size: 16.5px;
+  font-weight: 600;
   color: rgba(255, 255, 255, .96)
 }
 
@@ -18163,7 +18276,7 @@ body.panel-reordering .mini-queue-item.is-reordering {
 
 #empty-home .home-discovery-song-name {
   font-size: 12px;
-  font-weight: 760
+  font-weight: 600
 }
 
 #empty-home .home-discovery-song-artist {
@@ -18207,29 +18320,42 @@ body.panel-reordering .mini-queue-item.is-reordering {
 
 @media (min-width:761px) and (max-width:1500px) {
   #empty-home .home-grid.home-quick-grid {
-    grid-template-columns: minmax(250px, 1.55fr) repeat(3, minmax(110px, 1fr))
+    grid-template-columns: minmax(245px, 1.55fr) repeat(3, minmax(110px, 1fr))
   }
 
   #empty-home .home-grid.home-quick-grid .home-card-featured {
-    grid-column: auto
+    grid-column: auto;
+    padding: 16px 104px 16px 16px
+  }
+
+  #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-art {
+    right: 14px;
+    bottom: 14px;
+    width: 78px;
+    height: 78px;
+    border-radius: 19px
   }
 
   #empty-home .home-grid.home-quick-grid .home-card-quick {
-    min-height: 142px;
-    padding: 16px
+    min-height: 150px;
+    padding: 15px
   }
 
   #empty-home .home-grid.home-quick-grid .home-card-quick .home-card-title {
-    max-width: calc(100% - 62px);
-    font-size: 16px
+    max-width: 100%;
+    font-size: 15px
+  }
+
+  #empty-home .home-grid.home-quick-grid .home-card-quick .home-card-sub {
+    max-width: calc(100% - 58px)
   }
 
   #empty-home .home-grid.home-quick-grid .home-card-quick .home-card-art {
     right: 11px;
     bottom: 11px;
-    width: 58px;
-    height: 58px;
-    border-radius: 15px
+    width: 48px;
+    height: 48px;
+    border-radius: 13px
   }
 
   #empty-home .home-insight-card,
@@ -18243,31 +18369,32 @@ body.panel-reordering .mini-queue-item.is-reordering {
     grid-template-columns: repeat(2, minmax(0, 1fr))
   }
 
-  #empty-home .home-grid.home-quick-grid .home-card-featured {
-    grid-column: auto;
-    min-height: 126px
-  }
-
   #empty-home .home-grid.home-quick-grid .home-card {
-    min-height: 116px;
+    min-height: 122px;
     padding: 14px
   }
 
+  #empty-home .home-grid.home-quick-grid .home-card-featured {
+    grid-column: auto;
+    min-height: 132px;
+    padding: 14px 102px 14px 14px
+  }
+
   #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-title {
-    max-width: calc(100% - 104px);
-    font-size: 20px
+    max-width: 100%;
+    font-size: 17px
   }
 
   #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-sub {
-    max-width: calc(100% - 104px)
+    max-width: 100%
   }
 
   #empty-home .home-grid.home-quick-grid .home-card-featured .home-card-art {
-    right: 14px;
-    bottom: 14px;
-    width: 92px;
-    height: 92px;
-    border-radius: 21px
+    right: 12px;
+    bottom: 12px;
+    width: 72px;
+    height: 72px;
+    border-radius: 17px
   }
 }
 
@@ -19169,7 +19296,7 @@ body.ultra-lite-2d #ultra-lite-stage {
   gap: 16px;
   padding: 28px 24px;
   background: radial-gradient(circle at 50% 38%, rgba(28, 34, 52, 0.72), #0b0d14 72%);
-  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-family: var(--font-sans);
   text-align: center;
   pointer-events: none
 }
@@ -19193,18 +19320,18 @@ body.ultra-lite-2d.splash-active #ultra-lite-stage {
 #ultra-lite-title {
   max-width: min(760px, 88vw);
   margin: 0;
-  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: #f6f8fc
 }
 
 #ultra-lite-artist {
   max-width: min(680px, 84vw);
   margin-top: -8px;
-  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 500;
   color: rgba(226, 232, 244, 0.62)
@@ -19213,17 +19340,18 @@ body.ultra-lite-2d.splash-active #ultra-lite-stage {
 #ultra-lite-lyric-active {
   max-width: min(840px, 90vw);
   margin-top: 8px;
-  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(22px, 2.8vw, 34px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
+  letter-spacing: -0.02em;
   color: #ffffff;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45)
 }
 
 #ultra-lite-lyric-next {
   max-width: min(760px, 86vw);
-  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(15px, 1.7vw, 20px);
   font-weight: 500;
   line-height: 1.4;

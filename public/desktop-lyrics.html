@@ -4,14 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Mineradio Desktop Lyrics</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <style>
     :root{
       --lyric-primary:#f6fdff;
       --lyric-secondary:#a8f6ff;
       --lyric-highlight:#fff0b8;
       --lyric-glow:#9cffdf;
-      --lyric-font:"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,sans-serif;
-      --lyric-weight:900;
+      --lyric-font:"Plus Jakarta Sans","Inter","Segoe UI","Yu Gothic UI","Malgun Gothic","Microsoft YaHei",sans-serif;
+      --lyric-weight:700;
       --lyric-letter-spacing:0px;
       --lyric-line-height:1;
       --lyric-size:58px;
@@ -137,7 +140,7 @@
       border:1px solid color-mix(in srgb,var(--lyric-glow) 58%,rgba(255,255,255,.36));
       background:rgba(4,6,10,.44);
       color:rgba(255,255,255,.84);
-      font:800 12px/1 "Be Vietnam Pro","Inter","Noto Sans","Segoe UI",sans-serif;
+      font:600 12px/1 "Plus Jakarta Sans","Inter","Segoe UI","Yu Gothic UI","Malgun Gothic","Microsoft YaHei",sans-serif;
       text-shadow:0 1px 10px rgba(0,0,0,.55);
       box-shadow:0 0 20px color-mix(in srgb,var(--lyric-glow) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.16);
       opacity:0;
@@ -167,7 +170,7 @@
       padding:0 0 1px 9px;
       background:transparent;
       color:rgba(255,255,255,.82);
-      font:800 12px/1 "Be Vietnam Pro","Inter","Noto Sans","Segoe UI",sans-serif;
+      font:600 12px/1 "Plus Jakarta Sans","Inter","Segoe UI","Yu Gothic UI","Malgun Gothic","Microsoft YaHei",sans-serif;
       cursor:pointer;
       text-shadow:0 0 12px var(--lyric-primary);
       -webkit-app-region:no-drag;
@@ -226,9 +229,9 @@
       playbackTime:0,playbackDuration:0,playbackRate:1,playbackReceivedAt:0,beatMapKey:'',
       size:1,opacity:.92,clickThrough:true,lyricGlowParticles:false,cinema:true,highlightFollow:false,frameRate:60,
       lyricGlow:true,lyricGlowBeat:true,lyricGlowStrength:.35,highBloom:0,beatGlow:0,beatPulse:0,bass:0,feather:.055,
-      fontFamily:'"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,sans-serif',
+      fontFamily:'"Plus Jakarta Sans","Inter","Segoe UI","Yu Gothic UI","Malgun Gothic","Microsoft YaHei",sans-serif',
       customFont:null,
-      fontWeight:900,letterSpacing:0,lineHeight:1,lyricScale:1,
+      fontWeight:700,letterSpacing:0,lineHeight:1,lyricScale:1,
       colors:{primary:'#f6fdff',secondary:'#a8f6ff',highlight:'#fff0b8',glow:'#9cffdf'},
       displayColors:{primary:'#f6fdff',secondary:'#a8f6ff',highlight:'#fff0b8',glow:'#9cffdf'}
     };
@@ -824,7 +827,7 @@
       setRootVar('--lyric-edge', 'rgba(4,6,12,.42)');
       setRootVar('--lyric-drop', colorWithAlpha(state.displayColors.primary, .26));
       setRootVar('--lyric-drop-paused', colorWithAlpha(state.displayColors.primary, .18));
-      setRootVar('--lyric-font', state.fontFamily || '"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,sans-serif');
+      setRootVar('--lyric-font', state.fontFamily || '"Plus Jakarta Sans","Inter","Segoe UI","Yu Gothic UI","Malgun Gothic","Microsoft YaHei",sans-serif');
       setRootVar('--lyric-weight', String(state.fontWeight));
       setRootVar('--lyric-line-height', String(state.lineHeight));
       setRootVar('--lyric-feather', (state.feather * 100).toFixed(2) + '%');

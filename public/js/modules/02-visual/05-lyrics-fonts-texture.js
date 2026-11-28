@@ -92,20 +92,20 @@ function normalizeLyricFontKey(value) {
 function lyricFontStackForKey(key) {
   key = normalizeLyricFontKey(key);
   var customFont = customLyricFontRecordForKey(key);
-  if (customFont) return quotedCssFontFamily(customFont.family) + ',"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,"Noto Sans SC",sans-serif';
-  if (key === 'hei') return '"Be Vietnam Pro","Noto Sans","Segoe UI","Noto Sans SC",sans-serif';
+  if (customFont) return quotedCssFontFamily(customFont.family) + ',"Plus Jakarta Sans","Inter","Segoe UI",Arial,"Microsoft YaHei",sans-serif';
+  if (key === 'hei') return '"Plus Jakarta Sans","Inter","Segoe UI","Yu Gothic UI","Malgun Gothic","Microsoft YaHei",sans-serif';
   if (key === 'song') return '"Noto Serif","Source Han Serif SC","Noto Serif SC",Georgia,serif';
-  if (key === 'bold-song') return '"Noto Serif","Playfair Display",Georgia,"Source Han Serif SC Heavy","Source Han Serif SC","Noto Serif SC Black","Noto Serif SC","STZhongsong","SimSun",serif';
-  if (key === 'stone-song') return '"Noto Serif","Playfair Display",Georgia,"FZYaSongS-B-GB","FZCuSong-B09S","Source Han Serif SC Heavy","Noto Serif SC Black","STZhongsong","SimSun",serif';
+  if (key === 'bold-song') return '"Noto Serif","Cormorant Garamond","Playfair Display",Georgia,"Source Han Serif SC Heavy","Source Han Serif SC","Noto Serif SC Black","Noto Serif SC","STZhongsong","SimSun",serif';
+  if (key === 'stone-song') return '"Noto Serif","Cormorant Garamond","Playfair Display",Georgia,"FZYaSongS-B-GB","FZCuSong-B09S","Source Han Serif SC Heavy","Noto Serif SC Black","STZhongsong","SimSun",serif';
   if (key === 'kai-song') return '"Noto Serif","Playfair Display",Georgia,"Kaiti SC","STKaiti","KaiTi","Source Han Serif SC","Noto Serif SC",serif';
-  if (key === 'serif-en') return '"Noto Serif",Georgia,"Times New Roman","Noto Serif SC","Source Han Serif SC",serif';
+  if (key === 'serif-en') return '"Noto Serif","Cormorant Garamond",Georgia,"Times New Roman","Noto Serif SC","Source Han Serif SC",serif';
   if (key === 'gothic') return '"UnifrakturCook","UnifrakturMaguntia","Old English Text MT","Blackletter","Cinzel Decorative","Noto Serif","Noto Serif SC",serif';
-  if (key === 'editorial') return '"Playfair Display","Didot","Bodoni 72","Libre Baskerville","Noto Serif",Georgia,"Noto Serif SC",serif';
-  if (key === 'humanist') return '"Be Vietnam Pro","Inter","Segoe UI","Noto Sans",sans-serif';
-  if (key === 'round') return '"Be Vietnam Pro","Nunito","Segoe UI","Noto Sans",sans-serif';
+  if (key === 'editorial') return '"Cormorant Garamond","Playfair Display","Didot","Bodoni 72","Libre Baskerville","Noto Serif",Georgia,"Noto Serif SC",serif';
+  if (key === 'humanist') return '"Plus Jakarta Sans","Inter","Segoe UI","Microsoft YaHei",sans-serif';
+  if (key === 'round') return '"Plus Jakarta Sans","Inter","Nunito","Segoe UI","Microsoft YaHei",sans-serif';
   if (key === 'mono') return '"JetBrains Mono",Consolas,"Noto Sans",monospace';
-  if (key === 'display') return '"Be Vietnam Pro","Cinzel Decorative","Noto Sans",sans-serif';
-  return '"Be Vietnam Pro","Inter","Noto Sans","Segoe UI",Arial,"Noto Sans SC",sans-serif';
+  if (key === 'display') return '"Plus Jakarta Sans","Cinzel Decorative","Inter","Noto Sans",sans-serif';
+  return '"Plus Jakarta Sans","Inter","Segoe UI",Arial,"Microsoft YaHei",sans-serif';
 }
 function lyricFontWeightValue() {
   if (normalizeLyricFontKey(fx && fx.lyricFont) === 'stone-song') return 900;

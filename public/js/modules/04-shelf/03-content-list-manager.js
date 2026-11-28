@@ -110,10 +110,10 @@ function makeContentListManager() {
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.font = '800 38px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+    ctx.font = '700 38px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
     ctx.fillStyle = 'rgba(255,246,220,0.94)';
     ctx.fillText(ellipsize(ctx, playlistTitle || 'Chi tiết playlist', W - 310), 72, 92);
-    ctx.font = '500 18px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+    ctx.font = '500 18px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
     ctx.fillStyle = canvasAccent(0.62);
     var playableCount = allTracks.filter(function (song) { return song && song.id && song.type !== 'podcast-radio'; }).length;
     var contentCount = allTracks.filter(function (song) { return song && song.id; }).length;
@@ -375,7 +375,7 @@ function makeContentListManager() {
     var textMax = actionReady && isCenter ? (isPodcastRadio ? btnX - textX - 24 : likeX - textX - 24) : W - textX - 42;
     var loadingRow = !playable && isLoadingLabel(song && song.name);
     if (loadingRow) {
-      ctx.font = '700 22px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+      ctx.font = '600 22px "Plus Jakarta Sans", "Inter", "Segoe UI", Arial';
       ctx.fillStyle = 'rgba(255,247,224,0.88)';
       ctx.fillText('Đang tải playlist', textX, 42);
       var phase = ((uniforms.uTime.value || 0) * 0.85) % 1;
@@ -394,10 +394,10 @@ function makeContentListManager() {
       row.texture.needsUpdate = true;
       return;
     }
-    ctx.font = isCenter ? '800 24px "Be Vietnam Pro", Inter, "Segoe UI", Arial' : '600 20px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+    ctx.font = isCenter ? '700 24px "Plus Jakarta Sans", Inter, "Segoe UI", Arial' : '600 20px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
     ctx.fillStyle = isCenter ? 'rgba(255,247,224,0.96)' : 'rgba(255,255,255,0.80)';
     ctx.fillText(ellipsize(ctx, song.name || '', textMax), textX, 44);
-    ctx.font = '500 15px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+    ctx.font = '500 15px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
     ctx.fillStyle = isCenter ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.64)';
     ctx.fillText(ellipsize(ctx, song.artist || '', textMax), textX, 72);
     // Bên phải dòng center hiện nút thích/lưu/phát
@@ -472,7 +472,7 @@ function makeContentListManager() {
       ctx.strokeStyle = canvasAccent(0.42);
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      ctx.font = '700 15px "Be Vietnam Pro", Inter, Arial';
+      ctx.font = '600 15px "Plus Jakarta Sans", "Inter", Arial';
       ctx.fillStyle = readableInkForHex(shelfAccentHex());
       ctx.fillText('Phát', btnX + 36, btnY + 29);
     }

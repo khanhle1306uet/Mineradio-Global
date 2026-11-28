@@ -760,9 +760,10 @@ function renderHomeDashboardDiscovery() {
   if (fingerprint === homeDashboardDiscoveryFingerprint) return;
   homeDashboardDiscoveryFingerprint = fingerprint;
   root.classList.toggle('is-empty', !homeDashboardDiscoveryCache.length);
+  var tr = typeof translateUiText === 'function' ? translateUiText : function (s) { return s; };
   if (!homeDashboardDiscoveryCache.length) {
     root.innerHTML = '<button class="home-discovery-empty" type="button" onclick="openHomeDashboardLibrary()">' +
-      '<strong>Đang chờ nhạc của bạn</strong><span>Tìm kiếm bài hát hoặc nhập nhạc cục bộ để tạo gợi ý</span></button>';
+      '<strong>' + escHtml(tr('Đang chờ nhạc của bạn')) + '</strong><span>' + escHtml(tr('Tìm kiếm bài hát hoặc nhập nhạc cục bộ để tạo gợi ý')) + '</span></button>';
     return;
   }
   root.innerHTML = homeDashboardDiscoveryCache.map(function (song, index) {
@@ -770,8 +771,8 @@ function renderHomeDashboardDiscovery() {
     var coverStyle = cover ? ' style="background-image:url(&quot;' + escHtml(cssImageUrl(cover)) + '&quot;)"' : '';
     return '<button class="home-discovery-song" type="button" onclick="playHomeDashboardDiscoverySong(' + index + ')">' +
       '<span class="home-discovery-cover"' + coverStyle + '></span>' +
-      '<span class="home-discovery-song-copy"><span class="home-discovery-song-name">' + escHtml(song.name || song.title || 'Bài hát chưa rõ') + '</span>' +
-      '<span class="home-discovery-song-artist">' + escHtml(homeDashboardSubtitle(song) || 'Gợi ý Mineradio') + '</span></span></button>';
+      '<span class="home-discovery-song-copy"><span class="home-discovery-song-name">' + escHtml(song.name || song.title || tr('Bài hát chưa rõ')) + '</span>' +
+      '<span class="home-discovery-song-artist">' + escHtml(homeDashboardSubtitle(song) || tr('Gợi ý Mineradio')) + '</span></span></button>';
   }).join('');
 }
 

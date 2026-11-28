@@ -201,15 +201,15 @@ function makeShelfManager() {
 
     // Vùng văn bản
     var tx = pad + coverSize + 32;
-    ctx.font = '700 17px "Be Vietnam Pro", Inter, Arial';
+    ctx.font = '600 17px "Plus Jakarta Sans", Inter, Arial';
     ctx.fillStyle = isNow ? shelfAccentRgba(0.92) : 'rgba(255,255,255,0.92)';
     ctx.fillText(item.tag || '', tx, pad + 36);
 
-    ctx.font = '700 30px "Be Vietnam Pro", Inter, Arial';
+    ctx.font = '600 30px "Plus Jakarta Sans", Inter, Arial';
     ctx.fillStyle = 'rgba(255,255,255,0.96)';
     wrapText(ctx, item.title || '', tx, pad + 78, W - tx - pad - 14, 36, 2);
 
-    ctx.font = '400 17px "Be Vietnam Pro", Inter, Arial';
+    ctx.font = '400 17px "Plus Jakarta Sans", Inter, Arial';
     ctx.fillStyle = 'rgba(255,255,255,0.52)';
     wrapText(ctx, item.sub || '', tx, pad + 156, W - tx - pad - 14, 24, 2);
 
@@ -232,7 +232,7 @@ function makeShelfManager() {
         ctx.fillStyle = playGrad; ctx.fill();
         ctx.strokeStyle = shelfAccentRgba(0.44);
         ctx.lineWidth = 1.1; ctx.stroke();
-        ctx.font = '800 14px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+        ctx.font = '700 14px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
         ctx.fillStyle = readableInkForHex(shelfAccentHex());
         ctx.fillText('▶ Phát ngay', tx + 25, actionY + 24);
 
@@ -240,11 +240,11 @@ function makeShelfManager() {
         ctx.fillStyle = 'rgba(255,255,255,0.055)'; ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.14)';
         ctx.lineWidth = 1.1; ctx.stroke();
-        ctx.font = '700 14px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+        ctx.font = '600 14px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
         ctx.fillStyle = 'rgba(255,255,255,0.78)';
         ctx.fillText('Chi tiết', tx + 174, actionY + 24);
       } else if (item.type === 'queue') {
-        ctx.font = '600 14px "Be Vietnam Pro", Inter, "Segoe UI", Arial';
+        ctx.font = '500 14px "Plus Jakarta Sans", Inter, "Segoe UI", Arial';
         ctx.fillStyle = shelfAccentRgba(0.84);
         ctx.fillText('Nhấn để phát', tx, actionY + 25);
       }

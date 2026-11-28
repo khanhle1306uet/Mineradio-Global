@@ -2369,7 +2369,7 @@ function spotifyOAuthResultHtml(ok, message) {
     '<!doctype html><html lang="vi"><meta charset="utf-8">',
     '<title>Đăng nhập Spotify</title>',
     '<style>',
-    'html,body{margin:0;height:100%;background:#101414;color:#f3fff6;font-family:"Be Vietnam Pro","Inter","Segoe UI",sans-serif;}',
+    'html,body{margin:0;height:100%;background:#101414;color:#f3fff6;font-family:"Plus Jakarta Sans","Inter","Segoe UI",sans-serif;}',
     'body{display:grid;place-items:center;}',
     'main{max-width:520px;padding:30px;text-align:center;}',
     '.brand{font-size:12px;letter-spacing:.24em;color:#1ed760;font-weight:900;margin-bottom:14px;}',

@@ -131,6 +131,28 @@ function parseRadioTags(rawTags) {
     .filter(Boolean);
 }
 
+function formatCountryLabel(country, countryCode) {
+  const raw = normalizeText(country);
+  if (!raw) return countryCode || 'Global Radio';
+  const map = {
+    'the united kingdom of great britain and northern ireland': 'United Kingdom',
+    'united kingdom of great britain and northern ireland': 'United Kingdom',
+    'the united states of america': 'United States',
+    'united states of america': 'United States',
+    'the russian federation': 'Russia',
+    'russian federation': 'Russia',
+    'the netherlands': 'Netherlands',
+    'the united arab emirates': 'UAE',
+    'united arab emirates': 'UAE',
+    'republic of korea': 'South Korea',
+    'korea, republic of': 'South Korea',
+    'viet nam': 'Vietnam',
+    'islamic republic of iran': 'Iran',
+    'bolivarian republic of venezuela': 'Venezuela',
+  };
+  return map[raw.toLowerCase()] || raw;
+}
+
 function mapRadioStation(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const id = normalizeText(raw.stationuuid || raw.id);
@@ -138,14 +160,23 @@ function mapRadioStation(raw) {
 
   const name = normalizeText(raw.name) || 'Live Radio';
   const streamUrl = sanitizeHttpUrl(raw.url_resolved, '') || sanitizeHttpUrl(raw.url, '');
-  const country = normalizeText(raw.country);
+  const rawCountry = normalizeText(raw.country);
   const countryCode = normalizeText(raw.countrycode).toUpperCase();
+  const country = formatCountryLabel(rawCountry, countryCode);
   const bitrate = Number(raw.bitrate || 0) || 0;
   const cover = sanitizeHttpUrl(raw.favicon, '') || FALLBACK_RADIO_COVER;
   const artistLabel = [country || countryCode || 'Global Radio', bitrate ? `${bitrate} kbps` : '']
     .filter(Boolean)
     .join(' - ');
   const tags = parseRadioTags(raw.tags);
+  const state = normalizeText(raw.state);
+  const codec = normalizeText(raw.codec);
+  const metaFallback = tags.length
+    ? tags.slice(0, 2).join(', ')
+    : (codec ? `${codec.toUpperCase()} Live` : 'Live FM Radio');
+  const cleanAlbum = (state && state.toLowerCase() !== country.toLowerCase() && state.toLowerCase() !== rawCountry.toLowerCase())
+    ? state
+    : metaFallback;
 
   const track = {
     id,
@@ -156,7 +187,7 @@ function mapRadioStation(raw) {
     title: name,
     artist: artistLabel,
     artists: [{ id: countryCode, name: country || 'Global Radio' }],
-    album: normalizeText(raw.state) || country || 'Live FM / Internet Radio',
+    album: cleanAlbum,
     albumId: countryCode,
     cover,
     picUrl: cover,
@@ -167,7 +198,7 @@ function mapRadioStation(raw) {
     isLiveStream: true,
     country,
     countryCode,
-    codec: normalizeText(raw.codec),
+    codec,
     bitrate,
     votes: Number(raw.votes || 0) || 0,
   };
