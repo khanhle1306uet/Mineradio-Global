@@ -84,11 +84,33 @@
     <div id="album-bg-next" aria-hidden="true"></div>
     <div id="canvas-container"></div>
     <div id="ultra-lite-stage" hidden aria-label="Sân khấu siêu nhẹ 2D">
-      <img id="ultra-lite-cover" alt="">
-      <div id="ultra-lite-title">Mineradio 2D</div>
-      <div id="ultra-lite-artist">Chế độ Siêu nhẹ 2D</div>
-      <div id="ultra-lite-lyric-active"></div>
-      <div id="ultra-lite-lyric-next"></div>
+      <div class="ul-ambient-bg" aria-hidden="true"></div>
+      <div class="ul-stage-grid">
+        <div class="ul-art-column">
+          <div class="ul-cover-frame">
+            <div class="ul-vinyl-peek" aria-hidden="true"></div>
+            <div class="ul-cover-fallback" aria-hidden="true">♪</div>
+            <img id="ultra-lite-cover" alt="">
+          </div>
+          <div class="ul-meta">
+            <div id="ultra-lite-title">Mineradio 2D</div>
+            <div id="ultra-lite-artist">Chế độ Siêu nhẹ 2D</div>
+            <div class="ul-status-row">
+              <span class="ul-mode-pill">
+                <span class="ul-eq" id="ultra-lite-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>2D Siêu nhẹ</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="ul-lyrics-column" aria-live="polite">
+          <div class="ul-lyric-line ul-lyric-prev" id="ultra-lite-lyric-prev"></div>
+          <div class="ul-lyric-line ul-lyric-active" id="ultra-lite-lyric-active"></div>
+          <div class="ul-lyric-line ul-lyric-trans" id="ultra-lite-lyric-trans"></div>
+          <div class="ul-lyric-line ul-lyric-next" id="ultra-lite-lyric-next"></div>
+          <div class="ul-lyric-line ul-lyric-next2" id="ultra-lite-lyric-next2"></div>
+        </div>
+      </div>
     </div>
     <canvas id="idle-guide-canvas" aria-hidden="true"></canvas>
 
@@ -1003,6 +1025,13 @@
               <option value="es">Español</option>
             </select>
           </div>
+          <div class="fx-hotkeys-row" id="fx-hotkeys-row">
+            <div class="fx-hotkeys-copy">
+              <strong>Phím tắt điều khiển</strong>
+              <small>Tùy chỉnh phím tắt trong ứng dụng và toàn cục</small>
+            </div>
+            <button id="fx-open-hotkeys-inline" class="fx-mini-btn ghost" type="button" onclick="openHotkeySettings()">Mở phím tắt</button>
+          </div>
           <div class="fx-section-label">Phát trực tiếp / Chạy nền</div>
           <div class="fx-seg" id="performance-background-seg" title="Kiểm soát chiến lược dựng hình khi ẩn cửa sổ, thu nhỏ hoặc chạy nền">
             <button data-performance-background="auto">Tự tối ưu</button>
@@ -1032,16 +1061,21 @@
                 onclick="openAudioOutputWorkflowPanel()">Bảng nối</button></span></div>
             <div id="audio-output-list" class="audio-output-list"></div>
           </div>
+          <div class="fx-section-label">Chế độ hiển thị 2D / 3D</div>
+          <div class="fx-seg fx-mode-seg" id="ultra-lite-mode-seg" role="group" aria-label="Chế độ hiển thị 2D / 3D"
+            title="Chế độ 2D Siêu nhẹ tắt dựng hình WebGL 3D để giảm tối đa GPU và RAM">
+            <button type="button" data-ultra-lite-mode="auto" onclick="setUltraLite2dMode('auto', false)" aria-pressed="false">Tự động</button>
+            <button type="button" data-ultra-lite-mode="on" onclick="setUltraLite2dMode('on', false)" aria-pressed="false">2D Siêu nhẹ</button>
+            <button type="button" data-ultra-lite-mode="off" onclick="setUltraLite2dMode('off', false)" aria-pressed="false">3D WebGL</button>
+            <button id="ultra-lite-mode-btn" type="button" onclick="toggleUltraLite2dMode()" aria-pressed="false" hidden
+              title="Nhấn để chuyển đổi Siêu nhẹ 2D: Tự động / Bật / Tắt">Siêu nhẹ 2D: Tự động</button>
+          </div>
           <div class="fx-section-label">Chất lượng đồ họa</div>
           <div class="fx-seg" id="performance-quality-seg" title="Điều chỉnh ngân sách điểm ảnh dựng hình khi hiển thị, lưu lại sau khi khởi động lại">
             <button data-performance-quality="eco">Thấp</button>
             <button data-performance-quality="balanced">Trung bình</button>
             <button data-performance-quality="high">Cao</button>
             <button data-performance-quality="ultra">Siêu cao</button>
-          </div>
-          <div class="fx-seg" id="ultra-lite-mode-seg" style="margin-top:6px;" title="Chế độ Siêu nhẹ 2D tắt dựng hình WebGL 3D để tối đa FPS trên GPU yếu hoặc máy không hỗ trợ tăng tốc phần cứng">
-            <button id="ultra-lite-mode-btn" type="button" onclick="toggleUltraLite2dMode()" aria-pressed="false"
-              title="Nhấn để chuyển đổi Siêu nhẹ 2D: Tự động / Bật / Tắt">Siêu nhẹ 2D: Tự động</button>
           </div>
           <div class="fx-section-label">Giới hạn FPS cửa sổ chính</div>
           <div class="fx-seg foreground-fps-seg" id="foreground-fps-seg" role="group"
@@ -1069,33 +1103,54 @@
               title="Giữ nguyên dựng hình đồ họa khi chạy nền hoặc thu nhỏ, không chuyển sang tạm dừng tiết kiệm"><span>Giữ nền khi livestream</span><span class="dot"></span></div>
           </div>
           <div class="fx-section-label">Nén bộ nhớ / Mem Reduct</div>
-          <div class="memory-status-chip" id="memory-status-chip">Đang đọc bộ nhớ hệ thống...</div>
-          <div class="fx-sub memory-status-sub" id="memory-status-sub">Khi ẩn sẽ nén tiến trình phát; dọn cấp hệ thống giải phóng Working Set, Modified và Standby.</div>
+          <div class="memory-dashboard-card" id="memory-dashboard-card">
+            <div class="memory-dashboard-top">
+              <div class="memory-dashboard-badges">
+                <span class="memory-app-ram-badge" id="memory-app-ram-badge">Ứng dụng: —</span>
+                <span class="memory-mode-badge" id="memory-mode-badge">3D</span>
+              </div>
+              <button class="memory-refresh-btn" id="memory-refresh-btn" type="button" onclick="refreshMemorySnapshot(true)" title="Cập nhật chỉ số RAM" aria-label="Cập nhật chỉ số RAM">↻</button>
+            </div>
+            <div class="memory-ram-bar" aria-hidden="true"><span id="memory-ram-bar-fill"></span></div>
+            <div class="memory-status-chip" id="memory-status-chip">Đang đọc bộ nhớ hệ thống...</div>
+            <div class="fx-sub memory-status-sub" id="memory-status-sub">Giải phóng bộ nhớ đệm WebGL &amp; WebView2 chỉ với một chạm.</div>
+            <div class="memory-quick-actions">
+              <button class="fx-mini-btn memory-primary-btn" id="memory-quick-trim-btn" type="button" onclick="runAppMemoryTrim('manual')">Tối ưu RAM ngay</button>
+            </div>
+          </div>
           <div class="fx-toggle-grid">
             <div class="fx-toggle" id="t-memoryAutoTrimApp" onclick="toggleFx('memoryAutoTrimApp')"
-              title="Nén bộ nhớ làm việc của Mineradio / Electron khi thu nhỏ, thu khay hoặc chạy nền sâu"><span>Tự nén trình phát</span><span class="dot"></span></div>
+              title="Nén bộ nhớ làm việc của Mineradio và WebView2 khi thu nhỏ, thu khay hoặc chạy nền sâu"><span>Tự nén trình phát</span><span class="dot"></span></div>
             <div class="fx-toggle" id="t-memoryAutoTrimOnBackground" onclick="toggleFx('memoryAutoTrimOnBackground')"
               title="Chỉ kích hoạt tự nén khi thu nhỏ, ẩn hoặc chạy nền không hiển thị, không làm gián đoạn lúc đang phát"><span>Nén khi chạy nền</span><span class="dot"></span></div>
-            <div class="fx-toggle" id="t-memoryAutoSystemTrim" onclick="toggleFx('memoryAutoSystemTrim')"
-              title="Bật Mem Reduct cấp hệ thống theo ngưỡng và chu kỳ; mặc định không tự bật hộp thoại Admin"><span>Dọn hệ thống định kỳ</span><span class="dot"></span></div>
-            <div class="fx-toggle" id="t-memorySystemAutoElevate" onclick="toggleFx('memorySystemAutoElevate')"
-              title="Giải phóng triệt để Working Set / Modified / Standby có thể cần quyền UAC; khi tắt chỉ thực hiện phần trong quyền hiện tại"><span>Xin quyền Admin khi cần</span><span class="dot"></span></div>
           </div>
-          <div class="fx-seg memory-mask-seg" id="memory-mask-seg" title="Phạm vi giải phóng bộ nhớ hệ thống Mem Reduct">
-            <button data-memory-mask="workingSet" class="active">Working Set</button>
-            <button data-memory-mask="modifiedList" class="active">Modified</button>
-            <button data-memory-mask="standbyList" class="active">Standby</button>
-            <button data-memory-mask="standbyLow" class="active">Standby thấp</button>
-          </div>
-          <div class="fx-slider"><label>Chu kỳ dọn (phút)</label><input id="fx-memory-interval" type="range" min="5" max="180"
-              step="1"><output></output></div>
-          <div class="fx-slider"><label>Ngưỡng RAM (%)</label><input id="fx-memory-threshold" type="range" min="50" max="98"
-              step="1"><output></output></div>
-          <div class="memory-action-row">
-            <button class="fx-mini-btn ghost" type="button" onclick="runAppMemoryTrim('manual')">Nén trình phát</button>
-            <button class="fx-mini-btn ghost" type="button" onclick="runSystemMemoryPurge(false)">Dọn hệ thống</button>
-            <button class="fx-mini-btn ghost" type="button" onclick="runSystemMemoryPurge(true)">Dọn quyền cao</button>
-          </div>
+          <details class="fx-sub-details" id="memory-advanced-details">
+            <summary>Tùy chỉnh Mem Reduct nâng cao</summary>
+            <div class="fx-sub-details-body">
+              <div class="fx-toggle-grid">
+                <div class="fx-toggle" id="t-memoryAutoSystemTrim" onclick="toggleFx('memoryAutoSystemTrim')"
+                  title="Bật Mem Reduct cấp hệ thống theo ngưỡng và chu kỳ; mặc định không tự bật hộp thoại Admin"><span>Dọn hệ thống định kỳ</span><span class="dot"></span></div>
+                <div class="fx-toggle" id="t-memorySystemAutoElevate" onclick="toggleFx('memorySystemAutoElevate')"
+                  title="Giải phóng triệt để Working Set / Modified / Standby có thể cần quyền UAC; khi tắt chỉ thực hiện phần trong quyền hiện tại"><span>Xin quyền Admin khi cần</span><span class="dot"></span></div>
+              </div>
+              <div class="fx-control-heading"><span>Phạm vi dọn hệ thống</span><small>Chọn vùng bộ nhớ Windows cần giải phóng</small></div>
+              <div class="fx-seg memory-mask-seg" id="memory-mask-seg" title="Phạm vi giải phóng bộ nhớ hệ thống Mem Reduct">
+                <button data-memory-mask="workingSet" class="active">Working Set</button>
+                <button data-memory-mask="modifiedList" class="active">Modified</button>
+                <button data-memory-mask="standbyList" class="active">Standby</button>
+                <button data-memory-mask="standbyLow" class="active">Standby thấp</button>
+              </div>
+              <div class="fx-slider"><label>Chu kỳ dọn (phút)</label><input id="fx-memory-interval" type="range" min="5" max="180"
+                  step="1"><output></output></div>
+              <div class="fx-slider"><label>Ngưỡng RAM (%)</label><input id="fx-memory-threshold" type="range" min="50" max="98"
+                  step="1"><output></output></div>
+              <div class="memory-action-row">
+                <button class="fx-mini-btn ghost" type="button" onclick="runAppMemoryTrim('manual')">Nén trình phát</button>
+                <button class="fx-mini-btn ghost" type="button" onclick="runSystemMemoryPurge(false)">Dọn hệ thống</button>
+                <button class="fx-mini-btn ghost" type="button" onclick="runSystemMemoryPurge(true)">Dọn quyền cao</button>
+              </div>
+            </div>
+          </details>
           <div class="fx-section-label">Bộ nhớ đệm cục bộ</div>
           <div class="cache-storage-panel" id="cache-storage-panel">
             <div class="cache-storage-head"><span>Thư mục đệm chung</span><span id="cache-storage-total">Đang đọc...</span></div>

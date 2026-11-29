@@ -7,11 +7,15 @@ bindVolumeControls();
 initControlGlassSurface();
 bindPlayerControlAnimations();
 scheduleUiWarmTask(function () {
-  updateControlGlassDisplacementMap();
-  updateSearchBoxGlassDisplacementMap();
-  updateSearchPillGlassDisplacementMap();
+  var ultra = typeof isUltraLite2dMode === 'function' && isUltraLite2dMode();
+  if (typeof syncControlGlassSvgFilterMode === 'function') syncControlGlassSvgFilterMode();
+  if (!ultra && typeof shouldEnableControlGlassSvgFilter === 'function' && shouldEnableControlGlassSvgFilter()) {
+    updateControlGlassDisplacementMap();
+    updateSearchBoxGlassDisplacementMap();
+    updateSearchPillGlassDisplacementMap();
+  }
   try {
-    if (renderer && renderer.compile && scene && camera) renderer.compile(scene, camera);
+    if (!ultra && renderer && renderer.compile && scene && camera) renderer.compile(scene, camera);
   } catch (e) { }
 }, 900);
 applyUserCapsuleAutoHideState();

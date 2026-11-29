@@ -204,16 +204,24 @@ pub fn run() {
             let main_url = url::Url::parse(&main_url_str)
                 .map_err(|e| std::io::Error::other(format!("Invalid main URL: {e}")))?;
 
-            let main_win = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(main_url))
-                .title("Mineradio Global")
-                .inner_size(1280.0, 720.0)
-                .min_inner_size(960.0, 540.0)
-                .resizable(true)
-                .decorations(false)
-                .transparent(true)
-                .visible(false)
-                .initialization_script(&bridge_script)
-                .build()?;
+            #[allow(unused_mut)]
+            let mut main_builder =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::External(main_url))
+                    .title("Mineradio Global")
+                    .inner_size(1280.0, 720.0)
+                    .min_inner_size(960.0, 540.0)
+                    .resizable(true)
+                    .decorations(false)
+                    .transparent(true)
+                    .visible(false)
+                    .initialization_script(&bridge_script);
+            #[cfg(windows)]
+            {
+                main_builder = main_builder.additional_browser_args(
+                    "--disk-cache-size=104857600 --media-cache-size=67108864",
+                );
+            }
+            let main_win = main_builder.build()?;
 
             apply_windowed_bounds(&main_win);
 

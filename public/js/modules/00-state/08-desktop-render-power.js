@@ -217,8 +217,12 @@ function applyPerformanceBodyClasses() {
       canvasContainer.style.display = ultra ? 'none' : '';
     }
   }
+  if (typeof syncControlGlassSvgFilterMode === 'function') {
+    syncControlGlassSvgFilterMode();
+  }
   return { ultraLite: ultra, gpuLite: gpuLite };
 }
+var ultraLiteMemoryTrimTimer = 0;
 function setUltraLite2dMode(mode, silent) {
   var next = normalizeUltraLite2dPreference(mode);
   var prevUltra = isUltraLite2dMode();
@@ -228,11 +232,27 @@ function setUltraLite2dMode(mode, silent) {
     }
   } catch (e) { }
   var classes = applyPerformanceBodyClasses();
+  if (ultraLiteMemoryTrimTimer) {
+    clearTimeout(ultraLiteMemoryTrimTimer);
+    ultraLiteMemoryTrimTimer = 0;
+  }
   if (classes && classes.ultraLite) {
     if (typeof cancelStageLyricResidentBuild === 'function') cancelStageLyricResidentBuild();
     if (typeof disposeStageLyricPrewarmMesh === 'function') disposeStageLyricPrewarmMesh();
     if (typeof clearStageLyrics === 'function') clearStageLyrics();
     if (typeof invalidateLyricQualityTextures === 'function') invalidateLyricQualityTextures('ultra-lite-2d', { release: true });
+    if (typeof clearSkullPresetResidue === 'function') clearSkullPresetResidue();
+    if (typeof destroyFloatLayer === 'function') destroyFloatLayer();
+    if (typeof destroyBackCoverLayer === 'function') destroyBackCoverLayer();
+    if (typeof trimRuntimeCaches === 'function') trimRuntimeCaches('ultra-lite-2d', true);
+    if (typeof window !== 'undefined' && window.desktopWindow && typeof window.desktopWindow.trimAppMemory === 'function') {
+      ultraLiteMemoryTrimTimer = setTimeout(function () {
+        ultraLiteMemoryTrimTimer = 0;
+        if (isUltraLite2dMode()) {
+          window.desktopWindow.trimAppMemory({ reason: 'ultra-lite-2d' }).catch(function () { });
+        }
+      }, 450);
+    }
   } else if (prevUltra) {
     if (typeof updateLyricsHighlight === 'function') updateLyricsHighlight(true);
     if (typeof tickLyricsParticles === 'function') tickLyricsParticles();
@@ -242,7 +262,7 @@ function setUltraLite2dMode(mode, silent) {
   if (typeof updateUltraLiteStage === 'function') updateUltraLiteStage(performance.now(), true);
   if (typeof wakeMainLoopFromBackground === 'function') wakeMainLoopFromBackground();
   if (!silent && typeof showToast === 'function') {
-    var label = next === 'on' ? 'Bật' : (next === 'off' ? 'Tắt' : 'Tự động');
+    var label = next === 'on' ? 'Bật (2D)' : (next === 'off' ? 'Tắt (3D)' : 'Tự động');
     showToast('Chế độ Siêu nhẹ 2D: ' + label);
   }
   return next;
@@ -423,10 +443,10 @@ function trimCoverDepthCache(keep, protectedKeys) {
 function collectRuntimePerfSnapshot(now) {
   now = now || performance.now();
   runtimePerfState.cacheCounts = {
-    playlistCovers: safeObjectKeys(playlistCoverCache).length,
-    coverDepth: coverDepthCacheKeys ? coverDepthCacheKeys.length : 0,
-    beatMaps: safeObjectKeys(beatMapCache).length,
-    djBeatMaps: safeObjectKeys(djBeatMapCache).length,
+    playlistCovers: typeof playlistCoverCache !== 'undefined' ? safeObjectKeys(playlistCoverCache).length : 0,
+    coverDepth: (typeof coverDepthCacheKeys !== 'undefined' && coverDepthCacheKeys) ? coverDepthCacheKeys.length : 0,
+    beatMaps: typeof beatMapCache !== 'undefined' ? safeObjectKeys(beatMapCache).length : 0,
+    djBeatMaps: typeof djBeatMapCache !== 'undefined' ? safeObjectKeys(djBeatMapCache).length : 0,
     stageLyricTrack: (typeof stageLyricTrackCache !== 'undefined' && stageLyricTrackCache && stageLyricTrackCache.entries) ? stageLyricTrackCache.entries.length : 0
   };
   if (performance && performance.memory && now - runtimePerfState.lastHeapSampleAt > 12000) {
@@ -525,12 +545,20 @@ function trimRuntimeCaches(reason, aggressive) {
   var protectedCovers = collectProtectedCoverUrls();
   var protectedBeats = collectProtectedBeatMapKeys();
   var dropped = 0;
-  dropped += trimObjectCache(playlistCoverCache, aggressive ? 72 : 180, protectedCovers, function (rec) {
-    return rec && rec.loading;
-  });
-  dropped += trimCoverDepthCache(aggressive ? 4 : 10, collectProtectedCoverDepthIds());
-  dropped += trimObjectCache(beatMapCache, aggressive ? 12 : 36, protectedBeats);
-  dropped += trimObjectCache(djBeatMapCache, aggressive ? 4 : 12, protectedBeats);
+  if (typeof playlistCoverCache !== 'undefined') {
+    dropped += trimObjectCache(playlistCoverCache, aggressive ? 72 : 180, protectedCovers, function (rec) {
+      return rec && rec.loading;
+    });
+  }
+  if (typeof coverDepthCache !== 'undefined' && typeof coverDepthCacheKeys !== 'undefined') {
+    dropped += trimCoverDepthCache(aggressive ? 4 : 10, collectProtectedCoverDepthIds());
+  }
+  if (typeof beatMapCache !== 'undefined') {
+    dropped += trimObjectCache(beatMapCache, aggressive ? 12 : 36, protectedBeats);
+  }
+  if (typeof djBeatMapCache !== 'undefined') {
+    dropped += trimObjectCache(djBeatMapCache, aggressive ? 4 : 12, protectedBeats);
+  }
   if (aggressive && typeof stageLyricTrackCache !== 'undefined' && stageLyricTrackCache) {
     stageLyricTrackCache = { key: '', entries: null, lineMap: null, start: 0, end: -1 };
   }
@@ -578,7 +606,12 @@ function applyRendererPowerMode() {
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width, height, false);
   if (typeof uniforms !== 'undefined' && uniforms && uniforms.uPixel) uniforms.uPixel.value = renderer.getPixelRatio();
-  if (shrink && renderer.renderLists && renderer.renderLists.dispose) renderer.renderLists.dispose();
+  if (shrink) {
+    if (typeof renderer.clear === 'function') {
+      try { renderer.clear(); } catch (e) { }
+    }
+    if (renderer.renderLists && renderer.renderLists.dispose) renderer.renderLists.dispose();
+  }
   if (deep) {
     scheduleBackgroundCacheTrim();
     requestBackgroundAppMemoryTrim('renderer-deep-sleep', isBackgroundReleaseMode() ? 900 : 2200);

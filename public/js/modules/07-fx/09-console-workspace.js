@@ -6,15 +6,18 @@ var FX_CONSOLE_TABS = [
   { key: 'lyrics', label: 'Lời bài hát' },
   { key: 'motion', label: 'Hiệu ứng' },
   { key: 'shelf', label: 'Kệ 3D' },
-  { key: 'system', label: 'Hệ thống' }
+  { key: 'system', label: 'Cài đặt' }
 ];
 
-function fxConsoleItem(ref, title, aliases, history) {
+function fxConsoleItem(ref, title, aliases, history, opts) {
+  opts = opts || {};
   return {
     ref: ref,
     title: title,
     aliases: aliases || '',
-    history: history !== false
+    history: history !== false,
+    desc: opts.desc || '',
+    showLabel: opts.showLabel
   };
 }
 
@@ -256,40 +259,36 @@ var FX_CONSOLE_LAYOUT = [
   {
     key: 'system',
     groups: [
-      { key: 'startup', title: 'Khởi động & Thoát', hint: 'Hành vi đóng cửa sổ và cách khôi phục phát nhạc', open: true, items: [
-        fxConsoleItem('fx-lang-row', 'Ngôn ngữ giao diện', 'language i18n auto english tiếng việt nhật hàn trung tây ban nha'),
-        fxConsoleItem('close-behavior-seg', 'Đóng cửa sổ', 'thoát hẳn khay hệ thống nền'),
-        fxConsoleItem('t-startupAutoplay', 'Tự động phát khi mở', 'mở phần mềm phát tiếp'),
-        fxConsoleItem('t-startupFastSkip', 'Bỏ qua màn hình chờ', 'khởi động nhanh'),
-        fxConsoleItem('startup-resume-mode-seg', 'Vị trí phát tiếp', 'theo tiến độ cũ phát lại từ đầu')
-      ] },
-      { key: 'output', title: 'Đầu ra âm thanh', hint: 'Thiết bị xuất âm thanh và bảng định tuyến', items: [
-        fxConsoleItem('audio-output-panel', 'Thiết bị xuất âm thanh', 'card âm thanh tai nghe loa định tuyến', false)
-      ] },
-      { key: 'performance', title: 'Hiệu năng & Nền', hint: 'Mức chất lượng, kết xuất nền và giữ phát khi livestream', items: [
-        fxConsoleItem('performance-quality-seg', 'Mức chất lượng hình ảnh', 'thấp trung bình cao siêu cao chất lượng kết xuất'),
-        fxConsoleItem('foreground-fps-seg', 'Giới hạn FPS tiền cảnh', 'FPS theo màn hình đồng bộ dọc VSync tần số quét cao tiết kiệm 45 60 75 90 120'),
+      { key: 'graphics', title: 'Chế độ 2D / 3D & Hiệu năng', hint: 'Chuyển nhanh 2D Siêu nhẹ, mức đồ họa 3D và giới hạn FPS', open: true, items: [
+        fxConsoleItem('ultra-lite-mode-seg', 'Chế độ hiển thị', '2D 3D siêu nhẹ ultra lite webgl tắt 3D giảm GPU giảm RAM', true, { desc: '2D Siêu nhẹ tắt WebGL 3D để giảm tối đa RAM & GPU' }),
+        fxConsoleItem('performance-quality-seg', 'Mức đồ họa 3D', 'thấp trung bình cao siêu cao chất lượng kết xuất', true, { desc: 'Độ nét hạt, độ phân giải WebGL & kính khúc xạ' }),
+        fxConsoleItem('foreground-fps-seg', 'Giới hạn FPS', 'FPS theo màn hình đồng bộ dọc VSync tần số quét cao tiết kiệm 45 60 75 90 120', true, { desc: 'Chọn 60 FPS để mát máy & giảm tải GPU' }),
+        fxConsoleItem('performance-background-seg', 'Khi thu nhỏ / chạy nền', 'tối ưu tự động duy trì chạy dừng giải phóng', true, { desc: 'Tự dừng 3D giúp tiết kiệm RAM & pin' }),
+        fxConsoleItem('t-liveBackgroundKeep', 'Giữ 3D khi livestream', 'thu nhỏ vẫn kết xuất'),
         fxConsoleItem('t-lyricLiveViewportFit', 'Khung biên lời thời gian thực', 'từng khung hình chiếu lời dài lề màn hình hiệu năng'),
         fxConsoleItem('t-lyricContextHighQuality', 'Texture HD câu trên/dưới', 'lời HD nạp trước GPU VRAM'),
         fxConsoleItem('t-lyricBackdropAdapt', 'Né sáng nền toàn cục', 'lời nền sáng độ đọc động'),
-        fxConsoleItem('t-coverBackdropAdapt', 'Né sáng hạt bìa', 'hạt nền sáng GPU shader'),
-        fxConsoleItem('performance-background-seg', 'Chiến lược kết xuất nền', 'tối ưu tự động duy trì chạy dừng giải phóng'),
-        fxConsoleItem('t-liveBackgroundKeep', 'Giữ nền khi livestream', 'thu nhỏ vẫn kết xuất')
+        fxConsoleItem('t-coverBackdropAdapt', 'Né sáng hạt bìa', 'hạt nền sáng GPU shader')
       ] },
-      { key: 'memory', title: 'Quản lý bộ nhớ', hint: 'Nén trình phát, phạm vi giải phóng hệ thống và ngưỡng', items: [
-        fxConsoleItem('memory-status-chip', 'Trạng thái RAM hệ thống', 'Mem Reduct mức chiếm dụng', false),
-        fxConsoleItem('memory-status-sub', 'Chi tiết bộ nhớ', 'working set standby page', false),
-        fxConsoleItem('t-memoryAutoTrimApp', 'Tự động nén trình phát', 'bộ nhớ nén Electron'),
+      { key: 'memory', title: 'RAM & Tối ưu bộ nhớ', hint: 'Theo dõi RAM thực tế và giải phóng nhanh bộ nhớ WebView2', open: true, items: [
+        fxConsoleItem('memory-dashboard-card', 'Trạng thái RAM & Tối ưu nhanh', 'RAM bộ nhớ WebView2 Mem Reduct tối ưu nén trình phát', false, { showLabel: false }),
+        fxConsoleItem('t-memoryAutoTrimApp', 'Tự động nén trình phát', 'bộ nhớ nén WebView2'),
         fxConsoleItem('t-memoryAutoTrimOnBackground', 'Nén khi xuống nền', 'thu nhỏ bộ nhớ'),
-        fxConsoleItem('t-memoryAutoSystemTrim', 'Giải phóng định kỳ hệ thống', 'Mem Reduct tự động'),
-        fxConsoleItem('t-memorySystemAutoElevate', 'Yêu cầu Quản trị viên khi cần', 'UAC nâng quyền'),
-        fxConsoleItem('memory-mask-seg', 'Phạm vi giải phóng hệ thống', 'working set modified page standby page'),
-        fxConsoleItem('fx-memory-interval', 'Giải phóng định kỳ', 'phút chu kỳ'),
-        fxConsoleItem('fx-memory-threshold', 'Ngưỡng chiếm dụng', 'phần trăm RAM'),
-        fxConsoleItem({ selector: '.memory-action-row' }, 'Thao tác bộ nhớ thủ công', 'nén trình phát giải phóng hệ thống giải phóng nâng quyền', false)
+        fxConsoleItem('memory-advanced-details', 'Tùy chỉnh Mem Reduct nâng cao', 'Mem Reduct working set modified standby ngưỡng RAM chu kỳ dọn quyền quản trị UAC', false, { showLabel: false })
       ] },
-      { key: 'cache', title: 'Bộ đệm & Lưu trữ', hint: 'Thư mục bộ đệm thống nhất, dung lượng và các đường dẫn', items: [
-        fxConsoleItem('cache-storage-panel', 'Bộ đệm cục bộ', 'đường dẫn bộ đệm thư mục bộ đệm dung lượng lời bìa âm thanh cập nhật', false)
+      { key: 'general', title: 'Cài đặt chung & Khởi động', hint: 'Ngôn ngữ, hành vi đóng cửa sổ, tự phát và phím tắt', open: true, items: [
+        fxConsoleItem('fx-lang-row', 'Ngôn ngữ giao diện', 'language i18n auto english tiếng việt nhật hàn trung tây ban nha', false, { showLabel: false }),
+        fxConsoleItem('close-behavior-seg', 'Khi nhấn nút đóng (×)', 'thoát hẳn khay hệ thống nền', true, { desc: 'Thoát hẳn hoặc chạy ẩn dưới khay hệ thống' }),
+        fxConsoleItem('t-startupAutoplay', 'Tự động phát khi mở', 'mở phần mềm phát tiếp'),
+        fxConsoleItem('t-startupFastSkip', 'Bỏ qua màn hình chờ', 'khởi động nhanh'),
+        fxConsoleItem('startup-resume-mode-seg', 'Khi mở lại ứng dụng', 'theo tiến độ cũ phát lại từ đầu', true, { desc: 'Tiếp tục đoạn đang nghe hay phát lại từ đầu' }),
+        fxConsoleItem('fx-hotkeys-row', 'Phím tắt điều khiển', 'phím tắt hotkey toàn cục bàn phím', false, { showLabel: false })
+      ] },
+      { key: 'output', title: 'Đầu ra âm thanh', hint: 'Thiết bị xuất âm thanh và bảng định tuyến', items: [
+        fxConsoleItem('audio-output-panel', 'Thiết bị xuất âm thanh', 'card âm thanh tai nghe loa định tuyến', false, { showLabel: false })
+      ] },
+      { key: 'cache', title: 'Bộ nhớ đệm & Lưu trữ', hint: 'Thư mục bộ đệm thống nhất, dung lượng và các đường dẫn', items: [
+        fxConsoleItem('cache-storage-panel', 'Bộ đệm cục bộ', 'đường dẫn bộ đệm thư mục bộ đệm dung lượng lời bìa âm thanh cập nhật', false, { showLabel: false })
       ] },
       { key: 'experimental', title: 'Tính năng thử nghiệm', hint: 'Các tính năng chưa mở rộng hoặc cần dùng thận trọng', items: [
         fxConsoleItem('t-wallpaperMode', 'Chế độ toàn màn hình nền desktop', 'Mineradio đầy đủ vào lớp desktop Ctrl Shift M chuyển lớp thao tác hiệu lực trong phiên này', false)
@@ -307,7 +306,7 @@ function fxConsoleResolveBlock(ref) {
   else if (ref && ref.element) el = ref.element;
   else if (ref && ref.selector) el = document.querySelector('#fx-panel ' + ref.selector) || document.querySelector(ref.selector);
   if (!el) return null;
-  var selector = '.fx-slider,.lyric-color-row,.lyric-color-grid,.fx-seg,.preset-grid,.user-archive-grid,.fx-font-grid,.fx-toggle,.lyric-glitch-controls,.lyric-glow-effect-row,.sonic-audio-monitor,.audio-output-section,.cache-storage-panel,.memory-status-chip,.memory-status-sub,.memory-action-row,.fx-actions';
+  var selector = '.fx-slider,.lyric-color-row,.lyric-color-grid,.fx-seg,.preset-grid,.user-archive-grid,.fx-font-grid,.fx-toggle,.lyric-glitch-controls,.lyric-glow-effect-row,.sonic-audio-monitor,.audio-output-section,.cache-storage-panel,.memory-dashboard-card,.memory-status-chip,.memory-status-sub,.memory-action-row,.fx-sub-details,.fx-lang-row,.fx-hotkeys-row,.fx-actions';
   if (el.matches && el.matches(selector)) return el;
   return el.closest ? (el.closest(selector) || el) : el;
 }
@@ -385,6 +384,16 @@ function fxConsoleMakeGroup(page, tabMeta, groupMeta) {
   return body;
 }
 
+function fxConsoleShouldRenderHeading(node, item) {
+  if (!node || !item || !item.title) return false;
+  if (item.showLabel === false) return false;
+  if (item.showLabel === true) return true;
+  if (node.classList && (node.classList.contains('fx-seg') || node.classList.contains('fx-font-grid') || node.classList.contains('lyric-color-grid'))) {
+    return true;
+  }
+  return false;
+}
+
 function fxConsoleAppendItem(body, tabMeta, groupMeta, item, state) {
   var node = fxConsoleResolveBlock(item.ref);
   if (!node) {
@@ -408,6 +417,21 @@ function fxConsoleAppendItem(body, tabMeta, groupMeta, item, state) {
     state.toggleGrid.appendChild(node);
   } else {
     state.toggleGrid = null;
+    if (fxConsoleShouldRenderHeading(node, item)) {
+      var heading = document.createElement('div');
+      heading.className = 'fx-control-heading';
+      if (node.id) heading.setAttribute('data-fx-heading-for', node.id);
+      if (node.classList && node.classList.contains('fx-sonic-hidden')) heading.classList.add('fx-sonic-hidden');
+      var titleSpan = document.createElement('span');
+      titleSpan.textContent = item.title;
+      heading.appendChild(titleSpan);
+      if (item.desc) {
+        var descEl = document.createElement('small');
+        descEl.textContent = item.desc;
+        heading.appendChild(descEl);
+      }
+      body.appendChild(heading);
+    }
     body.appendChild(node);
   }
   var entry = {
@@ -430,7 +454,7 @@ function fxConsoleAppendItem(body, tabMeta, groupMeta, item, state) {
 }
 
 function fxConsoleFindUnclassifiedControls(roots) {
-  var blockSelector = '.fx-slider,.lyric-color-row,.lyric-color-grid,.fx-seg,.preset-grid,.user-archive-grid,.fx-font-grid,.fx-toggle,.lyric-glitch-controls,.lyric-glow-effect-row,.sonic-audio-monitor,.audio-output-section,.cache-storage-panel,.memory-status-chip,.memory-status-sub,.memory-action-row,.fx-actions';
+  var blockSelector = '.fx-slider,.lyric-color-row,.lyric-color-grid,.fx-seg,.preset-grid,.user-archive-grid,.fx-font-grid,.fx-toggle,.lyric-glitch-controls,.lyric-glow-effect-row,.sonic-audio-monitor,.audio-output-section,.cache-storage-panel,.memory-dashboard-card,.memory-status-chip,.memory-status-sub,.memory-action-row,.fx-sub-details,.fx-lang-row,.fx-hotkeys-row,.fx-actions';
   var blocks = [];
   roots.forEach(function (root) {
     if (!root || !root.isConnected) return;
@@ -917,7 +941,7 @@ function fxConsoleClickIsReversible(target, entry) {
   if (!target || !entry || !entry.history) return false;
   if (target.closest('.fx-console-toolbar,.fx-console-group-head')) return false;
   if (target.matches('input[type="range"],input[type="color"]')) return false;
-  if (target.closest('#audio-output-panel,#cache-storage-panel,.memory-action-row,.bg-media-row,.wallpaper-engine-row')) return false;
+  if (target.closest('#audio-output-panel,#cache-storage-panel,#memory-dashboard-card,#memory-advanced-details > summary,#fx-lang-row,.lang-dropdown,#fx-hotkeys-row,.memory-action-row,.bg-media-row,.wallpaper-engine-row')) return false;
   var archive = target.closest('#user-archive-grid');
   if (archive) {
     var archiveBtn = target.closest('button');
@@ -964,9 +988,9 @@ function fxConsoleRegisterHotkeySearchEntry() {
     title: 'Cài đặt phím tắt',
     aliases: 'phím tắt phím tắt trong app phím tắt toàn cục bàn phím',
     tab: 'system',
-    tabLabel: 'Hệ thống',
-    group: 'startup',
-    groupLabel: 'Khởi động & Thoát',
+    tabLabel: 'Cài đặt',
+    group: 'general',
+    groupLabel: 'Cài đặt chung & Khởi động',
     history: false,
     element: hotkey
   };

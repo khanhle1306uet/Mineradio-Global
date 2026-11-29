@@ -85,7 +85,14 @@ function getAdaptiveRenderFps(now) {
   if (isDeepBackgroundMode()) return 1;
   var mode = (typeof normalizeForegroundFpsMode === 'function') ? normalizeForegroundFpsMode(fx && fx.foregroundFpsMode) : 'adaptive';
   var fixedFps = (typeof foregroundFixedFpsForMode === 'function') ? foregroundFixedFpsForMode(mode) : null;
-  if (fixedFps !== null) return fixedFps;
+  if (fixedFps !== null) {
+    if (fixedFps === 0) {
+      var activePlay = !!(typeof playing !== 'undefined' && playing && typeof audio !== 'undefined' && audio && !audio.paused);
+      var interacting = typeof isRenderInteractionActive === 'function' && isRenderInteractionActive(now);
+      if (!activePlay && !interacting) return 24;
+    }
+    return fixedFps;
+  }
   if (RENDER_VISIBLE_VSYNC) return 0;
   var cadence = resolveAdaptiveRenderCadence(now, mode);
   if (cadence) return cadence.fps;
@@ -180,10 +187,18 @@ function mainLoopDeepBackgroundSleeping() {
     && !(typeof isLiveBackgroundKeepMode === 'function' && isLiveBackgroundKeepMode());
 }
 function mainLoopBackgroundDelayMs() {
-  if (!mainLoopDeepBackgroundSleeping()) return 0;
-  if (fx && (fx.desktopLyrics || fx.wallpaperMode)) return 250;
-  if (typeof isBackgroundReleaseMode === 'function' && isBackgroundReleaseMode()) return 1500;
-  return 1000;
+  if (mainLoopDeepBackgroundSleeping()) {
+    if (fx && (fx.desktopLyrics || fx.wallpaperMode)) return 250;
+    if (typeof isBackgroundReleaseMode === 'function' && isBackgroundReleaseMode()) return 1500;
+    return 1000;
+  }
+  if (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode()) {
+    if (fx && (fx.desktopLyrics || fx.wallpaperMode)) return 40;
+    var activePlay = !!(typeof playing !== 'undefined' && playing && typeof audio !== 'undefined' && audio && !audio.paused);
+    var interacting = typeof isRenderInteractionActive === 'function' && isRenderInteractionActive(performance.now());
+    return (activePlay || interacting) ? 100 : 450;
+  }
+  return 0;
 }
 function requestMainLoopAnimationFrame() {
   if (mainLoopAnimationRequested) return;
@@ -302,13 +317,21 @@ var ultraLiteStageState = {
   cover: null,
   title: null,
   artist: null,
+  prev: null,
   active: null,
+  trans: null,
   next: null,
+  next2: null,
   lastCoverSrc: null,
   lastTitle: null,
   lastArtist: null,
+  lastPrev: null,
   lastActive: null,
-  lastNext: null
+  lastTrans: null,
+  lastNext: null,
+  lastNext2: null,
+  lastPlaying: null,
+  lastAccentKey: ''
 };
 function ensureUltraLiteStageDom() {
   var s = ultraLiteStageState;
@@ -316,9 +339,23 @@ function ensureUltraLiteStageDom() {
   if (!s.cover || !s.cover.isConnected) s.cover = document.getElementById('ultra-lite-cover');
   if (!s.title || !s.title.isConnected) s.title = document.getElementById('ultra-lite-title');
   if (!s.artist || !s.artist.isConnected) s.artist = document.getElementById('ultra-lite-artist');
+  if (!s.prev || !s.prev.isConnected) s.prev = document.getElementById('ultra-lite-lyric-prev');
   if (!s.active || !s.active.isConnected) s.active = document.getElementById('ultra-lite-lyric-active');
+  if (!s.trans || !s.trans.isConnected) s.trans = document.getElementById('ultra-lite-lyric-trans');
   if (!s.next || !s.next.isConnected) s.next = document.getElementById('ultra-lite-lyric-next');
+  if (!s.next2 || !s.next2.isConnected) s.next2 = document.getElementById('ultra-lite-lyric-next2');
   return s;
+}
+function syncUltraLiteAmbientPalette(dom, coverSrc) {
+  if (!dom || !dom.stage) return;
+  var pal = (typeof stageLyrics !== 'undefined' && stageLyrics) ? (stageLyrics.coverPalette || stageLyrics.palette) : null;
+  var accent1 = (pal && pal.primary) || (typeof fx !== 'undefined' && fx && fx.visualTintColor) || '#7cb8ff';
+  var accent2 = (pal && pal.secondary) || '#64e2cf';
+  var key = String(coverSrc || '') + '|' + accent1 + '|' + accent2;
+  if (key === dom.lastAccentKey) return;
+  dom.lastAccentKey = key;
+  dom.stage.style.setProperty('--ul-accent', accent1);
+  dom.stage.style.setProperty('--ul-accent-2', accent2);
 }
 function updateUltraLiteStage(now, force) {
   now = Number(now) || performance.now();
@@ -337,8 +374,13 @@ function updateUltraLiteStage(now, force) {
     : '';
   var title = song ? String(song.title || song.name || 'Chưa rõ tên bài hát') : 'Mineradio 2D';
   var artist = song ? String(song.artist || '') : 'Chế độ Siêu nhẹ 2D';
+  var isPlayingNow = !!(typeof playing !== 'undefined' && playing && typeof audio !== 'undefined' && audio && !audio.paused);
+  var lyricPrev = '';
   var lyricActive = '';
+  var lyricTrans = '';
   var lyricNext = '';
+  var lyricNext2 = '';
+  var allowTrans = !(typeof fx !== 'undefined' && fx && fx.lyricTranslationMode === 'off');
   if (typeof lyricsLines !== 'undefined' && lyricsLines && lyricsLines.length) {
     var t = (typeof stageLyricPlaybackSeconds === 'function')
       ? stageLyricPlaybackSeconds()
@@ -346,19 +388,34 @@ function updateUltraLiteStage(now, force) {
     var lyricT = (typeof getAdjustedLyricPlaybackTime === 'function') ? getAdjustedLyricPlaybackTime(t) : t;
     var idx = (typeof findStageLyricIndexAtTime === 'function') ? findStageLyricIndexAtTime(lyricT) : -1;
     if (idx >= 0) {
-      lyricActive = String((lyricsLines[idx] && lyricsLines[idx].text) || '');
+      var curLine = lyricsLines[idx] || {};
+      lyricPrev = (idx > 0 && lyricsLines[idx - 1] && lyricsLines[idx - 1].text) ? String(lyricsLines[idx - 1].text) : '';
+      lyricActive = String(curLine.text || '');
+      if (allowTrans) {
+        lyricTrans = String(curLine.tlyric || curLine.translation || curLine.trans || '').trim();
+      }
       lyricNext = (idx + 1 < lyricsLines.length && lyricsLines[idx + 1] && lyricsLines[idx + 1].text)
         ? String(lyricsLines[idx + 1].text)
+        : '';
+      lyricNext2 = (idx + 2 < lyricsLines.length && lyricsLines[idx + 2] && lyricsLines[idx + 2].text)
+        ? String(lyricsLines[idx + 2].text)
         : '';
     } else {
       lyricActive = (typeof currentLyricFallbackText === 'function') ? String(currentLyricFallbackText() || '') : '';
       lyricNext = String((lyricsLines[0] && lyricsLines[0].text) || '');
+      lyricNext2 = String((lyricsLines[1] && lyricsLines[1].text) || '');
     }
   } else {
     lyricActive = song ? 'Chưa có lời bài hát đồng bộ' : 'Chọn bài hát để bắt đầu phát';
   }
+  if (dom.lastPlaying !== isPlayingNow) {
+    dom.lastPlaying = isPlayingNow;
+    dom.stage.classList.toggle('is-playing', isPlayingNow);
+  }
+  syncUltraLiteAmbientPalette(dom, coverSrc);
   if (dom.cover && coverSrc !== dom.lastCoverSrc) {
     dom.lastCoverSrc = coverSrc;
+    dom.stage.classList.toggle('has-cover', !!coverSrc);
     if (coverSrc) {
       dom.cover.src = coverSrc;
       dom.cover.style.opacity = '1';
@@ -375,13 +432,29 @@ function updateUltraLiteStage(now, force) {
     dom.lastArtist = artist;
     dom.artist.textContent = artist;
   }
+  if (dom.prev && lyricPrev !== dom.lastPrev) {
+    dom.lastPrev = lyricPrev;
+    dom.prev.textContent = lyricPrev;
+  }
   if (dom.active && lyricActive !== dom.lastActive) {
     dom.lastActive = lyricActive;
     dom.active.textContent = lyricActive;
+    dom.active.classList.remove('ul-lyric-enter');
+    void dom.active.offsetWidth;
+    dom.active.classList.add('ul-lyric-enter');
+  }
+  if (dom.trans && lyricTrans !== dom.lastTrans) {
+    dom.lastTrans = lyricTrans;
+    dom.trans.textContent = lyricTrans;
+    dom.trans.hidden = !lyricTrans;
   }
   if (dom.next && lyricNext !== dom.lastNext) {
     dom.lastNext = lyricNext;
     dom.next.textContent = lyricNext;
+  }
+  if (dom.next2 && lyricNext2 !== dom.lastNext2) {
+    dom.lastNext2 = lyricNext2;
+    dom.next2.textContent = lyricNext2;
   }
 }
 function animate() {

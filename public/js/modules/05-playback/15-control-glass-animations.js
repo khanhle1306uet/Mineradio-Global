@@ -374,8 +374,29 @@ function prepareSearchGlassBeforePeek() {
   if (document.documentElement.classList.contains('search-glass-ready')) return true;
   return syncSearchGlassReadyState(true, false);
 }
+function shouldEnableControlGlassSvgFilter() {
+  if (typeof isUltraLite2dMode === 'function' && isUltraLite2dMode()) return false;
+  if (typeof shouldUseGpuLiteGlass === 'function' && shouldUseGpuLiteGlass()) return false;
+  var quality = (typeof normalizePerformanceQuality === 'function')
+    ? normalizePerformanceQuality(typeof fx !== 'undefined' && fx && fx.performanceQuality)
+    : ((typeof fx !== 'undefined' && fx && fx.performanceQuality) || 'eco');
+  if (quality !== 'high' && quality !== 'ultra') return false;
+  return supportsControlGlassSvgFilter();
+}
+function syncControlGlassSvgFilterMode() {
+  var enabled = shouldEnableControlGlassSvgFilter();
+  document.documentElement.classList.toggle('control-glass-svg-ok', enabled);
+  if (enabled && typeof fx !== 'undefined' && fx) {
+    applyControlGlassChromaticOffset();
+    if (typeof updateControlGlassDisplacementMap === 'function') updateControlGlassDisplacementMap();
+    prepareSearchGlassBeforePeek();
+    if (typeof updateAccountPillGlassDisplacementMap === 'function') updateAccountPillGlassDisplacementMap();
+  }
+  return enabled;
+}
+window.syncControlGlassSvgFilterMode = syncControlGlassSvgFilterMode;
 function initControlGlassSurface() {
-  if (supportsControlGlassSvgFilter()) document.documentElement.classList.add('control-glass-svg-ok');
+  syncControlGlassSvgFilterMode();
   applyControlGlassChromaticOffset();
   updateControlGlassDisplacementMap();
   prepareSearchGlassBeforePeek();

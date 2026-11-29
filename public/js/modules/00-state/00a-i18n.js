@@ -44,8 +44,11 @@
     '#thumb-artist',
     '#ultra-lite-title',
     '#ultra-lite-artist',
+    '#ultra-lite-lyric-prev',
     '#ultra-lite-lyric-active',
+    '#ultra-lite-lyric-trans',
     '#ultra-lite-lyric-next',
+    '#ultra-lite-lyric-next2',
     '.lyric-preview-box',
     '#stage-lyrics',
     '.mini-queue-name',
@@ -108,7 +111,7 @@
           lyrics: 'Lyrics',
           motion: 'Effects',
           shelf: '3D Shelf',
-          system: 'System'
+          system: 'Settings'
         }
       },
       queue: {
@@ -182,6 +185,7 @@
         'Bài tiếp theo': 'Next track',
         'Lời bài hát': 'Lyrics',
         'Khôi phục mặc định': 'Restore defaults',
+        'Cài đặt': 'Settings',
         'Mở khóa bằng chuột giữa': 'Middle-click to unlock',
         'Khóa bằng chuột giữa': 'Middle-click to lock',
         'Đóng lời bài hát desktop': 'Close desktop lyrics'

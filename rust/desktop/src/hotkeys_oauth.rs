@@ -228,11 +228,54 @@ pub fn mineradio_get_gpu_diagnostics(
     })
 }
 
+fn collect_app_process_tree(sys: &mut System) -> (u64, u64, Vec<u32>) {
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    let root_pid_u32 = std::process::id();
+    let root_pid = Pid::from_u32(root_pid_u32);
+    let mut children_by_parent: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (pid, proc_info) in sys.processes() {
+        if let Some(parent) = proc_info.parent() {
+            children_by_parent
+                .entry(parent.as_u32())
+                .or_default()
+                .push(pid.as_u32());
+        }
+    }
+
+    let mut all_pids = Vec::new();
+    let mut visited = std::collections::HashSet::new();
+    let mut stack = vec![root_pid_u32];
+    while let Some(pid_u32) = stack.pop() {
+        if !visited.insert(pid_u32) {
+            continue;
+        }
+        all_pids.push(pid_u32);
+        if let Some(kids) = children_by_parent.get(&pid_u32) {
+            for &kid in kids {
+                if !visited.contains(&kid) {
+                    stack.push(kid);
+                }
+            }
+        }
+    }
+
+    let host_bytes = sys.process(root_pid).map(|p| p.memory()).unwrap_or(0);
+    let mut child_bytes = 0u64;
+    for &pid_u32 in &all_pids {
+        if pid_u32 == root_pid_u32 {
+            continue;
+        }
+        if let Some(p) = sys.process(Pid::from_u32(pid_u32)) {
+            child_bytes = child_bytes.saturating_add(p.memory());
+        }
+    }
+    (host_bytes, child_bytes, all_pids)
+}
+
 pub fn collect_memory_snapshot() -> Value {
     let mut sys = System::new();
     sys.refresh_memory();
-    let pid = Pid::from_u32(std::process::id());
-    sys.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
+    let (host_bytes, child_bytes, all_pids) = collect_app_process_tree(&mut sys);
 
     let total_bytes = sys.total_memory();
     let avail = sys.available_memory();
@@ -246,8 +289,10 @@ pub fn collect_memory_snapshot() -> Value {
     } else {
         0
     };
-    let rss_bytes = sys.process(pid).map(|p| p.memory()).unwrap_or(0);
-    let rss_mb = (rss_bytes as f64 / 1_048_576.0).round() as u64;
+    let total_app_bytes = host_bytes.saturating_add(child_bytes);
+    let rss_mb = (total_app_bytes as f64 / 1_048_576.0).round() as u64;
+    let host_mb = (host_bytes as f64 / 1_048_576.0).round() as u64;
+    let webview_mb = (child_bytes as f64 / 1_048_576.0).round() as u64;
 
     let platform_str = if cfg!(windows) {
         "win32"
@@ -268,6 +313,9 @@ pub fn collect_memory_snapshot() -> Value {
         "usedPercent": used_percent,
         "process": {
             "rssMB": rss_mb,
+            "hostMB": host_mb,
+            "webviewMB": webview_mb,
+            "processCount": all_pids.len(),
             "heapMB": 0,
         },
         "source": "sysinfo",
@@ -310,16 +358,47 @@ fn normalize_mask(raw: Option<u32>) -> u32 {
 
 #[cfg(windows)]
 fn win32_trim_current_process() -> Value {
+    use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::ProcessStatus::EmptyWorkingSet;
-    use windows::Win32::System::Threading::GetCurrentProcess;
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA,
+    };
+
+    let mut sys = System::new();
+    let (_host_bytes, _child_bytes, all_pids) = collect_app_process_tree(&mut sys);
+    let self_pid = std::process::id();
+    let mut trimmed = 0usize;
 
     // SAFETY: GetCurrentProcess returns a pseudo-handle; EmptyWorkingSet accepts it cleanly.
-    let ok = unsafe { EmptyWorkingSet(GetCurrentProcess()).is_ok() };
+    if unsafe { EmptyWorkingSet(GetCurrentProcess()).is_ok() } {
+        trimmed += 1;
+    }
+
+    for &pid in &all_pids {
+        if pid == self_pid {
+            continue;
+        }
+        // SAFETY: Opens child WebView2 process owned by this instance solely to trim its working set and closes the handle immediately.
+        unsafe {
+            if let Ok(handle) = OpenProcess(
+                PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION,
+                false,
+                pid,
+            ) {
+                if EmptyWorkingSet(handle).is_ok() {
+                    trimmed += 1;
+                }
+                let _ = CloseHandle(handle);
+            }
+        }
+    }
+
     json!({
-        "ok": ok,
-        "trimmed": if ok { 1 } else { 0 },
-        "scope": "app",
-        "pids": [std::process::id()],
+        "ok": trimmed > 0,
+        "trimmed": trimmed,
+        "total": all_pids.len(),
+        "scope": "app-tree",
+        "pids": all_pids,
     })
 }
 
@@ -601,7 +680,10 @@ pub fn mineradio_memory_trim_app(
         .and_then(Value::as_str)
         .unwrap_or("manual")
         .to_string();
-    let allow_fg = reason == "manual-force" || reason == "startup-idle";
+    let allow_fg = matches!(
+        reason.as_str(),
+        "manual" | "manual-force" | "startup-idle" | "ultra-lite-2d"
+    );
     if is_main_window_foreground_visible(&app) && !allow_fg {
         state
             .app_memory_trim_in_flight
@@ -612,6 +694,17 @@ pub fn mineradio_memory_trim_app(
     let before = collect_memory_snapshot();
     let trim = win32_trim_current_process();
     let after = collect_memory_snapshot();
+    let before_rss = before
+        .get("process")
+        .and_then(|p| p.get("rssMB"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let after_rss = after
+        .get("process")
+        .and_then(|p| p.get("rssMB"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let freed_mb = before_rss.saturating_sub(after_rss);
     if let Ok(mut g) = state.last_app_memory_trim_at.lock() {
         *g = now_millis();
     }
@@ -625,6 +718,7 @@ pub fn mineradio_memory_trim_app(
     json!({
         "ok": true,
         "reason": reason,
+        "freedMB": freed_mb,
         "before": before,
         "trim": trim,
         "after": after,

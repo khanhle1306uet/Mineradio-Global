@@ -159,12 +159,24 @@ function ensureHotkeySettingsButton() {
   if (head.firstElementChild) head.firstElementChild.classList.add('fx-head-main');
   var actions = document.createElement('div');
   actions.className = 'fx-head-actions';
+  var settingsBtn = document.createElement('button');
+  settingsBtn.id = 'fx-open-settings-btn';
+  settingsBtn.type = 'button';
+  settingsBtn.className = 'fx-mini-btn ghost';
+  settingsBtn.textContent = 'Cài đặt';
+  settingsBtn.title = 'Mở nhanh mục Cài đặt';
+  settingsBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof setFxPanelTab === 'function') setFxPanelTab('system');
+  });
   var btn = document.createElement('button');
   btn.id = 'hotkey-settings-btn';
   btn.type = 'button';
   btn.className = 'fx-mini-btn ghost';
   btn.textContent = 'Phím tắt';
   btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openHotkeySettings(); });
+  actions.appendChild(settingsBtn);
   actions.appendChild(btn);
   head.appendChild(actions);
 }

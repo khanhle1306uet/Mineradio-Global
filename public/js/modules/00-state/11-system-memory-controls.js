@@ -74,7 +74,35 @@ function memoryFormatSnapshot(snapshot) {
   var percent = Math.round(Number(snapshot.usedPercent) || 0);
   var proc = snapshot.process || {};
   var rss = Math.round(Number(proc.rssMB) || 0);
-  return 'Hệ thống ' + used + '/' + total + ' MB (' + percent + '%), trống ' + free + ' MB, ứng dụng ' + rss + ' MB';
+  return 'RAM hệ thống: ' + used + ' / ' + total + ' MB (' + percent + '%) · Trống ' + free + ' MB';
+}
+
+function updateMemoryDashboardUi(snapshot, elevated) {
+  var barFill = document.getElementById('memory-ram-bar-fill');
+  var appBadge = document.getElementById('memory-app-ram-badge');
+  var subEl = document.getElementById('memory-status-sub');
+  if (snapshot) {
+    var percent = clampRange(Math.round(Number(snapshot.usedPercent) || 0), 0, 100);
+    if (barFill) {
+      barFill.style.width = percent + '%';
+      barFill.classList.toggle('is-warn', percent >= 76 && percent < 88);
+      barFill.classList.toggle('is-high', percent >= 88);
+    }
+    var proc = snapshot.process || {};
+    var rss = Math.round(Number(proc.rssMB) || 0);
+    var procCount = Number(proc.processCount) || 0;
+    if (appBadge) {
+      var text = 'Ứng dụng: ' + rss + ' MB';
+      if (procCount > 1) text += ' (' + procCount + ' tiến trình)';
+      if (elevated) text += ' · Admin';
+      appBadge.textContent = text;
+    }
+    if (subEl && Number(proc.webviewMB) > 0) {
+      var hostMb = Math.round(Number(proc.hostMB) || 0);
+      var webviewMb = Math.round(Number(proc.webviewMB) || 0);
+      subEl.textContent = 'Host Rust: ' + hostMb + ' MB · WebView2 (Render & GPU): ' + webviewMb + ' MB';
+    }
+  }
 }
 
 function updateMemoryStatusText(text) {
@@ -84,7 +112,7 @@ function updateMemoryStatusText(text) {
 
 function refreshMemorySnapshot(force) {
   if (!window.desktopWindow || typeof window.desktopWindow.getMemorySnapshot !== 'function') {
-    updateMemoryStatusText('Không phải bản Desktop, tối ưu bộ nhớ hệ thống không khả dụng');
+    updateMemoryStatusText('Chỉ bản Desktop mới theo dõi chi tiết RAM tiến trình');
     return Promise.resolve(null);
   }
   var now = performance.now();
@@ -96,8 +124,10 @@ function refreshMemorySnapshot(force) {
     if (payload) rememberMemoryStatusPayload(payload);
     else memoryLastStatusPayload = null;
     var status = payload && payload.ok ? memoryFormatSnapshot(payload.snapshot) : 'Đọc bộ nhớ hệ thống thất bại';
-    if (payload && payload.elevated) status += ' | Quản trị viên';
     updateMemoryStatusText(status);
+    if (payload && payload.ok && payload.snapshot) {
+      updateMemoryDashboardUi(payload.snapshot, !!payload.elevated);
+    }
     updateMemoryControls();
     return payload;
   }).catch(function (error) {
@@ -124,8 +154,8 @@ function updateMemoryControls() {
     el.classList.remove('dev-locked');
     el.setAttribute('aria-disabled', 'false');
     el.title = systemAvailable
-      ? 'Mem Reduct will run only after Mineradio is hidden/minimized and threshold/interval allow it.'
-      : 'System-level Mem Reduct is not confirmed by the desktop process yet; app trim remains active.';
+      ? 'Mem Reduct tự động chạy khi thu nhỏ/ẩn cửa sổ và RAM vượt ngưỡng đã chọn.'
+      : 'Chưa xác nhận quyền dọn bộ nhớ cấp hệ thống; chế độ nén tiến trình trình phát vẫn hoạt động.';
   });
   document.querySelectorAll('#memory-mask-seg [data-memory-mask]').forEach(function (btn) {
     var bit = MEMORY_REDUCT_MASK_BITS[btn.getAttribute('data-memory-mask')] || 0;
@@ -138,14 +168,14 @@ function updateMemoryControls() {
       btn.disabled = !systemAvailable;
       btn.classList.toggle('dev-locked', !systemAvailable);
       btn.title = systemAvailable
-        ? 'Manual system memory release. Mineradio skips it while the main window is visible to avoid CPU spikes.'
-        : 'System-level purge is unavailable; background app trim remains active.';
+        ? 'Giải phóng bộ nhớ hệ thống thủ công (tự bỏ qua khi cửa sổ đang hiện để tránh giật hình).'
+        : 'Chưa hỗ trợ dọn cấp hệ thống; nén bộ nhớ trình phát vẫn khả dụng.';
     } else if (index > 1) {
       btn.disabled = !systemAvailable;
       btn.classList.toggle('dev-locked', !systemAvailable);
       btn.title = systemAvailable
-        ? 'Manual elevated release. Minimize or hide Mineradio first; the foreground window is skipped to avoid CPU spikes.'
-        : 'System-level purge is unavailable; background app trim remains active.';
+        ? 'Giải phóng triệt để Standby List bằng quyền Quản trị viên (hãy thu nhỏ cửa sổ trước khi chạy).'
+        : 'Chưa hỗ trợ dọn cấp hệ thống; nén bộ nhớ trình phát vẫn khả dụng.';
     }
   });
   setRange('fx-memory-interval', fx.memorySystemIntervalMin);
@@ -170,15 +200,25 @@ function toggleMemoryMaskPart(part) {
 }
 
 function runAppMemoryTrim(reason) {
+  if (typeof trimRuntimeCaches === 'function') {
+    trimRuntimeCaches('manual-trim', true);
+  }
   if (!window.desktopWindow || typeof window.desktopWindow.trimAppMemory !== 'function') {
-    showToast('Chỉ bản Desktop mới hỗ trợ nén bộ nhớ tiến trình');
+    showToast('Đã giải phóng bộ nhớ đệm đồ họa');
     return;
   }
-  updateMemoryStatusText('Đang nén tập làm việc của trình phát...');
+  updateMemoryStatusText('Đang tối ưu RAM cho Mineradio & WebView2...');
   window.desktopWindow.trimAppMemory({ reason: reason || 'manual' }).then(function (payload) {
-    if (payload && payload.ok && payload.after) updateMemoryStatusText('Đã nén trình phát: ' + memoryFormatSnapshot(payload.after));
-    else if (payload && payload.skipped && payload.reason === 'foreground-visible') updateMemoryStatusText('Bỏ qua khi đang hiển thị để tránh giật lag; sẽ tự xử lý khi thu nhỏ/ẩn');
-    else updateMemoryStatusText('Nén bộ nhớ trình phát chưa hoàn tất');
+    if (payload && payload.ok && payload.after) {
+      var freed = Number(payload.freedMB) || 0;
+      updateMemoryDashboardUi(payload.after, false);
+      updateMemoryStatusText(memoryFormatSnapshot(payload.after));
+      showToast(freed > 0 ? ('Đã tối ưu RAM · Giải phóng ' + freed + ' MB') : 'Đã nén tập làm việc trình phát');
+    } else if (payload && payload.skipped && payload.reason === 'foreground-visible') {
+      updateMemoryStatusText('Bỏ qua khi đang hiển thị; sẽ tự nén khi thu nhỏ/ẩn');
+    } else {
+      updateMemoryStatusText('Nén bộ nhớ trình phát chưa hoàn tất');
+    }
     refreshMemorySnapshot(true);
   }).catch(function (error) {
     updateMemoryStatusText('Nén bộ nhớ trình phát thất bại: ' + String(error && error.message || error || ''));
@@ -229,6 +269,7 @@ function bindSystemMemoryControls() {
     ['fx-memory-interval', 'memorySystemIntervalMin', 5, 180],
     ['fx-memory-threshold', 'memorySystemThresholdPercent', 50, 98]
   ].forEach(function (item) {
+    if (typeof ensureFxSliderResetButton === 'function') ensureFxSliderResetButton(item[0], item[1]);
     var input = document.getElementById(item[0]);
     if (!input || input._mineradioMemoryBound) return;
     input._mineradioMemoryBound = true;
@@ -241,6 +282,15 @@ function bindSystemMemoryControls() {
   });
   refreshMemorySnapshot(false);
   configureMemoryReductFromFx('bind', false);
+  if (!window._mineradioMemoryPollTimer) {
+    window._mineradioMemoryPollTimer = setInterval(function () {
+      var panel = document.getElementById('fx-panel');
+      if (!panel) return;
+      if (!(panel.classList.contains('show') || panel.classList.contains('peek'))) return;
+      if (panel.getAttribute('data-active-tab') !== 'system') return;
+      refreshMemorySnapshot(true);
+    }, 8000);
+  }
 }
 
 if (document.readyState === 'loading') {

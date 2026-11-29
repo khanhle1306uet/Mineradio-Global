@@ -50,9 +50,12 @@ function setRange(id, value) {
   if (id === 'fx-memory-interval' || id === 'fx-memory-threshold' || id === 'fx-bgcropx' || id === 'fx-bgcropy' || /^fx-sonic(?!we)/.test(id) || id === 'fx-sonicwegain') value = Math.round(Number(value) || 0);
   el.value = value;
   var out = el.parentElement.querySelector('output');
-  if (out) out.textContent = id === 'fx-coverres'
-    ? coverParticleCountLabel(value)
-    : (id === 'fx-lyricweight' || id === 'fx-lyriccustomlines' || id === 'fx-glassaberration' || id === 'fx-playlistblur' || id === 'fx-bgcropx' || id === 'fx-bgcropy' || id === 'fx-lyrictiltx' || id === 'fx-lyrictilty' || id === 'fx-shelfangle' || id === 'fx-shelfdetailanglex' || id === 'fx-shelfdetailangley' || id === 'fx-memory-interval' || id === 'fx-memory-threshold' || /^fx-sonic(?!we)/.test(id) || id === 'fx-sonicwegain' ? String(Math.round(Number(value) || 0)) : Number(value).toFixed(id === 'fx-lyricspacing' ? 3 : 2));
+  if (out) {
+    if (id === 'fx-coverres') out.textContent = coverParticleCountLabel(value);
+    else if (id === 'fx-memory-interval') out.textContent = Math.round(Number(value) || 0) + ' phút';
+    else if (id === 'fx-memory-threshold') out.textContent = Math.round(Number(value) || 0) + '%';
+    else out.textContent = (id === 'fx-lyricweight' || id === 'fx-lyriccustomlines' || id === 'fx-glassaberration' || id === 'fx-playlistblur' || id === 'fx-bgcropx' || id === 'fx-bgcropy' || id === 'fx-lyrictiltx' || id === 'fx-lyrictilty' || id === 'fx-shelfangle' || id === 'fx-shelfdetailanglex' || id === 'fx-shelfdetailangley' || /^fx-sonic(?!we)/.test(id) || id === 'fx-sonicwegain' ? String(Math.round(Number(value) || 0)) : Number(value).toFixed(id === 'fx-lyricspacing' ? 3 : 2));
+  }
 }
 function updateDevelopmentFxControls() {
   [
@@ -156,14 +159,29 @@ function updatePerformanceControls() {
   });
   var liveBackgroundKeepToggle = document.getElementById('t-liveBackgroundKeep');
   if (liveBackgroundKeepToggle) liveBackgroundKeepToggle.classList.toggle('on', fx.liveBackgroundKeep === true);
+  var ultraPref = (typeof getUltraLite2dPreference === 'function') ? getUltraLite2dPreference() : 'auto';
+  var ultraActive = (typeof isUltraLite2dMode === 'function') && isUltraLite2dMode();
+  document.querySelectorAll('#ultra-lite-mode-seg [data-ultra-lite-mode]').forEach(function (btn) {
+    var active = btn.getAttribute('data-ultra-lite-mode') === ultraPref;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
   var ultraLiteBtn = document.getElementById('ultra-lite-mode-btn');
   if (ultraLiteBtn && typeof getUltraLite2dPreference === 'function') {
-    var ultraPref = getUltraLite2dPreference();
-    var ultraActive = (typeof isUltraLite2dMode === 'function') && isUltraLite2dMode();
     var ultraLabel = ultraPref === 'on' ? 'Bật' : (ultraPref === 'off' ? 'Tắt' : 'Tự động');
     ultraLiteBtn.textContent = 'Siêu nhẹ 2D: ' + ultraLabel;
     ultraLiteBtn.classList.toggle('active', ultraActive);
     ultraLiteBtn.setAttribute('aria-pressed', ultraActive ? 'true' : 'false');
+  }
+  var qualitySeg = document.getElementById('performance-quality-seg');
+  if (qualitySeg) qualitySeg.classList.toggle('fx-dimmed-in-2d', ultraActive);
+  var fpsSeg = document.getElementById('foreground-fps-seg');
+  if (fpsSeg) fpsSeg.classList.toggle('fx-dimmed-in-2d', ultraActive);
+  var modeBadge = document.getElementById('memory-mode-badge');
+  if (modeBadge) {
+    var qLabel = fx.performanceQuality === 'eco' ? 'Thấp' : (fx.performanceQuality === 'balanced' ? 'Trung bình' : (fx.performanceQuality === 'ultra' ? 'Siêu cao' : 'Cao'));
+    modeBadge.textContent = ultraActive ? '2D Siêu nhẹ' : ('3D · ' + qLabel);
+    modeBadge.classList.toggle('is-2d', ultraActive);
   }
 }
 var SONIC_ORIGINAL_FX_CONTROL_IDS = [
@@ -187,7 +205,13 @@ function fxPanelControlBlockById(id) {
 function setFxPanelControlsHidden(ids, hidden) {
   ids.forEach(function (id) {
     var node = fxPanelControlBlockById(id);
-    if (node) node.classList.toggle('fx-sonic-hidden', !!hidden);
+    if (node) {
+      node.classList.toggle('fx-sonic-hidden', !!hidden);
+      if (node.id) {
+        var heading = document.querySelector('#fx-panel [data-fx-heading-for="' + node.id + '"]');
+        if (heading) heading.classList.toggle('fx-sonic-hidden', !!hidden);
+      }
+    }
   });
 }
 function updateSonicSeriesControlVisibility() {
@@ -217,6 +241,7 @@ function setPerformanceQualityMode(mode, silent) {
   fx.performanceQuality = next;
   updatePerformanceControls();
   if (typeof applyPerformanceBodyClasses === 'function') applyPerformanceBodyClasses();
+  if (typeof syncControlGlassSvgFilterMode === 'function') syncControlGlassSvgFilterMode();
   applyRendererPowerMode();
   if (typeof applyCoverParticleResolution === 'function') applyCoverParticleResolution(fx.coverResolution, { immediate: true });
   if (typeof updateBackgroundStarRiverBudget === 'function') updateBackgroundStarRiverBudget();
@@ -512,6 +537,7 @@ function resetFxSliderValue(id, key, btn) {
   syncFxUniforms();
   if (/^shelf/.test(key) && shelfManager && shelfManager.refreshTheme) shelfManager.refreshTheme();
   syncLyricRealtimeFxChange(key);
+  if (/^memory/.test(key) && typeof configureMemoryReductFromFx === 'function') configureMemoryReductFromFx('reset:' + key, false);
   saveLyricLayout({ syncDisk: key === 'controlGlassChromaticOffset', user: true, reason: 'reset:' + key });
   animateFxResetButton(btn);
   showToast('Đã khôi phục giá trị mặc định');
@@ -584,22 +610,7 @@ function fxPanelTargetForNode(node, current) {
 }
 function organizeFxPanel() {
   if (typeof organizeFxConsoleWorkspace === 'function') {
-    var ultraBlock = document.getElementById('ultra-lite-mode-seg') || document.getElementById('ultra-lite-mode-btn');
-    var ultraDetached = false;
-    if (ultraBlock && ultraBlock.parentNode && !ultraBlock.closest('[data-fx-console-group="performance"]')) {
-      ultraBlock.parentNode.removeChild(ultraBlock);
-      ultraDetached = true;
-    }
     organizeFxConsoleWorkspace();
-    if (ultraBlock) {
-      var qualitySeg = document.getElementById('performance-quality-seg');
-      if (qualitySeg && qualitySeg.parentNode && ultraBlock.previousElementSibling !== qualitySeg) {
-        qualitySeg.parentNode.insertBefore(ultraBlock, qualitySeg.nextSibling);
-      } else if (ultraDetached && !ultraBlock.isConnected) {
-        var fxPanelEl = document.getElementById('fx-panel');
-        if (fxPanelEl) fxPanelEl.appendChild(ultraBlock);
-      }
-    }
     return;
   }
   var panel = document.getElementById('fx-panel');
