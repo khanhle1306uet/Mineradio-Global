@@ -1,11 +1,12 @@
-# Handoff — Phase 5 Complete (`rust/desktop` Verified)
+# Handoff — Release `v4.0.0` Cross-Compile & Fallback CI
 
 ## Current State
 - **Backend port (`rust/app`)**: Waves 0, 1, and 2 are `done` (`lifted: true`, `0.0%` fallback, `392/392` replay, `9/9` unit tests, release `server.exe` smoke-tested).
 - **Desktop shell (`rust/desktop`)**: Phase 5 is `done` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` `6/6`, release `mineradio-desktop.exe` built cleanly, 6 valid RGBA icons in `rust/desktop/icons/`, `rustls-tls` with zero OpenSSL in `Cargo.lock`, strict `#[cfg(windows)]` isolation).
-- **In progress**: Phase 6 (`.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.gitignore`, `README.md`, `CHANGELOG.md`, and staged explicit-path commit prep) is `claimed` by `ci-release`.
-- **Next up**: Verify Phase 6 pre-push checks, commit explicit Mineradio paths, push `main`, and tag/release `v4.0.0`.
-- **Broken / Blockers**: None.
+- **`main` push & GitHub Actions**: Commit `f032ca8` (1,401 explicit Mineradio files, version `4.0.0`, `.github/workflows/ci.yml` and `.github/workflows/release.yml`) is pushed to `origin/main`. GitHub Actions execution on `khanhle1306uet` is disabled at the account level (`HTTP 422`), so no Actions runs triggered.
+- **In progress**: `ci-release` is building `dist-v4/` locally via `cargo-zigbuild` (Linux `x86_64` & `aarch64` server binaries + Windows `server.exe` + `Mineradio-Global-4.0.0-windows-x86_64-portable.zip` + `SHA256SUMS.txt`) and adding `azure-pipelines.yml` (3-OS CI/release fallback).
+- **Next up**: `@verifier` verifies `dist-v4/`, `azure-pipelines.yml`, `.gitignore`, `MAP.md`, and `HANDOFF.md`, then commit/push remaining CI/doc updates and publish Release `v4.0.0`.
+- **Broken / Blockers**: GitHub Actions account-level disable (`HTTP 422`); mitigated via `azure-pipelines.yml` + local `cargo-zigbuild` cross-compilation.
 
 ## Key Pointers
 - Migration tracker: [MAP.md](MAP.md)

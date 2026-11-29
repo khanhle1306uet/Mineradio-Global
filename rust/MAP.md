@@ -31,7 +31,7 @@ Port the Mineradio Global Node.js backend (`server.js` + 12 supporting modules) 
 | Track | Component | Reference Source | Rust / Workflow Target | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Desktop | `rust/desktop` (Tauri v2) | `desktop/main.js`, `desktop/preload.js`, `desktop/*.js` | `rust/desktop` | `done` | `cargo fmt --check`, `clippy -D warnings` (0 warnings), `cargo test` 6/6, release `mineradio-desktop.exe` (28.77 MB), 6 valid icons, `rustls-tls` (zero OpenSSL), `#[cfg(windows)]` isolated |
-| CI / CD | Cross-Platform CI & Release `v4.0.0` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `claimed by ci-release 2026-11-29` | Phase 6 in progress: 3-OS matrix (`windows-latest`, `ubuntu-latest`, `macos-latest`), `fmt`/`clippy`/`test`, release binaries + `SHA256SUMS.txt` (ADR-005) |
+| CI / CD | Cross-Platform CI & Release `v4.0.0` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `azure-pipelines.yml` | `claimed by ci-release 2026-11-29` | `f032ca8` pushed to `main` (1,401 files); GitHub Actions account-level disabled (`HTTP 422`), falling back to 3-OS `azure-pipelines.yml` + `cargo-zigbuild` Linux (`x86_64`/`aarch64`) & Windows `dist-v4/` + `SHA256SUMS.txt` |
 
 ## Out of Scope (Kept Outside Rust)
 - `public/` frontend web assets (HTML, CSS, vanilla JS, Three.js WebGL visualizers, `desktop-lyrics.html`) remain in place and are served by `rust/app` and `rust/desktop`.

@@ -1,0 +1,261 @@
+trigger:
+  branches:
+    include:
+      - main
+      - master
+  tags:
+    include:
+      - v*
+
+pr:
+  branches:
+    include:
+      - main
+      - master
+
+parameters:
+  - name: publishRelease
+    displayName: "Build & package cross-platform release artifacts"
+    type: boolean
+    default: false
+
+variables:
+  CARGO_TERM_COLOR: always
+
+stages:
+  - stage: Verify
+    displayName: "CI Verification (Node + 3-OS Rust & Tauri)"
+    jobs:
+      - job: NodeVerify
+        displayName: "Static Checks & Unit Tests (Windows)"
+        pool:
+          vmImage: "windows-latest"
+        steps:
+          - task: NodeTool@0
+            displayName: "Use Node.js 24.x"
+            inputs:
+              versionSpec: "24.x"
+          - script: npm ci
+            displayName: "Install npm dependencies"
+          - script: node scripts/quick-check.js
+            displayName: "Run Mineradio quick-check suite"
+            env:
+              MINERADIO_QUICK_CHECK_NO_PAUSE: "1"
+          - pwsh: |
+              $suites = @(
+                "tests/vietnamese-localization-audit.test.js",
+                "tests/i18n-engine.test.js",
+                "tests/performance-engine.test.js",
+                "tests/nct-lrclib-registry.test.js",
+                "tests/soundcloud-api.test.js",
+                "tests/ytmusic-api.test.js"
+              )
+              foreach ($suite in $suites) {
+                if (Test-Path $suite) {
+                  Write-Host "Running $suite..."
+                  node $suite
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                }
+              }
+            displayName: "Run localization, i18n, and provider test suites"
+
+      - job: RustVerify
+        displayName: "Rust & Tauri Verify"
+        strategy:
+          matrix:
+            Windows:
+              vmImage: "windows-latest"
+              isLinux: "false"
+            Linux:
+              vmImage: "ubuntu-latest"
+              isLinux: "true"
+            macOS:
+              vmImage: "macos-latest"
+              isLinux: "false"
+        pool:
+          vmImage: $(vmImage)
+        steps:
+          - script: |
+              sudo apt-get update
+              sudo apt-get install -y \
+                libwebkit2gtk-4.1-dev \
+                build-essential \
+                curl \
+                wget \
+                file \
+                libxdo-dev \
+                libssl-dev \
+                libayatana-appindicator3-dev \
+                librsvg2-dev \
+                libasound2-dev
+            condition: eq(variables['isLinux'], 'true')
+            displayName: "Install Linux Tauri v2 dependencies"
+
+          - bash: |
+              set -euo pipefail
+              if ! command -v rustup >/dev/null 2>&1; then
+                curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain stable
+                export PATH="$HOME/.cargo/bin:$PATH"
+              fi
+              rustup toolchain install stable
+              rustup default stable
+              rustup component add rustfmt clippy
+              echo "##vso[task.prependpath]$HOME/.cargo/bin"
+            displayName: "Setup stable Rust toolchain (rustfmt, clippy)"
+
+          - script: |
+              cargo fmt --manifest-path rust/app/Cargo.toml --check
+              cargo clippy --manifest-path rust/app/Cargo.toml --all-targets -- -D warnings
+              cargo test --manifest-path rust/app/Cargo.toml
+              cargo build --manifest-path rust/app/Cargo.toml --release
+            displayName: "Verify & build rust/app"
+
+          - script: |
+              cargo fmt --manifest-path rust/desktop/Cargo.toml --check
+              cargo clippy --manifest-path rust/desktop/Cargo.toml --all-targets -- -D warnings
+              cargo test --manifest-path rust/desktop/Cargo.toml
+              cargo build --manifest-path rust/desktop/Cargo.toml --release
+            displayName: "Verify & build rust/desktop"
+
+  - stage: Release
+    displayName: "Cross-Platform Desktop & Server Release"
+    dependsOn: Verify
+    condition: or(startsWith(variables['Build.SourceBranch'], 'refs/tags/v'), eq('${{ parameters.publishRelease }}', 'true'))
+    jobs:
+      - job: Build
+        displayName: "Build Release Bundles"
+        strategy:
+          matrix:
+            Windows_x64:
+              vmImage: "windows-latest"
+              platformOs: "Windows"
+              rustTarget: "x86_64-pc-windows-msvc"
+              arch: "x86_64"
+              bundles: "nsis,msi"
+              serverAsset: "mineradio-server-windows-x86_64.exe"
+            Linux_x64:
+              vmImage: "ubuntu-latest"
+              platformOs: "Linux"
+              rustTarget: "x86_64-unknown-linux-gnu"
+              arch: "x86_64"
+              bundles: "deb,appimage"
+              serverAsset: "mineradio-server-linux-x86_64"
+            macOS_arm64:
+              vmImage: "macos-latest"
+              platformOs: "macOS"
+              rustTarget: "aarch64-apple-darwin"
+              arch: "aarch64"
+              bundles: "dmg,app"
+              serverAsset: "mineradio-server-macos-aarch64"
+            macOS_x64:
+              vmImage: "macos-latest"
+              platformOs: "macOS"
+              rustTarget: "x86_64-apple-darwin"
+              arch: "x86_64"
+              bundles: "dmg,app"
+              serverAsset: "mineradio-server-macos-x86_64"
+        pool:
+          vmImage: $(vmImage)
+        steps:
+          - script: |
+              sudo apt-get update
+              sudo apt-get install -y \
+                libwebkit2gtk-4.1-dev \
+                build-essential \
+                curl \
+                wget \
+                file \
+                libxdo-dev \
+                libssl-dev \
+                libayatana-appindicator3-dev \
+                librsvg2-dev \
+                libasound2-dev
+            condition: eq(variables['platformOs'], 'Linux')
+            displayName: "Install Linux Tauri v2 dependencies"
+
+          - bash: |
+              set -euo pipefail
+              if ! command -v rustup >/dev/null 2>&1; then
+                curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain stable
+                export PATH="$HOME/.cargo/bin:$PATH"
+              fi
+              rustup toolchain install stable
+              rustup default stable
+              rustup target add "$(rustTarget)"
+              cargo install tauri-cli --version "^2" --locked
+              echo "##vso[task.prependpath]$HOME/.cargo/bin"
+            displayName: "Setup Rust target & Tauri CLI v2"
+
+          - script: cargo build --manifest-path rust/app/Cargo.toml --release --target $(rustTarget)
+            displayName: "Build standalone server (rust/app)"
+
+          - bash: |
+              set -euo pipefail
+              cd rust/desktop
+              NO_STRIP=true cargo tauri build --target "$(rustTarget)" --bundles "$(bundles)"
+            displayName: "Build Tauri v2 desktop installers (rust/desktop)"
+
+          - pwsh: |
+              New-Item -ItemType Directory -Force -Path "$(Build.ArtifactStagingDirectory)" | Out-Null
+              Copy-Item "rust/app/target/$(rustTarget)/release/server.exe" "$(Build.ArtifactStagingDirectory)/$(serverAsset)"
+              Get-ChildItem "rust/desktop/target/$(rustTarget)/release/bundle/nsis/*.exe" | Copy-Item -Destination "$(Build.ArtifactStagingDirectory)/"
+              Get-ChildItem "rust/desktop/target/$(rustTarget)/release/bundle/msi/*.msi" | Copy-Item -Destination "$(Build.ArtifactStagingDirectory)/"
+            condition: eq(variables['platformOs'], 'Windows')
+            displayName: "Collect Windows release artifacts"
+
+          - bash: |
+              set -euo pipefail
+              mkdir -p "$(Build.ArtifactStagingDirectory)"
+              cp "rust/app/target/$(rustTarget)/release/server" "$(Build.ArtifactStagingDirectory)/$(serverAsset)"
+              chmod +x "$(Build.ArtifactStagingDirectory)/$(serverAsset)"
+              cp rust/desktop/target/$(rustTarget)/release/bundle/deb/*.deb "$(Build.ArtifactStagingDirectory)/"
+              cp rust/desktop/target/$(rustTarget)/release/bundle/appimage/*.AppImage "$(Build.ArtifactStagingDirectory)/"
+            condition: eq(variables['platformOs'], 'Linux')
+            displayName: "Collect Linux release artifacts"
+
+          - bash: |
+              set -euo pipefail
+              mkdir -p "$(Build.ArtifactStagingDirectory)"
+              cp "rust/app/target/$(rustTarget)/release/server" "$(Build.ArtifactStagingDirectory)/$(serverAsset)"
+              chmod +x "$(Build.ArtifactStagingDirectory)/$(serverAsset)"
+              cp rust/desktop/target/$(rustTarget)/release/bundle/dmg/*.dmg "$(Build.ArtifactStagingDirectory)/"
+              APP_DIR="rust/desktop/target/$(rustTarget)/release/bundle/macos"
+              for app in "$APP_DIR"/*.app; do
+                app_name="$(basename "$app")"
+                tar -czf "$(Build.ArtifactStagingDirectory)/Mineradio-Global-macos-$(arch).app.tar.gz" -C "$APP_DIR" "$app_name"
+              done
+            condition: eq(variables['platformOs'], 'macOS')
+            displayName: "Collect macOS release artifacts"
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Publish platform artifact"
+            inputs:
+              targetPath: "$(Build.ArtifactStagingDirectory)"
+              artifact: "release-$(System.JobName)"
+
+      - job: PackageChecksums
+        displayName: "Aggregate Artifacts & Generate SHA256SUMS.txt"
+        dependsOn: Build
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - task: DownloadPipelineArtifact@2
+            displayName: "Download all platform release artifacts"
+            inputs:
+              targetPath: "$(Pipeline.Workspace)/dist"
+              patterns: "**/*"
+
+          - bash: |
+              set -euo pipefail
+              mkdir -p "$(Build.ArtifactStagingDirectory)/release"
+              find "$(Pipeline.Workspace)/dist" -type f -exec cp {} "$(Build.ArtifactStagingDirectory)/release/" \;
+              cd "$(Build.ArtifactStagingDirectory)/release"
+              find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' | sort | sed 's|^\./||' | xargs -d '\n' sha256sum > SHA256SUMS.txt
+              cat SHA256SUMS.txt
+            displayName: "Generate SHA256SUMS.txt"
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Publish combined release bundle"
+            inputs:
+              targetPath: "$(Build.ArtifactStagingDirectory)/release"
+              artifact: "mineradio-global-release"
