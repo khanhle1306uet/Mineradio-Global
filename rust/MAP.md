@@ -31,7 +31,7 @@ Port the Mineradio Global Node.js backend (`server.js` + 12 supporting modules) 
 | Track | Component | Reference Source | Rust / Workflow Target | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Desktop | `rust/desktop` (Tauri v2) | `desktop/main.js`, `desktop/preload.js`, `desktop/*.js` | `rust/desktop` | `done` | `cargo fmt --check`, `clippy -D warnings` (0 warnings), `cargo test` 6/6, release `mineradio-desktop.exe` (28.77 MB), 6 valid icons, `rustls-tls` (zero OpenSSL), `#[cfg(windows)]` isolated |
-| CI / CD | Cross-Platform CI & Release `v4.0.0` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `azure-pipelines.yml` | `claimed by ci-release 2026-11-29` | `f032ca8` pushed to `main` (1,401 files); GitHub Actions account-level disabled (`HTTP 422`), falling back to 3-OS `azure-pipelines.yml` + `cargo-zigbuild` Linux (`x86_64`/`aarch64`) & Windows `dist-v4/` + `SHA256SUMS.txt` |
+| CI / CD | Cross-Platform CI & Release `v4.0.0` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `done` | 3-OS `CI` run `46283156950` (`4/4` jobs green on `windows-latest`, `ubuntu-latest`, `macos-latest`, commit `deaea8c`) and `Release` run `46283878751` (`5/5` jobs green: Windows x64 `.exe`/`.msi`, Linux x64 `.AppImage`/`.deb`, macOS `aarch64` & `x86_64` `.dmg`/`.app.tar.gz`, 4 `mineradio-server-*` binaries, `SHA256SUMS.txt`) passed; publishing `v4.0.0` on `khanhle1306uet/Mineradio-Global` |
 
 ## Out of Scope (Kept Outside Rust)
 - `public/` frontend web assets (HTML, CSS, vanilla JS, Three.js WebGL visualizers, `desktop-lyrics.html`) remain in place and are served by `rust/app` and `rust/desktop`.

@@ -1,18 +1,17 @@
-# Handoff — Release `v4.0.0` Cross-Compile & Fallback CI
+# Handoff — Mineradio `v4.0.0` Pure Rust Port Complete
 
-## Current State
-- **Backend port (`rust/app`)**: Waves 0, 1, and 2 are `done` (`lifted: true`, `0.0%` fallback, `392/392` replay, `9/9` unit tests, release `server.exe` smoke-tested).
-- **Desktop shell (`rust/desktop`)**: Phase 5 is `done` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` `6/6`, release `mineradio-desktop.exe` built cleanly, 6 valid RGBA icons in `rust/desktop/icons/`, `rustls-tls` with zero OpenSSL in `Cargo.lock`, strict `#[cfg(windows)]` isolation).
-- **`main` push & GitHub Actions**: Commit `f032ca8` (1,401 explicit Mineradio files, version `4.0.0`, `.github/workflows/ci.yml` and `.github/workflows/release.yml`) is pushed to `origin/main`. GitHub Actions execution on `khanhle1306uet` is disabled at the account level (`HTTP 422`), so no Actions runs triggered.
-- **In progress**: `ci-release` is building `dist-v4/` locally via `cargo-zigbuild` (Linux `x86_64` & `aarch64` server binaries + Windows `server.exe` + `Mineradio-Global-4.0.0-windows-x86_64-portable.zip` + `SHA256SUMS.txt`) and adding `azure-pipelines.yml` (3-OS CI/release fallback).
-- **Next up**: `@verifier` verifies `dist-v4/`, `azure-pipelines.yml`, `.gitignore`, `MAP.md`, and `HANDOFF.md`, then commit/push remaining CI/doc updates and publish Release `v4.0.0`.
-- **Broken / Blockers**: GitHub Actions account-level disable (`HTTP 422`); mitigated via `azure-pipelines.yml` + local `cargo-zigbuild` cross-compilation.
+## Final State
+- **Backend (`rust/app`)**: All 13 backend units (Wave 0: 11 crates, Wave 1: `providers-registry-rs`, Wave 2: `server.js` + `rust/app`) ported and lifted (`lifted: true`, `0.0%` Node.js fallback, `392/392` `app replay` cases passing, `9/9` `mineradio_app` unit tests passing, `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` clean).
+- **Desktop shell (`rust/desktop`)**: Tauri v2 shell embeds `mineradio_app::start_embedded_server` in-process, serves `public/`, provides `src/tauri_bridge.js` (`window.desktopWindow` + `window.desktopOverlay`), `lofty` local library, `sysinfo` diagnostics, tray, global hotkeys, translucent Desktop Lyrics overlay, Wallpaper Engine scanner, and `#[cfg(windows)]` WorkerW isolation (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `6/6` tests passing; `reqwest` uses `rustls-tls` with zero OpenSSL).
+- **Cross-platform CI & Release (`v4.0.0`)**:
+  - **CI (`46283156950`, commit `deaea8c`)**: `4/4` jobs passed — `Static Checks & Unit Tests (Windows x64)` plus `Rust & Tauri Verify` across `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+  - **Release (`46283878751`)**: `5/5` jobs passed — Windows x64 (`.exe` NSIS, `.msi`, `mineradio-server-windows-x86_64.exe`), Linux x64 (`.AppImage`, `.deb`, `mineradio-server-linux-x86_64`), macOS `aarch64` & `x86_64` (`.dmg`, `.app.tar.gz`, `mineradio-server-macos-aarch64`, `mineradio-server-macos-x86_64`), and `SHA256SUMS.txt` (13 release assets staged for `v4.0.0` on `khanhle1306uet/Mineradio-Global`).
+- **Open / Blockers**: None. Original JS/Electron files remain at the repo root as reference for `rust-anything app drift` and existing `tests/`.
 
 ## Key Pointers
 - Migration tracker: [MAP.md](MAP.md)
 - Generated port measurement: [PORT_MAP.md](PORT_MAP.md)
-- Active ADRs: [DECISIONS.md](DECISIONS.md) (`ADR-001` through `ADR-006`)
-- Domain mapping & port rules: [GLOSSARY.md](GLOSSARY.md), [RULES.md](RULES.md)
-- Tauri v2 desktop crate & config: [desktop/Cargo.toml](desktop/Cargo.toml), [desktop/tauri.conf.json](desktop/tauri.conf.json), [research/tauri-desktop.md](research/tauri-desktop.md)
-- Lifted backend crate & replay cases: [app/Cargo.toml](app/Cargo.toml), [app/src/lib.rs](app/src/lib.rs), [app-cases/](app-cases/)
-- Skill to load next: `C:\Users\ADMIN\.agents\skills\rust-anything\whole-app.md`
+- Architecture decisions & rules: [DECISIONS.md](DECISIONS.md), [GLOSSARY.md](GLOSSARY.md), [RULES.md](RULES.md)
+- Backend & desktop crates: [app/Cargo.toml](app/Cargo.toml), [app/src/lib.rs](app/src/lib.rs), [desktop/Cargo.toml](desktop/Cargo.toml), [desktop/tauri.conf.json](desktop/tauri.conf.json)
+- Workflows: [../.github/workflows/ci.yml](../.github/workflows/ci.yml), [../.github/workflows/release.yml](../.github/workflows/release.yml)
+- Skill reference: `C:\Users\ADMIN\.agents\skills\rust-anything\whole-app.md`
