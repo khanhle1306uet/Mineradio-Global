@@ -665,11 +665,14 @@ async function runSecurityAndHlsUnitTests() {
       if (target === 'https://public-cdn.example.com/backpressure-abort.mp3') {
         let count = 0;
         const body = new ReadableStream({
-          pull(controller) {
+          async pull(controller) {
             count += 1;
-            if (count > 200) {
+            if (count > 2000) {
               controller.close();
               return;
+            }
+            if (count > 128) {
+              await new Promise((r) => setTimeout(r, 5));
             }
             controller.enqueue(Buffer.alloc(64 * 1024, 0x42));
           },
@@ -679,7 +682,7 @@ async function runSecurityAndHlsUnitTests() {
         });
         return new Response(body, {
           status: 200,
-          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(200 * 64 * 1024) },
+          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(2000 * 64 * 1024) },
         });
       }
       if (target === 'https://public-cdn.example.com/upstream-error.mp3') {
