@@ -1,0 +1,6 @@
+[request]
+method = "GET"
+path = "/api/nct/%F0%9F%91%8D%F0%9F%8F%BD%20thumbs/tracks"
+
+[response]
+status = 404

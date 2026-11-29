@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mineradio Global",
+  "version": "4.0.0",
+  "identifier": "com.khanhle1306uet.mineradio.global",
+  "mainBinaryName": "Mineradio",
+  "build": {
+    "frontendDist": "../../public"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "security": {
+      "csp": null
+    },
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "deb", "appimage", "dmg", "app"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../public": "public"
+    },
+    "windows": {
+      "nsis": {
+        "installerIcon": "../../build/icon.ico",
+        "headerImage": "../../build/installerHeader.bmp",
+        "sidebarImage": "../../build/installerSidebar.bmp"
+      }
+    }
+  }
+}

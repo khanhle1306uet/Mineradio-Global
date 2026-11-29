@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mineradio Global</title>
+  <meta name="referrer" content="no-referrer">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:wght@400;700&family=Cinzel+Decorative:wght@700&family=UnifrakturCook:wght@700&display=swap"
+    rel="stylesheet">
+  <script src="vendor/three.r128.min.js"></script>
+  <script src="vendor/music-tempo.min.js"></script>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="js/preload-mode.js"></script>
+  <link rel="stylesheet" href="css/index.css?v=20260716-we-continuity-vsync">
+</head>
+
+<body>
+  <div id="desktop-window-shell">
+    <div id="desktop-titlebar" aria-label="Điều khiển cửa sổ">
+      <div class="desktop-drag-region">
+        <div class="desktop-app-mark" aria-hidden="true"></div>
+        <div class="desktop-app-title" aria-hidden="true"></div>
+      </div>
+      <div class="desktop-window-controls">
+        <select id="lang-select" class="titlebar-lang-select" onchange="if(window.setAppLanguage)window.setAppLanguage(this.value)" title="Ngôn ngữ / Language" aria-label="Ngôn ngữ">
+          <option value="auto">Auto (OS)</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="en">English</option>
+          <option value="ja">Nihongo (JA)</option>
+          <option value="ko">Hanguk-eo (KO)</option>
+          <option value="zh">Zhongwen (ZH)</option>
+          <option value="es">Español</option>
+        </select>
+        <button id="visual-guide-btn" class="icon-btn" type="button" onclick="startVisualGuide({ manual: true })"
+          title="Xem hướng dẫn sử dụng" aria-label="Xem hướng dẫn sử dụng">?</button>
+        <button id="update-entry" class="update-entry" type="button" onclick="openUpdatePanel()" title="Có phiên bản mới"
+          aria-label="Có phiên bản mới">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="update-ring" cx="12" cy="12" r="8.8"></circle>
+            <circle id="update-progress-ring" class="update-progress-ring" cx="12" cy="12" r="8.8"></circle>
+            <path class="update-arrow" d="M12 16.5V7.5"></path>
+            <path class="update-arrow" d="M8.7 10.7 12 7.4l3.3 3.3"></path>
+          </svg>
+        </button>
+        <button id="diy-mode-btn" class="desktop-mode-btn" type="button" onclick="toggleDiyMode()" title="Bật chế độ tùy biến DIY"
+          aria-label="Bật chế độ tùy biến DIY" aria-pressed="false">DIY</button>
+        <button class="desktop-window-btn" data-window-action="minimize" title="Thu nhỏ" aria-label="Thu nhỏ">
+          <svg viewBox="0 0 16 16">
+            <path d="M3 8h10" />
+          </svg>
+        </button>
+        <button class="desktop-window-btn" data-window-action="maximize" title="Toàn màn hình" aria-label="Toàn màn hình">
+          <svg class="icon-maximize" viewBox="0 0 16 16">
+            <rect x="4" y="4" width="8" height="8" rx="1.5" />
+          </svg>
+          <svg class="icon-restore" viewBox="0 0 16 16" style="display:none">
+            <path d="M5 3.5h7.5v7.5" />
+            <rect x="3.5" y="5.5" width="7" height="7" rx="1.3" />
+          </svg>
+        </button>
+        <button class="desktop-window-btn close" data-window-action="close" title="Đóng" aria-label="Đóng">
+          <svg viewBox="0 0 16 16">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="fullscreen-diy-zone" aria-hidden="true">
+      <button id="fullscreen-diy-btn" class="desktop-mode-btn" type="button" onclick="toggleDiyMode()" title="DIY"
+        aria-label="DIY" aria-pressed="false">DIY</button>
+    </div>
+    <div id="custom-bg"><video id="custom-bg-video" muted loop playsinline preload="metadata"></video></div>
+    <div id="wallpaper-engine-layer" aria-hidden="true">
+      <img id="wallpaper-engine-image" alt="">
+      <canvas id="wallpaper-engine-freeze" aria-hidden="true"></canvas>
+      <video id="wallpaper-engine-video" muted loop playsinline preload="metadata"></video>
+    </div>
+    <div id="wallpaper-engine-glass-sampler" aria-hidden="true">
+      <video id="wallpaper-engine-glass-sampler-video" muted playsinline preload="none"></video>
+    </div>
+    <div id="album-bg"></div>
+    <div id="album-bg-next" aria-hidden="true"></div>
+    <div id="canvas-container"></div>
+    <div id="ultra-lite-stage" hidden aria-label="Sân khấu siêu nhẹ 2D">
+      <img id="ultra-lite-cover" alt="">
+      <div id="ultra-lite-title">Mineradio 2D</div>
+      <div id="ultra-lite-artist">Chế độ Siêu nhẹ 2D</div>
+      <div id="ultra-lite-lyric-active"></div>
+      <div id="ultra-lite-lyric-next"></div>
+    </div>
+    <canvas id="idle-guide-canvas" aria-hidden="true"></canvas>
+
+    <!-- Splash screen -->
+    <div id="splash">
+      <canvas id="splash-canvas"></canvas>
+      <div class="splash-bg-noise"></div>
+
+      <!-- Splash content -->
+      <div class="splash-content">
+        <div class="splash-wordmark" id="splash-wordmark" aria-label="Mineradio">
+          <span class="splash-word-mine">Mine</span>
+          <span class="splash-word-radio" aria-label="radio">rad<span class="splash-word-i"
+              aria-hidden="true"></span><span class="splash-word-o">o</span></span>
+        </div>
+        <div class="splash-signal-line"></div>
+        <div class="splash-sub">private visual radio</div>
+        <div class="splash-enter" aria-hidden="true">Nhấn để bắt đầu</div>
+      </div>
+    </div>
+
+    <div id="hint" aria-hidden="true"></div>
+
+    <!-- Top search -->
+    <div id="search-area">
+      <div id="search-stack">
+        <div id="search-box">
+          <svg id="search-icon" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Tìm bài hát, nghệ sĩ..." autocomplete="off" spellcheck="false">
+        </div>
+        <div id="search-mode-tabs" class="search-mode-tabs" role="tablist" aria-label="Chế độ tìm kiếm">
+          <button id="search-mode-song" class="active" type="button" onclick="setSearchMode('song')" aria-selected="true">Tất cả</button>
+          <button id="search-mode-ytmusic" type="button" onclick="setSearchMode('ytmusic')" aria-selected="false">YT Music</button>
+          <button id="search-mode-soundcloud" type="button" onclick="setSearchMode('soundcloud')" aria-selected="false">SoundCloud</button>
+          <button id="search-mode-audius" type="button" onclick="setSearchMode('audius')" aria-selected="false">Audius</button>
+          <button id="search-mode-deezer" type="button" onclick="setSearchMode('deezer')" aria-selected="false">Deezer</button>
+          <button id="search-mode-jiosaavn" type="button" onclick="setSearchMode('jiosaavn')" aria-selected="false">JioSaavn</button>
+          <button id="search-mode-nct" type="button" onclick="setSearchMode('nct')" aria-selected="false">NCT</button>
+          <button id="search-mode-radio" type="button" onclick="setSearchMode('radio')" aria-selected="false">Radio FM</button>
+          <button id="search-mode-spotify" type="button" onclick="setSearchMode('spotify')" aria-selected="false">Spotify</button>
+          <button id="search-mode-podcast" type="button" onclick="setSearchMode('podcast')" aria-selected="false">Podcast</button>
+        </div>
+        <div id="search-results"></div>
+      </div>
+      <div id="upload-actions">
+        <button id="upload-btn" class="icon-btn" onclick="toggleUploadPanel(event)" title="Nhập nhạc hoặc ảnh bìa">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </button>
+        <button id="clear-cover-btn" class="icon-btn" onclick="clearCustomCoverForCurrent()" title="Gỡ ảnh bìa tùy chỉnh"
+          aria-label="Gỡ ảnh bìa tùy chỉnh">×</button>
+        <div id="upload-panel" class="upload-panel" onclick="event.stopPropagation()" aria-label="Bảng nhập tệp">
+          <button class="upload-choice" type="button" onclick="triggerUploadInput('cover')"><svg viewBox="0 0 24 24"
+              fill="none" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="8.5" cy="9.5" r="1.5" />
+              <path d="M21 16l-5.4-5.4a2 2 0 0 0-2.8 0L5 18" />
+            </svg><span><strong>Ảnh bìa</strong><small>Đổi ảnh bìa cho bài hiện tại</small></span></button>
+          <button class="upload-choice" type="button" onclick="triggerUploadInput('audio')"><svg viewBox="0 0 24 24"
+              fill="none" stroke-width="2">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg><span><strong>Tệp nhạc lẻ</strong><small>Nhập và phát ngay</small></span></button>
+          <button class="upload-choice" type="button" onclick="triggerUploadInput('folder')"><svg viewBox="0 0 24 24"
+              fill="none" stroke-width="2">
+              <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <path d="M8 13h8" />
+              <path d="M12 9v8" />
+            </svg><span><strong>Thư mục nhiều bài</strong><small>Nhập hàng loạt vào hàng đợi</small></span></button>
+        </div>
+        <div id="upload-tip" role="status" aria-live="polite">
+          <button class="upload-tip-close" onclick="closeUploadTip(true)" aria-label="Đóng gợi ý">×</button>
+          <span class="upload-tip-title">Nhập tệp</span>
+          Tại đây bạn có thể tải lên bài hát hoặc đổi ảnh bìa riêng cho bài đang phát.
+        </div>
+      </div>
+    </div>
+
+    <!-- Home Dashboard -->
+    <section id="empty-home" aria-label="Trang chủ Mineradio">
+      <div class="empty-home-shell">
+        <div class="home-hero" aria-live="polite">
+          <div class="daily-review-card">
+            <div id="daily-review-date" class="daily-review-date"></div>
+            <div id="daily-review-time" class="daily-review-time">--:--</div>
+            <div class="daily-review-quote">“Hãy để âm thanh hôm nay bắt đầu từ nơi bạn yêu thích.”</div>
+            <div class="daily-review-source">— Mineradio</div>
+            <div class="daily-review-actions">
+              <button type="button" onclick="homeDashboardNextReview()">Đổi câu khác</button>
+              <button id="home-dashboard-video-choose" type="button" onclick="openHomeDashboardVideoPicker()">Chọn MP4</button>
+              <button id="home-dashboard-video-clear" type="button" onclick="clearHomeDashboardVideo()" hidden>Gỡ video</button>
+              <button type="button" onclick="openHomePlayerConsole()">Mở thanh điều khiển phát</button>
+            </div>
+          </div>
+          <input id="home-dashboard-video-input" type="file" accept=".mp4,video/mp4" hidden aria-hidden="true">
+        </div>
+
+        <div class="home-grid home-quick-grid" aria-label="Lối tắt âm nhạc">
+          <button class="home-card home-card-featured" data-home-tone="search" type="button"
+            onclick="resumeHomeDashboardPlayback()">
+            <div class="home-card-label">CONTINUE</div>
+            <div class="home-card-title">Tiếp tục phát</div>
+            <div class="home-card-sub">Phát tiếp từ hàng đợi hoặc lịch sử gần đây</div>
+            <div class="home-card-art"></div>
+          </button>
+          <button class="home-card home-card-quick" data-home-tone="library" type="button"
+            onclick="openHomeDashboardLibrary()">
+            <div class="home-card-label">LIBRARY</div>
+            <div class="home-card-title">Thư viện nhạc</div>
+            <div class="home-card-sub">Playlist, nhạc cục bộ và nền tảng đã kết nối</div>
+            <div class="home-card-art"></div>
+          </button>
+          <button class="home-card home-card-quick" data-home-tone="mix" type="button"
+            onclick="playHomeDaily()">
+            <div class="home-card-label">DAILY MIX</div>
+            <div class="home-card-title">Gợi ý hôm nay</div>
+            <div class="home-card-sub">Sử dụng dữ liệu đề xuất hiện tại của Mineradio</div>
+            <div class="home-card-art"></div>
+          </button>
+          <button class="home-card home-card-quick" data-home-tone="playlist" type="button"
+            onclick="playHomeRecent()">
+            <div class="home-card-label">RECENT</div>
+            <div class="home-card-title">Nghe gần đây</div>
+            <div class="home-card-sub">Các bài hát đã phát sẽ hiển thị tại đây</div>
+            <div class="home-card-art"></div>
+          </button>
+        </div>
+
+        <div class="home-rail home-insight-rail">
+          <div id="home-insight-dock" class="home-insight-dock" aria-label="Thống kê hôm nay và khám phá">
+            <section class="home-insight-card home-listen-card" aria-labelledby="home-listen-heading">
+              <div class="home-insight-head">
+                <div id="home-listen-heading" class="home-insight-kicker">LISTENING TODAY · NGHE HÔM NAY</div>
+                <button class="home-insight-link" type="button" onclick="openHomeInsight()">Xem sở thích</button>
+              </div>
+              <div class="home-listen-metrics">
+                <div class="home-listen-metric"><strong id="home-today-time" class="home-listen-value">0 phút</strong><span
+                    class="home-listen-label">Thời lượng nghe</span></div>
+                <div class="home-listen-metric"><strong id="home-today-count" class="home-listen-value">0 bài</strong><span
+                    class="home-listen-label">Bài hát hôm nay</span></div>
+                <div class="home-listen-metric"><strong id="home-today-artist" class="home-listen-value">Chờ ghi nhận</strong><span
+                    id="home-today-streak" class="home-listen-label">Tạo sau khi bắt đầu phát</span></div>
+              </div>
+            </section>
+
+            <button id="home-next-card" class="home-insight-card home-next-card" type="button"
+              onclick="playHomeNextFromDock()" aria-label="Phát bài tiếp theo">
+              <span id="home-next-cover" class="home-next-cover" aria-hidden="true"></span>
+              <span class="home-next-copy">
+                <span class="home-insight-kicker">NEXT UP · TIẾP THEO</span>
+                <span id="home-next-title" class="home-next-title">Hàng đợi chưa có bài hát</span>
+                <span id="home-next-sub" class="home-next-sub">Nhấn để mở thư viện nhạc</span>
+              </span>
+              <span class="home-next-arrow" aria-hidden="true">›</span>
+            </button>
+
+            <section class="home-discovery-strip" aria-label="Dành riêng cho bạn">
+              <div class="home-discovery-copy">
+                <span class="home-insight-kicker">FOR YOU · DÀNH CHO BẠN</span>
+                <span class="home-discovery-title">Đổi một bài, biết đâu hợp gu</span>
+                <span class="home-discovery-sub">Chọn từ gợi ý hằng ngày, playlist và nhạc cục bộ</span>
+              </div>
+              <div id="home-discovery-list" class="home-discovery-list" aria-live="polite"></div>
+            </section>
+
+            <button class="home-insight-card home-ranking-entry" type="button" onclick="openHomeDashboardCharts()"
+              aria-label="Mở khám phá âm nhạc">
+              <span class="home-ranking-entry-copy">
+                <span class="home-insight-kicker">DISCOVER · KHÁM PHÁ</span>
+                <span class="home-ranking-entry-title">Nhạc thịnh hành &amp; gu cá nhân</span>
+                <span class="home-ranking-entry-sub">Mở trung tâm gợi ý nền tảng; sẽ để trống nếu chưa có nguồn khả dụng</span>
+              </span>
+              <span class="home-ranking-entry-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="home-next-arrow" aria-hidden="true">›</span>
+            </button>
+
+            <button class="home-insight-card home-ranking-entry home-radio-entry" type="button"
+              onclick="openHomeDashboardRadio()" aria-label="Mở gợi ý nền tảng">
+              <span class="home-ranking-entry-copy">
+                <span class="home-insight-kicker">PLATFORM PICKS · GỢI Ý NỀN TẢNG</span>
+                <span class="home-ranking-entry-title">Radio / Playlist đề xuất</span>
+                <span class="home-ranking-entry-sub">Tải bài hát hằng ngày, playlist gợi ý và nguồn đề xuất trực tiếp</span>
+              </span>
+              <span class="home-radio-entry-art" aria-hidden="true"><i></i><i></i></span>
+              <span class="home-next-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="home-legacy-rail" aria-hidden="true">
+            <div id="home-rail-title"></div>
+            <div id="home-rail-note"></div>
+            <div id="home-tile-row" class="home-tile-row"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="home-platform-recommend-mask" class="modal-mask" role="dialog" aria-modal="true" aria-hidden="true"
+      aria-labelledby="home-platform-recommend-title">
+      <div class="modal home-platform-recommend-modal">
+        <div class="home-platform-recommend-head">
+          <div>
+            <h2 id="home-platform-recommend-title">Gợi ý theo nền tảng</h2>
+            <p>Chỉ đọc dữ liệu đề xuất xác thực từ nền tảng, không thay thế bằng tìm kiếm từ khóa.</p>
+          </div>
+          <button id="home-platform-recommend-close" class="home-platform-recommend-close" type="button"
+            aria-label="Đóng gợi ý nền tảng">×</button>
+        </div>
+        <div id="home-platform-recommend-tabs" class="home-platform-recommend-tabs" role="tablist"
+          aria-label="Nền tảng đề xuất">
+          <button type="button" role="tab" data-home-recommend-source="ytmusic" aria-selected="true">YouTube Music</button>
+          <button type="button" role="tab" data-home-recommend-source="nct" aria-selected="false">NhacCuaTui</button>
+          <button type="button" role="tab" data-home-recommend-source="soundcloud" aria-selected="false">SoundCloud</button>
+          <button type="button" role="tab" data-home-recommend-source="audius" aria-selected="false">Audius</button>
+          <button type="button" role="tab" data-home-recommend-source="deezer" aria-selected="false">Deezer</button>
+          <button type="button" role="tab" data-home-recommend-source="jiosaavn" aria-selected="false">JioSaavn</button>
+          <button type="button" role="tab" data-home-recommend-source="radio" aria-selected="false">Radio FM</button>
+        </div>
+        <div id="home-platform-recommend-status" class="home-platform-recommend-status" role="status"
+          aria-live="polite"></div>
+        <div id="home-platform-recommend-list" class="home-platform-recommend-list"></div>
+        <div class="home-platform-recommend-actions">
+          <button id="home-platform-recommend-refresh" type="button">Làm mới nền tảng</button>
+          <button id="home-platform-recommend-done" type="button">Xong</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top right -->
+    <div id="top-right">
+      <button id="user-capsule-hide-btn" class="user-capsule-hide-btn" type="button"
+        onclick="toggleUserCapsuleAutoHide(event)" title="Tự động ẩn thanh tài khoản">‹</button>
+      <button id="home-btn" class="icon-btn" onclick="goHome()" title="Về trang chủ" aria-label="Về trang chủ">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path d="M3 10.8 12 3l9 7.8" />
+          <path d="M5 10v10h14V10" />
+          <path d="M9.5 20v-5h5v5" />
+        </svg>
+      </button>
+      <button id="user-btn" class="icon-btn logged-out login-eye-avatar" onclick="onUserBtnClick()" title="Nguồn nhạc & Tài khoản">
+        <span class="login-easter-eyes compact" aria-hidden="true">
+          <i class="login-easter-eye login-easter-eye-big"></i>
+          <i class="login-easter-eye login-easter-eye-small"></i>
+        </span>
+      </button>
+    </div>
+
+    <button id="fx-fab" title="Bảng điều khiển hiệu ứng">
+      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+        <path d="M4 7h8" />
+        <path d="M16 7h4" />
+        <circle cx="14" cy="7" r="2" />
+        <path d="M4 17h4" />
+        <path d="M12 17h8" />
+        <circle cx="10" cy="17" r="2" />
+      </svg>
+    </button>
+    <button id="fx-fab-hide-btn" type="button" onclick="toggleFxFabAutoHide(event)" title="Tự động ẩn bảng điều khiển">‹</button>
+
+    <!-- Visual FX Console -->
+    <div id="fx-panel">
+      <div class="fx-head">
+        <div>
+          <div class="fx-title">Bảng điều khiển hiệu ứng</div>
+          <div class="fx-sub">MINERADIO VISUALS · Tự ẩn khi rời chuột</div>
+        </div>
+      </div>
+
+      <div class="fx-section-label">Mẫu hiệu ứng</div>
+      <div class="preset-grid" id="preset-grid"></div>
+      <div class="fx-section-label">Kho lưu trữ</div>
+      <div class="user-archive-grid" id="user-archive-grid"></div>
+      <div class="fx-section-label">Màu tùy chỉnh</div>
+      <div class="lyric-color-row">
+        <input id="ui-accent-picker" class="lyric-color-picker" type="color" value="#ffffff" title="Màu nhấn giao diện">
+        <div class="fx-color-row-label">Màu nhấn<small id="ui-accent-value">#FFFFFF</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetUiAccentColor()">Mặc định</button>
+      </div>
+      <div class="lyric-color-row visual-tint-row">
+        <input id="visual-tint-picker" class="lyric-color-picker" type="color" value="#9db8cf" title="Màu chủ đạo hiệu ứng">
+        <div class="fx-color-row-label">Màu hiệu ứng<small id="visual-tint-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="visual-tint-auto-btn" type="button"
+          onclick="openCoverColorPicker('visualTint')">Ảnh bìa</button>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetVisualTintColor()">Mặc định</button>
+      </div>
+      <div class="cover-color-pop" id="cover-color-pop">
+        <div class="cover-color-head"><span>Bộ chọn màu bìa</span><button class="cover-color-close" type="button"
+            onclick="closeCoverColorPicker()">×</button></div>
+        <div class="cover-color-body">
+          <div class="cover-color-art" id="cover-color-art" onclick="pickCoverColorFromArt(event)"
+            onmousemove="moveCoverColorLoupe(event)" onmouseleave="hideCoverColorLoupe()"></div>
+          <div class="cover-color-side">
+            <div class="cover-color-preview" id="cover-color-preview"></div>
+            <div class="cover-color-hint" id="cover-color-hint">Nhấn vào bất kỳ vị trí nào trên ảnh bìa hoặc chọn màu gợi ý bên dưới.</div>
+            <div class="cover-color-swatches" id="cover-color-swatches"></div>
+          </div>
+        </div>
+      </div>
+      <div class="color-lab-pop" id="color-lab-pop">
+        <div class="color-lab-head"><span id="color-lab-title">Bảng màu</span><button class="color-lab-close" type="button"
+            onclick="closeColorLab()">×</button></div>
+        <div class="color-lab-sv" id="color-lab-sv">
+          <div class="color-lab-cursor" id="color-lab-cursor"></div>
+        </div>
+        <div class="color-lab-row">
+          <div class="color-lab-preview" id="color-lab-preview"></div>
+          <input class="color-lab-hue" id="color-lab-hue" type="range" min="0" max="360" step="1">
+          <input class="color-lab-hex" id="color-lab-hex" type="text" value="#F00000" maxlength="7">
+        </div>
+        <div class="color-lab-presets" id="color-lab-presets"></div>
+      </div>
+      <div class="cover-color-loupe" id="cover-color-loupe"></div>
+      <div class="lyric-color-row">
+        <input id="home-accent-picker" class="lyric-color-picker" type="color" value="#00f5d4" title="Màu nền Home">
+        <div class="fx-color-row-label">Nền Home<small id="home-accent-value">#00F5D4</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetHomeAccentColor()">Mặc định</button>
+      </div>
+      <div class="lyric-color-row">
+        <input id="home-icon-picker" class="lyric-color-picker" type="color" value="#f4d28a" title="Màu biểu tượng Home">
+        <div class="fx-color-row-label">Icon Home<small id="home-icon-value">#F4D28A</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetHomeIconColor()">Mặc định</button>
+      </div>
+      <div class="lyric-color-row">
+        <input id="visual-icon-picker" class="lyric-color-picker" type="color" value="#7fd8ff" title="Màu biểu tượng hiệu ứng">
+        <div class="fx-color-row-label">Icon hiệu ứng<small id="visual-icon-value">#7FD8FF</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetVisualIconColor()">Mặc định</button>
+      </div>
+      <div class="lyric-color-row">
+        <input id="bg-color-picker" class="lyric-color-picker" type="color" value="#000000" title="Màu nền">
+        <div class="fx-color-row-label">Màu nền<small id="bg-color-value">#000000</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetCustomBackgroundColor()">Ảnh bìa</button>
+      </div>
+      <div class="lyric-color-row image-pick-row bg-media-row">
+        <div class="bg-media-preview" id="bg-media-preview" aria-hidden="true"></div>
+        <div class="fx-color-row-label">Nền tùy chỉnh<small id="bg-image-value">Chưa đặt</small></div>
+        <div class="bg-media-actions">
+          <button class="fx-mini-btn ghost" id="bg-album-toggle-btn" type="button" title="Dùng ảnh bìa bài hiện tại"
+            onclick="toggleCustomBackgroundAlbumCover()">Ảnh bìa</button>
+          <button class="fx-mini-btn ghost" type="button"
+            onclick="document.getElementById('background-image-input').click()">Chọn</button>
+          <button class="fx-mini-btn ghost" id="bg-media-crop-btn" type="button"
+            onclick="openCustomBackgroundCropModal()">Cắt</button>
+          <button class="fx-mini-btn ghost" type="button" onclick="clearCustomBackgroundImage()">Xóa</button>
+        </div>
+      </div>
+      <div class="lyric-color-row image-pick-row wallpaper-engine-row">
+        <div class="wallpaper-engine-mark" aria-hidden="true">WE</div>
+        <div class="fx-color-row-label">Wallpaper Engine<small id="wallpaper-engine-value">Chưa bật · Giữ nền gốc</small></div>
+        <div class="wallpaper-engine-actions">
+          <button class="fx-mini-btn ghost" type="button" onclick="openWallpaperEngineLibrary()">Quét / Nhập</button>
+          <button class="fx-mini-btn ghost" id="wallpaper-engine-restore-btn" type="button"
+            onclick="deactivateWallpaperEngineBackground()" disabled>Khôi phục nền</button>
+        </div>
+      </div>
+      <div class="wallpaper-engine-visual-controls">
+        <div class="fx-slider"><label>Độ mờ WE</label><input id="wallpaper-engine-opacity" type="range" min="0.15" max="1" step="0.01" oninput="setWallpaperEngineVisualSetting('opacity', this.value)"><output></output></div>
+        <div class="fx-slider"><label>Vị trí ngang WE</label><input id="wallpaper-engine-position-x" type="range" min="-50" max="50" step="1" oninput="setWallpaperEngineVisualSetting('positionX', this.value)"><output></output></div>
+        <div class="fx-slider"><label>Vị trí dọc WE</label><input id="wallpaper-engine-position-y" type="range" min="-50" max="50" step="1" oninput="setWallpaperEngineVisualSetting('positionY', this.value)"><output></output></div>
+        <div class="fx-slider"><label>Thu phóng WE</label><input id="wallpaper-engine-scale" type="range" min="1" max="1.6" step="0.01" oninput="setWallpaperEngineVisualSetting('scale', this.value)"><output></output></div>
+      </div>
+      <div class="fx-slider"><label>Độ mờ nền</label><input id="fx-bgopacity" type="range" min="0" max="1"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Cắt ngang</label><input id="fx-bgcropx" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Cắt dọc</label><input id="fx-bgcropy" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Thu phóng cắt</label><input id="fx-bgzoom" type="range" min="1" max="2.8"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Trong suốt cửa sổ</label><input id="fx-windowbgopacity" type="range" min="0" max="1"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Độ mờ kính</label><input id="fx-bgglassopacity" type="range" min="0" max="1"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Tán sắc kính</label><input id="fx-glassaberration" type="range" min="30" max="140"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Mờ thanh trái</label><input id="fx-playlistblur" type="range" min="14" max="60"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Che phủ thanh trái</label><input id="fx-playlistdensity" type="range" min="0.55" max="1"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Mở thanh trái</label><input id="fx-playlistopen" type="range" min="0.08" max="0.72"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Đóng thanh trái</label><input id="fx-playlistclose" type="range" min="0.06" max="0.48"
+          step="0.01"><output></output></div>
+
+      <div class="fx-section-label">Điều khiển chính</div>
+      <div class="fx-slider"><label>Cường độ nhịp</label><input id="fx-intensity" type="range" min="0.2" max="1.6"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Độ sâu 3D</label><input id="fx-depth" type="range" min="0.2" max="1.8"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Độ nét bìa</label><input id="fx-coverres" type="range" min="0.75" max="1.55"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Rung góc quay</label><input id="fx-cineshake" type="range" min="0" max="1.8"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Phát sáng lời</label><input id="fx-lyricglow" type="range" min="0" max="0.85"
+          step="0.01"><output></output></div>
+      <div class="fx-slider" id="fx-lyricbgadapt-row"><label>Tránh sáng nền</label><input id="fx-lyricbgadapt" type="range" min="0" max="1"
+          step="0.01"><output></output></div>
+
+      <div class="fx-section-label" id="fx-sonic-ground-section">Địa hình âm vực</div>
+      <div class="fx-slider"><label>Độ nhấp nhô</label><input id="fx-sonicamp" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Tốc độ sóng</label><input id="fx-sonicspeed" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Mật độ lưới</label><input id="fx-sonicdensity" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Phạm vi nền</label><input id="fx-sonicrange" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Nhường chỗ lời</label><input id="fx-soniclower" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Khoảng cách nền</label><input id="fx-sonicdepth" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Tự xoay địa hình</label><input id="fx-sonicautorotate" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-section-label" id="fx-sonic-audio-section">Phổ âm vực</div>
+      <div class="fx-toggle-grid sonic-audio-toggle-grid" id="sonic-audio-toggle-grid">
+        <div class="fx-toggle" id="t-sonicAudioMonitorEnabled" onclick="toggleFx('sonicAudioMonitorEnabled')">
+          <span>Phổ thời gian thực</span><span class="dot"></span>
+        </div>
+        <div class="fx-toggle" id="t-sonicAudioAutoTrack" onclick="toggleFx('sonicAudioAutoTrack')">
+          <span>Tự động Kick</span><span class="dot"></span>
+        </div>
+      </div>
+      <div class="sonic-audio-monitor" id="sonic-audio-monitor">
+        <div class="sonic-audio-monitor-head">
+          <button class="fx-mini-btn ghost" id="sonic-audio-monitor-toggle" type="button">Bảng phổ</button>
+          <div class="sonic-audio-meter"><span id="sonic-audio-meter-fill"></span></div>
+          <small id="sonic-audio-monitor-label">TỰ ĐỘNG 1-4</small>
+        </div>
+        <div class="sonic-audio-monitor-panel" id="sonic-audio-monitor-panel">
+          <canvas id="sonic-audio-monitor-canvas" width="320" height="108"></canvas>
+        </div>
+      </div>
+      <div class="fx-slider"><label>Độ nhạy Kick</label><input id="fx-sonicaudiosensitivity" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Đầu dải tần</label><input id="fx-sonicaudiobandstart" type="range" min="0" max="510"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Cuối dải tần</label><input id="fx-sonicaudiobandend" type="range" min="2" max="512"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Ngưỡng kích hoạt</label><input id="fx-sonicaudiothreshold" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Lực kích hoạt</label><input id="fx-sonicaudiopulse" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Siêu trầm tâm</label><input id="fx-sonicsubbass" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Độ nặng trầm</label><input id="fx-sonicbass" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Sóng chậm</label><input id="fx-soniclowmid" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Dòng hướng</label><input id="fx-sonicmid" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Đỉnh nhọn</label><input id="fx-sonichighmid" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Chớp sáng</label><input id="fx-sonicpresence" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Lấp lánh viền</label><input id="fx-sonicbrilliance" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Hạt không khí</label><input id="fx-sonicair" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-section-label" id="fx-sonic-color-section">Màu âm vực</div>
+      <div class="lyric-color-row" id="sonic-ground-base-row">
+        <input id="sonic-ground-base-picker" class="lyric-color-picker" type="color" value="#05070c" title="Vùng tối địa hình">
+        <div class="fx-color-row-label">Vùng tối nền<small id="sonic-ground-base-value">#05070C</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetSonicGroundColor('sonicGroundBaseColor')">Mặc định</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-ground-cool-row">
+        <input id="sonic-ground-cool-picker" class="lyric-color-picker" type="color" value="#0066ff" title="Đỉnh tông lạnh">
+        <div class="fx-color-row-label">Đỉnh tông lạnh<small id="sonic-ground-cool-value">#0066FF</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetSonicGroundColor('sonicGroundCoolColor')">Mặc định</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-ground-warm-row">
+        <input id="sonic-ground-warm-picker" class="lyric-color-picker" type="color" value="#ff3c19" title="Đỉnh tông nóng">
+        <div class="fx-color-row-label">Đỉnh tông nóng<small id="sonic-ground-warm-value">#FF3C19</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetSonicGroundColor('sonicGroundWarmColor')">Mặc định</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-ground-accent-row">
+        <input id="sonic-ground-accent-picker" class="lyric-color-picker" type="color" value="#33e6ff" title="Sóng gợn sáng">
+        <div class="fx-color-row-label">Sóng gợn sáng<small id="sonic-ground-accent-value">#33E6FF</small></div>
+        <button class="fx-mini-btn ghost" type="button" onclick="resetSonicGroundColor('sonicGroundAccentColor')">Mặc định</button>
+      </div>
+      <div class="fx-slider"><label>Cường độ sáng</label><input id="fx-sonicglow" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-section-label" id="fx-sonic-floating-section">Khối nổi âm vực</div>
+      <div class="fx-toggle-grid" id="sonic-floating-toggle-grid">
+        <div class="fx-toggle" id="t-sonicGroundFloatingEnabled" onclick="toggleFx('sonicGroundFloatingEnabled')">
+          <span>Khối lơ lửng</span><span class="dot"></span>
+        </div>
+      </div>
+      <div class="fx-slider"><label>Số lượng khối</label><input id="fx-sonicfloatcount" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Cường độ khối</label><input id="fx-sonicfloatintensity" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Cỡ khối nhỏ</label><input id="fx-sonicfloatmin" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Cỡ khối lớn</label><input id="fx-sonicfloatmax" type="range" min="0" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Tốc độ khối</label><input id="fx-sonicfloatspeed" type="range" min="0" max="100"
+          step="1"><output></output></div>
+
+      <div class="fx-section-label" id="fx-sonic-workshop-section">Vang âm vực · WE</div>
+      <div class="fx-slider"><label>Nén đầu vào</label><input id="fx-sonicwegain" type="range" min="40" max="100"
+          step="1"><output></output></div>
+      <div class="fx-slider"><label>Phản hồi âm</label><input id="fx-sonicweaudio" type="range" min="0.3" max="2.5"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Phạm vi đáp ứng</label><input id="fx-sonicwerange" type="range" min="0.3" max="2"
+          step="0.01"><output></output></div>
+      <div class="fx-slider"><label>Ánh sáng tâm</label><input id="fx-sonicwepeak" type="range" min="0" max="1.4"
+          step="0.01"><output></output></div>
+      <div class="lyric-color-row" id="sonic-workshop-color-row">
+        <input id="sonic-workshop-cover-picker" class="lyric-color-picker" type="color" value="#cb6c89" title="Màu chủ đề WE">
+        <div class="fx-color-row-label">Màu chủ đề WE<small id="sonic-workshop-theme-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="sonic-workshop-cover-btn" type="button"
+          onclick="setSonicWorkshopRegionColorMode('theme','cover')">Ảnh bìa</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-workshop-base-row">
+        <input id="sonic-workshop-base-picker" class="lyric-color-picker" type="color" value="#16060f" title="Màu đáy địa hình WE">
+        <div class="fx-color-row-label">Màu đáy địa hình<small id="sonic-workshop-base-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="sonic-workshop-base-btn" type="button"
+          onclick="setSonicWorkshopRegionColorMode('base','cover')">Ảnh bìa</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-workshop-warm-row">
+        <input id="sonic-workshop-warm-picker" class="lyric-color-picker" type="color" value="#cb6c89" title="Khối tông nóng WE">
+        <div class="fx-color-row-label">Khối tông nóng<small id="sonic-workshop-warm-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="sonic-workshop-warm-btn" type="button"
+          onclick="setSonicWorkshopRegionColorMode('warm','cover')">Ảnh bìa</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-workshop-cool-row">
+        <input id="sonic-workshop-cool-picker" class="lyric-color-picker" type="color" value="#99c4ff" title="Sáng tầng trên WE">
+        <div class="fx-color-row-label">Sáng tầng trên<small id="sonic-workshop-cool-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="sonic-workshop-cool-btn" type="button"
+          onclick="setSonicWorkshopRegionColorMode('cool','cover')">Ảnh bìa</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-workshop-ripple-row">
+        <input id="sonic-workshop-ripple-picker" class="lyric-color-picker" type="color" value="#f8d8ff" title="Vùng gợn sóng WE">
+        <div class="fx-color-row-label">Vùng gợn sóng<small id="sonic-workshop-ripple-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="sonic-workshop-ripple-btn" type="button"
+          onclick="setSonicWorkshopRegionColorMode('ripple','cover')">Ảnh bìa</button>
+      </div>
+      <div class="lyric-color-row" id="sonic-workshop-peak-row">
+        <input id="sonic-workshop-peak-picker" class="lyric-color-picker" type="color" value="#99c4ff" title="Đỉnh sáng WE">
+        <div class="fx-color-row-label">Đỉnh sáng<small id="sonic-workshop-peak-value">Lấy từ ảnh bìa</small></div>
+        <button class="fx-mini-btn ghost" id="sonic-workshop-peak-btn" type="button"
+          onclick="setSonicWorkshopRegionColorMode('peak','cover')">Ảnh bìa</button>
+      </div>
+      <div class="fx-seg sonic-workshop-theme-seg" id="sonic-workshop-theme-seg">
+        <button data-sonic-workshop-theme="coral-mirage" onclick="setSonicWorkshopTheme('coral-mirage')">San hô</button>
+        <button data-sonic-workshop-theme="ocean-deep" onclick="setSonicWorkshopTheme('ocean-deep')">Biển sâu</button>
+        <button data-sonic-workshop-theme="arctic-aurora" onclick="setSonicWorkshopTheme('arctic-aurora')">Băng lam</button>
+        <button data-sonic-workshop-theme="cyber-forest" onclick="setSonicWorkshopTheme('cyber-forest')">Ngọc lục</button>
+        <button data-sonic-workshop-theme="minimal-monochrome" onclick="setSonicWorkshopTheme('minimal-monochrome')">Tối giản</button>
+      </div>
+
+      <div class="fx-fold" id="fx-lyric-fold">
+        <div class="fx-fold-head" onclick="document.getElementById('fx-lyric-fold').classList.toggle('open')">
+          <span class="fx-fold-title"><strong>Giao diện lời bài hát</strong><small>Màu sắc / Nguồn / Vị trí</small></span><span
+            class="arrow">▶</span>
+        </div>
+        <div class="fx-fold-body">
+          <div class="fx-section-label">Màu lời bài hát</div>
+          <div class="lyric-color-grid" id="lyric-color-grid"></div>
+          <div class="lyric-color-row">
+            <input id="lyric-color-picker" class="lyric-color-picker" type="color" value="#a9b8c8" title="Chọn từ bánh xe màu">
+            <div class="lyric-color-value" id="lyric-color-value">Lấy từ ảnh bìa</div>
+            <button class="fx-mini-btn ghost" id="lyric-auto-btn" type="button"
+              onclick="setLyricColorAuto()">Ảnh bìa</button>
+          </div>
+          <div class="fx-section-label">Màu tô sáng</div>
+          <div class="lyric-color-row">
+            <input id="lyric-highlight-picker" class="lyric-color-picker" type="color" value="#fff0b8" title="Chọn màu tô sáng">
+            <div class="lyric-color-value" id="lyric-highlight-value">Theo màu lời</div>
+            <button class="fx-mini-btn ghost" id="lyric-highlight-auto-btn" type="button"
+              onclick="setLyricHighlightAuto()">Theo lời</button>
+          </div>
+          <div class="fx-section-label">Màu phát sáng</div>
+          <div class="lyric-color-row linked" id="lyric-glow-row" onclick="handleLyricGlowRowClick(event)">
+            <input id="lyric-glow-picker" class="lyric-color-picker" type="color" value="#9db8cf" title="Chọn màu phát sáng">
+            <div class="lyric-color-value" id="lyric-glow-value">Theo tô sáng</div>
+            <button class="fx-mini-btn ghost active" id="lyric-glow-link-btn" type="button"
+              onclick="toggleLyricGlowLink(event)">Liên kết</button>
+          </div>
+          <div class="lyric-glow-effect-row">
+            <button class="fx-mini-btn ghost" id="lyric-glow-enable-btn" type="button"
+              onclick="toggleFx('lyricGlow')">Hào quang nền</button>
+            <button class="fx-mini-btn ghost" id="lyric-glow-beat-btn" type="button"
+              onclick="toggleFx('lyricGlowBeat')">Theo nhịp trống</button>
+          </div>
+          <div class="fx-section-label">Nguồn lời</div>
+          <div class="lyric-source-row">
+            <div class="fx-seg lyric-source-seg" id="lyric-source-seg">
+              <button id="lyric-source-original" type="button" class="active"
+                onclick="setLyricSourceMode('original')">Lời gốc</button>
+              <button id="lyric-source-custom" type="button" onclick="setLyricSourceMode('custom')">Tùy chỉnh</button>
+            </div>
+          </div>
+          <div class="fx-section-label">Số dòng lời</div>
+          <div class="fx-seg lyric-display-mode-seg" id="lyric-display-mode-seg">
+            <button type="button" data-mode="single" onclick="setLyricDisplayMode('single')">1 dòng</button>
+            <button type="button" data-mode="dual" onclick="setLyricDisplayMode('dual')">2 dòng</button>
+            <button type="button" data-mode="triple" onclick="setLyricDisplayMode('triple')">3 dòng</button>
+            <button type="button" data-mode="cinema" onclick="setLyricDisplayMode('cinema')">Chìm đắm</button>
+            <button type="button" data-mode="custom" onclick="setLyricDisplayMode('custom')">Tùy chọn</button>
+          </div>
+          <div class="fx-slider"><label>Số dòng hiển thị</label><input id="fx-lyriccustomlines" type="range" min="1" max="10"
+              step="1"><output></output></div>
+          <div class="fx-section-label">Dịch song ngữ</div>
+          <div class="fx-seg lyric-translation-mode-seg" id="lyric-translation-mode-seg">
+            <button type="button" data-translation="off" onclick="setLyricTranslationMode('off')">Tắt</button>
+            <button type="button" data-translation="current" onclick="setLyricTranslationMode('current')">Hiện tại</button>
+            <button type="button" data-translation="dual" onclick="setLyricTranslationMode('dual')">2 dòng</button>
+            <button type="button" data-translation="multi" onclick="setLyricTranslationMode('multi')">Nhiều dòng</button>
+          </div>
+          <div class="fx-section-label">Hiệu ứng lời</div>
+          <div class="fx-seg lyric-motion-style-seg" id="lyric-motion-style-seg">
+            <button type="button" data-motion="float" onclick="setLyricMotionStyle('float')">Trôi nổi</button>
+            <button type="button" data-motion="smooth" onclick="setLyricMotionStyle('smooth')">Mượt mà</button>
+            <button type="button" data-motion="glass" onclick="setLyricMotionStyle('glass')">Kính mờ</button>
+            <button type="button" data-motion="shine" onclick="setLyricMotionStyle('shine')">Tia sáng</button>
+            <button type="button" data-motion="glitch" onclick="setLyricMotionStyle('glitch')">Glitch</button>
+          </div>
+          <div class="lyric-glitch-controls" id="lyric-glitch-controls">
+            <button id="lyric-glitch-camera-bind" class="fx-mini-btn ghost lyric-glitch-bind" type="button"
+              onclick="toggleLyricGlitchCameraBind()">Glitch theo nhịp trống</button>
+            <div class="fx-slider"><label>Cường độ Glitch</label><input id="fx-lyricglitchintensity" type="range" min="0" max="1.5"
+                step="0.01"><output></output></div>
+            <div class="fx-slider"><label>Độ cắt lát</label><input id="fx-lyricglitchslice" type="range" min="0" max="1.4"
+                step="0.01"><output></output></div>
+            <div class="fx-slider"><label>Độ tán sắc</label><input id="fx-lyricglitchchroma" type="range" min="0" max="1.6"
+                step="0.01"><output></output></div>
+            <div class="fx-slider"><label>Tốc độ kích hoạt</label><input id="fx-lyricglitchrate" type="range" min="0.45" max="2.2"
+                step="0.01"><output></output></div>
+            <div class="fx-slider"><label>Độ rung lắc</label><input id="fx-lyricglitchjitter" type="range" min="0" max="1.8"
+                step="0.01"><output></output></div>
+          </div>
+          <div class="fx-slider"><label>Độ rõ câu phụ</label><input id="fx-lyriccontextopacity" type="range" min="0.25" max="1"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Khoảng cách câu</label><input id="fx-lyriccontextspread" type="range" min="0.60"
+              max="2.40" step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Khoảng cách dịch</label><input id="fx-lyrictranslationgap" type="range" min="0.28"
+              max="2.20" step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Mờ dần viền</label><input id="fx-lyricedgefade" type="range" min="0" max="1"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ mượt hiệu ứng</label><input id="fx-lyricmotionsoftness" type="range" min="0.15" max="1.2"
+              step="0.01"><output></output></div>
+          <div class="fx-section-label">Phông chữ lời</div>
+          <div class="fx-seg lyric-texture-quality-seg" id="lyric-texture-quality-seg" role="group"
+            aria-label="Độ nét kết cấu lời bài hát">
+            <button type="button" data-lyric-texture-clarity="1" onclick="setLyricTextureClarity(1)"
+              title="Kết cấu cơ bản 1×, tiết kiệm VRAM, phù hợp máy cấu hình thấp hoặc lời dài"><span>1×</span><small>Tiêu chuẩn</small></button>
+            <button type="button" data-lyric-texture-clarity="2" onclick="setLyricTextureClarity(2)"
+              title="Kết cấu 2× rõ nét, cân bằng giữa độ chi tiết và độ mượt"><span>2×</span><small>HD</small></button>
+            <button type="button" data-lyric-texture-clarity="3" onclick="setLyricTextureClarity(3)"
+              title="Kết cấu 3× siêu nét, phù hợp màn hình lớn hoặc phóng to lời"><span>3×</span><small>Siêu nét</small></button>
+            <button type="button" data-lyric-texture-clarity="4" onclick="setLyricTextureClarity(4)"
+              title="Kết cấu 4× tối đa với bộ đệm kiểm soát để bảo vệ VRAM"><span>4×</span><small>Tối đa</small></button>
+          </div>
+          <div class="fx-font-grid expanded" id="lyric-font-grid">
+            <button type="button" data-font="sans" onclick="setLyricFont('sans')">Mặc định</button>
+            <button type="button" data-font="hei" onclick="setLyricFont('hei')">Sans Đậm</button>
+            <button type="button" data-font="song" onclick="setLyricFont('song')">Serif</button>
+            <button type="button" data-font="bold-song" onclick="setLyricFont('bold-song')">Serif Đậm</button>
+            <button type="button" data-font="stone-song" onclick="setLyricFont('stone-song')">Serif Khắc</button>
+            <button type="button" data-font="kai-song" onclick="setLyricFont('kai-song')">Thư pháp</button>
+            <button type="button" data-font="serif-en" onclick="setLyricFont('serif-en')">Serif EN</button>
+            <button type="button" data-font="gothic" onclick="setLyricFont('gothic')">Gothic</button>
+            <button type="button" data-font="editorial" onclick="setLyricFont('editorial')">Editorial</button>
+            <button type="button" data-font="humanist" onclick="setLyricFont('humanist')">Humanist</button>
+            <button type="button" data-font="mono" onclick="setLyricFont('mono')">Đơn cách</button>
+            <button type="button" data-font="display" onclick="setLyricFont('display')">Tiêu đề</button>
+            <button type="button" class="font-upload-btn" onclick="triggerLyricFontUpload()">Tải phông lên</button>
+          </div>
+          <div class="fx-slider"><label>Giãn chữ</label><input id="fx-lyricspacing" type="range" min="-0.04" max="0.18"
+              step="0.005"><output></output></div>
+          <div class="fx-slider"><label>Giãn dòng</label><input id="fx-lyriclineheight" type="range" min="0.72" max="1.80"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ đậm</label><input id="fx-lyricweight" type="range" min="500" max="900"
+              step="50"><output></output></div>
+          <div class="fx-section-label">Bố cục lời</div>
+          <div class="fx-slider"><label>Cỡ chữ lời</label><input id="fx-lyricscale" type="range" min="0.35" max="1.65"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Vị trí ngang</label><input id="fx-lyricx" type="range" min="-4.0" max="4.0"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Vị trí dọc</label><input id="fx-lyricy" type="range" min="-2.4" max="2.7"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ sâu Z</label><input id="fx-lyricz" type="range" min="-3.2" max="3.2"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Góc nghiêng dọc</label><input id="fx-lyrictiltx" type="range" min="-84" max="84"
+              step="1"><output></output></div>
+          <div class="fx-slider"><label>Góc xoay ngang</label><input id="fx-lyrictilty" type="range" min="-84" max="84"
+              step="1"><output></output></div>
+        </div>
+      </div>
+
+      <div class="fx-fold" id="fx-overlay-fold">
+        <div class="fx-fold-head" onclick="document.getElementById('fx-overlay-fold').classList.toggle('open')">
+          <span class="fx-fold-title"><strong>Hiệu ứng chồng lớp</strong><small>Hạt / Máy quay / Phát sáng</small></span><span
+            class="arrow">▶</span>
+        </div>
+        <div class="fx-fold-body">
+          <div class="fx-toggle-grid">
+            <div class="fx-toggle" id="t-float" onclick="toggleFx('floatLayer')"><span>Lớp hạt nổi</span><span
+                class="dot"></span></div>
+            <div class="fx-toggle" id="t-cinema" onclick="toggleFx('cinema')"><span>Máy quay điện ảnh</span><span class="dot"></span>
+            </div>
+            <div class="fx-toggle" id="t-lyricGlow" onclick="toggleFx('lyricGlow')"><span>Phát sáng lời</span><span
+                class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricGlowBeat" onclick="toggleFx('lyricGlowBeat')"><span>Sáng theo nhịp</span><span
+                class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricGlowParticles" onclick="toggleFx('lyricGlowParticles')">
+              <span>Hạt sáng lời</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-backgroundStarRiver" onclick="toggleFx('backgroundStarRiver')">
+              <span>Ngân hà nền</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricVerticalFloat" onclick="toggleFx('lyricVerticalFloat')">
+              <span>Lời nổi lên xuống</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricPauseHold" onclick="toggleFx('lyricPauseHold')">
+              <span>Giữ lời khi dừng</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricCameraLock" onclick="toggleFx('lyricCameraLock')"><span>Khóa góc quay lời</span><span
+                class="dot"></span></div>
+            <div class="fx-toggle" id="t-bloom" onclick="toggleFx('bloom')"><span>Phát sáng hạt</span><span class="dot"></span>
+            </div>
+            <div class="fx-toggle" id="t-edge" onclick="toggleFx('edge')"><span>Viền nổi khối</span><span class="dot"></span>
+            </div>
+            <div class="fx-toggle" id="t-desktopLyrics" onclick="toggleFx('desktopLyrics')" title="Hiển thị lời bài hát nổi trên toàn màn hình">
+              <span>Lời desktop</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-desktopLyricsClickThrough" onclick="toggleFx('desktopLyricsClickThrough')"
+              title="Khóa để tránh bấm nhầm; di chuột vào lời desktop và nhấn chuột giữa để khóa/mở khóa"><span>Khóa lời desktop</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-desktopLyricsCinema" onclick="toggleFx('desktopLyricsCinema')"
+              title="Đồng bộ rung điện ảnh theo nhịp trống cho lời desktop, vẫn giữ hiệu ứng trôi nổi cơ bản"><span>Rung điện ảnh desktop</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-desktopLyricsHighlight" onclick="toggleFx('desktopLyricsHighlight')"
+              title="Tô sáng lời desktop theo tiến độ phát"><span>Tô sáng theo tiến độ</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-wallpaperMode" onclick="toggleFx('wallpaperMode')"
+              title="Đặt toàn bộ Mineradio làm hình nền Windows; bộ điều khiển góc trên phải giúp ẩn/hiện biểu tượng desktop, nhấn Esc để thoát">
+              <span>Chế độ nền desktop<em class="fx-dev-badge">Thử nghiệm</em></span><span class="dot"></span></div>
+          </div>
+          <div class="fx-section-label">Desktop / Hình nền</div>
+          <div class="fx-slider"><label>Cỡ lời desktop</label><input id="fx-desktoplyricssize" type="range" min="0.72"
+              max="1.55" step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ mờ lời desktop</label><input id="fx-desktoplyricsopacity" type="range" min="0.28"
+              max="1" step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Vị trí dọc desktop</label><input id="fx-desktoplyricsy" type="range" min="0.08" max="0.92"
+              step="0.01"><output></output></div>
+          <div class="fx-section-label">FPS desktop</div>
+          <div class="fx-seg" id="desktop-lyrics-fps-seg">
+            <button data-desktop-lyrics-fps="24">24</button>
+            <button data-desktop-lyrics-fps="30">30</button>
+            <button data-desktop-lyrics-fps="60">60</button>
+            <button data-desktop-lyrics-fps="120">120</button>
+            <button data-desktop-lyrics-fps="0">Không giới hạn</button>
+          </div>
+          <div class="desktop-mode-note">Khi bật, có thể hiện hoặc ẩn biểu tượng desktop Windows ở bảng góc trên phải; nhấn Esc để thoát ngay. Mặc định tắt khi khởi động lại.</div>
+          <div class="fx-section-label" hidden>FPS hình nền</div>
+          <div class="fx-seg" id="wallpaper-fps-seg" hidden>
+            <button data-wallpaper-fps="24">24</button>
+            <button data-wallpaper-fps="30">30</button>
+            <button data-wallpaper-fps="60">60</button>
+          </div>
+          <div class="fx-slider" hidden><label>Độ mờ hình nền</label><input id="fx-wallpaperopacity" type="range" min="0.35"
+              max="1" step="0.01"><output></output></div>
+        </div>
+      </div>
+
+      <div class="fx-fold" id="fx-stage-fold">
+        <div class="fx-fold-head" onclick="document.getElementById('fx-stage-fold').classList.toggle('open')">
+          <span class="fx-fold-title"><strong>Kệ 3D &amp; Cử chỉ</strong><small>Kệ playlist / Camera</small></span><span
+            class="arrow">▶</span>
+        </div>
+        <div class="fx-fold-body">
+          <div class="fx-section-label">Kệ playlist 3D</div>
+          <div class="fx-seg" id="shelf-seg">
+            <button data-shelf="off">Tắt</button>
+            <button data-shelf="side" class="active">Thanh bên</button>
+            <button data-shelf="stage">Sân khấu</button>
+          </div>
+
+          <div class="fx-section-label">Góc quay kệ</div>
+          <div class="fx-seg" id="shelf-camera-seg">
+            <button data-shelf-camera="dynamic" class="active">Động</button>
+            <button data-shelf-camera="static">Tĩnh</button>
+          </div>
+          <div class="fx-section-label">Hiển thị kệ</div>
+          <div class="fx-seg" id="shelf-presence-seg">
+            <button data-shelf-presence="auto" class="active">Tự ẩn</button>
+            <button data-shelf-presence="always">Luôn hiện</button>
+          </div>
+          <div class="fx-section-label">Nội dung kệ</div>
+          <div class="fx-toggle-grid">
+            <div class="fx-toggle" id="t-shelfShowPodcasts" onclick="toggleFx('shelfShowPodcasts')"
+              title="Khi tắt, kệ 3D sẽ không hiển thị bộ sưu tập Podcast"><span>Hiện playlist Podcast</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-shelfMergeCollections" onclick="toggleFx('shelfMergeCollections')"
+              title="Khi bật, playlist cá nhân và playlist đã lưu sẽ cuộn liền trên một hàng"><span>Gộp playlist đã lưu</span><span class="dot"></span></div>
+          </div>
+          <div class="fx-section-label">Giao diện kệ</div>
+          <div class="lyric-color-row">
+            <input id="shelf-accent-picker" class="lyric-color-picker" type="color" value="#f4d28a" title="Màu kệ 3D">
+            <div class="fx-color-row-label">Màu kệ 3D<small id="shelf-accent-value">#F4D28A</small></div>
+            <button class="fx-mini-btn ghost" type="button" onclick="resetShelfAccentColor()">Mặc định</button>
+          </div>
+          <div class="fx-slider"><label>Cỡ kệ 3D</label><input id="fx-shelfsize" type="range" min="0.65" max="1.45"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Vị trí ngang</label><input id="fx-shelfx" type="range" min="-1.2" max="1.2"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Vị trí dọc</label><input id="fx-shelfy" type="range" min="-0.9" max="0.9"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ sâu trước sau</label><input id="fx-shelfz" type="range" min="-0.9" max="0.9"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Góc nghiêng bên</label><input id="fx-shelfangle" type="range" min="-30" max="30"
+              step="1"><output></output></div>
+          <div class="fx-slider"><label>Độ mờ tổng thể</label><input id="fx-shelfopacity" type="range" min="0.25" max="1"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ mờ nền kệ</label><input id="fx-shelfbgalpha" type="range" min="0.25" max="0.98"
+              step="0.01"><output></output></div>
+          <div class="fx-section-label">Vị trí chi tiết playlist</div>
+          <div class="fx-slider"><label>Chi tiết ngang</label><input id="fx-shelfdetailx" type="range" min="-4.8" max="4.8"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Chi tiết dọc</label><input id="fx-shelfdetaily" type="range" min="-3.6" max="3.6"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Chi tiết sâu</label><input id="fx-shelfdetailz" type="range" min="-3.6" max="3.6"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Cỡ chi tiết</label><input id="fx-shelfdetailscale" type="range" min="0.72" max="1.35"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Góc ngẩng</label><input id="fx-shelfdetailanglex" type="range" min="-24" max="24"
+              step="1"><output></output></div>
+          <div class="fx-slider"><label>Xoay ngang</label><input id="fx-shelfdetailangley" type="range" min="-28" max="28"
+              step="1"><output></output></div>
+          <div class="fx-slider"><label>Khoảng cách dòng</label><input id="fx-shelfdetailrowgap" type="range" min="0.72" max="1.32"
+              step="0.01"><output></output></div>
+          <div class="fx-section-label">Hiệu ứng chi tiết playlist</div>
+          <div class="fx-slider"><label>Giây mở</label><input id="fx-shelfdetailopen" type="range" min="0.12" max="1.2"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Giây đóng</label><input id="fx-shelfdetailclose" type="range" min="0.08" max="0.8"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Giây hiện dòng</label><input id="fx-shelfdetailrowtime" type="range" min="0.16" max="1.6"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ dịch mở</label><input id="fx-shelfdetailintro" type="range" min="0" max="1.8"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Thị sai di chuột</label><input id="fx-shelfdetailparallax" type="range" min="0" max="1.8"
+              step="0.01"><output></output></div>
+          <div class="fx-section-label">Hiệu ứng gọi kệ 3D</div>
+          <div class="fx-slider"><label>Giây gọi ra</label><input id="fx-shelfsummonopen" type="range" min="0.08" max="2"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Giây thu lại</label><input id="fx-shelfsummonclose" type="range" min="0.08" max="1.6"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ trượt ra</label><input id="fx-shelfsummonslide" type="range" min="0" max="4"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ lệch thẻ</label><input id="fx-shelfsummonstagger" type="range" min="0" max="3"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Phóng to khi gọi</label><input id="fx-shelfsummonscale" type="range" min="0" max="3"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Thị sai gọi ra</label><input id="fx-shelfsummonparallax" type="range" min="0" max="2.5"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Tốc độ vào quay</label><input id="fx-shelfcamenter" type="range" min="0.2" max="1.5"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Tốc độ rời quay</label><input id="fx-shelfcamexit" type="range" min="0.2" max="1.5"
+              step="0.01"><output></output></div>
+
+          <div class="fx-section-label">Tương tác camera</div>
+          <div class="fx-seg" id="cam-seg">
+            <button data-cam="off" class="active">Tắt</button>
+            <button data-cam="gesture">Chạm cử chỉ</button>
+          </div>
+          <div class="gesture-settings-card" id="gesture-settings-card">
+            <div class="gesture-settings-head">
+              <div><strong>Cử chỉ phát nhạc</strong><span>Giữ ổn định để thực thi, giảm nhận nhầm</span></div>
+              <span class="gesture-live-mark">CAM</span>
+            </div>
+            <div class="fx-toggle-grid gesture-toggle-grid">
+              <div class="fx-toggle on" id="t-gesturePlayerActions" onclick="toggleGesturePlayerActions()">
+                <span>Thao tác phát</span><span class="dot"></span>
+              </div>
+              <div class="fx-toggle on" id="t-gestureHandOverlay" onclick="toggleGestureHandOverlay()">
+                <span>Vệt sáng tay</span><span class="dot"></span>
+              </div>
+            </div>
+            <div class="gesture-settings-subtitle">Độ nhạy nhận diện</div>
+            <div class="fx-seg gesture-sensitivity-seg" id="gesture-sensitivity-seg">
+              <button data-gesture-sensitivity="steady" onclick="setGestureSensitivity('steady')">Ổn định</button>
+              <button data-gesture-sensitivity="balanced" class="active" onclick="setGestureSensitivity('balanced')">Cân bằng</button>
+              <button data-gesture-sensitivity="quick" onclick="setGestureSensitivity('quick')">Nhanh nhạy</button>
+            </div>
+            <div class="gesture-command-grid">
+              <div><b>✌</b><span>Giữ</span><strong>Phát / Tạm dừng</strong></div>
+              <div><b>↔</b><span>Vẫy nhanh</span><strong>Bài trước / Tiếp theo</strong></div>
+              <div><b>☝</b><span>Giữ &amp; lên xuống</span><strong>Âm lượng</strong></div>
+              <div><b>👍</b><span>Giữ</span><strong>Yêu thích</strong></div>
+              <div><b>Ⅲ</b><span>Ba ngón giữ</span><strong>Hiện/ẩn lời</strong></div>
+              <div><b>◌</b><span>Xòe / Chụm / Nắm</span><strong>Tương tác hạt</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fx-advanced" id="fx-advanced">
+        <div class="fx-advanced-head" onclick="document.getElementById('fx-advanced').classList.toggle('open')">
+          <span>Tham số nâng cao</span><span class="arrow">▶</span>
+        </div>
+        <div class="fx-advanced-body">
+          <div class="fx-section-label">Ngôn ngữ giao diện</div>
+          <div class="fx-lang-row" id="fx-lang-row">
+            <label for="fx-lang-select">Ngôn ngữ</label>
+            <select id="fx-lang-select" class="fx-lang-select" onchange="if(window.setAppLanguage)window.setAppLanguage(this.value)" aria-label="Ngôn ngữ giao diện">
+              <option value="auto">Auto (OS)</option>
+              <option value="vi">Tiếng Việt</option>
+              <option value="en">English</option>
+              <option value="ja">Nihongo (JA)</option>
+              <option value="ko">Hanguk-eo (KO)</option>
+              <option value="zh">Zhongwen (ZH)</option>
+              <option value="es">Español</option>
+            </select>
+          </div>
+          <div class="fx-section-label">Phát trực tiếp / Chạy nền</div>
+          <div class="fx-seg" id="performance-background-seg" title="Kiểm soát chiến lược dựng hình khi ẩn cửa sổ, thu nhỏ hoặc chạy nền">
+            <button data-performance-background="auto">Tự tối ưu</button>
+            <button data-performance-background="keep">Giữ chạy</button>
+            <button data-performance-background="release">Dừng giải phóng</button>
+          </div>
+          <div class="fx-section-label">Khi đóng cửa sổ</div>
+          <div class="fx-seg" id="close-behavior-seg" title="Hành động khi nhấn nút đóng ở góc trên bên phải">
+            <button data-close-behavior="exit">Thoát hẳn</button>
+            <button data-close-behavior="tray">Thu xuống khay</button>
+          </div>
+          <div class="fx-section-label">Phát khi khởi động</div>
+          <div class="fx-toggle-grid">
+            <div class="fx-toggle" id="t-startupAutoplay" onclick="toggleStartupAutoplay()" title="Tự động tiếp tục phát từ vị trí đã lưu khi mở ứng dụng">
+              <span>Tự phát khi mở</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-startupFastSkip" onclick="toggleStartupFastSkip()" title="Vào thẳng trang chủ khi mở ứng dụng, bỏ qua hoạt ảnh chờ">
+              <span>Bỏ qua màn hình chờ</span><span class="dot"></span></div>
+          </div>
+          <div class="fx-seg" id="startup-resume-mode-seg" title="Chọn điểm bắt đầu khi khôi phục bài hát lần trước">
+            <button data-startup-resume-mode="resume">Tiếp tục đoạn cũ</button>
+            <button data-startup-resume-mode="restart">Phát lại từ đầu</button>
+          </div>
+          <div class="fx-section-label">Cổng đầu ra</div>
+          <div class="audio-output-section" id="audio-output-panel">
+            <div class="quality-output-head"><span>Thiết bị đầu ra âm thanh</span><span class="quality-output-actions"><button class="quality-output-refresh" type="button"
+                onclick="refreshAudioOutputDevices(true)">Làm mới</button><button class="quality-output-refresh" type="button"
+                onclick="openAudioOutputWorkflowPanel()">Bảng nối</button></span></div>
+            <div id="audio-output-list" class="audio-output-list"></div>
+          </div>
+          <div class="fx-section-label">Chất lượng đồ họa</div>
+          <div class="fx-seg" id="performance-quality-seg" title="Điều chỉnh ngân sách điểm ảnh dựng hình khi hiển thị, lưu lại sau khi khởi động lại">
+            <button data-performance-quality="eco">Thấp</button>
+            <button data-performance-quality="balanced">Trung bình</button>
+            <button data-performance-quality="high">Cao</button>
+            <button data-performance-quality="ultra">Siêu cao</button>
+          </div>
+          <div class="fx-seg" id="ultra-lite-mode-seg" style="margin-top:6px;" title="Chế độ Siêu nhẹ 2D tắt dựng hình WebGL 3D để tối đa FPS trên GPU yếu hoặc máy không hỗ trợ tăng tốc phần cứng">
+            <button id="ultra-lite-mode-btn" type="button" onclick="toggleUltraLite2dMode()" aria-pressed="false"
+              title="Nhấn để chuyển đổi Siêu nhẹ 2D: Tự động / Bật / Tắt">Siêu nhẹ 2D: Tự động</button>
+          </div>
+          <div class="fx-section-label">Giới hạn FPS cửa sổ chính</div>
+          <div class="fx-seg foreground-fps-seg" id="foreground-fps-seg" role="group"
+            aria-label="Giới hạn FPS cửa sổ chính" title="Mặc định đồng bộ theo VSync màn hình; chọn mức cố định để tiết kiệm điện hoặc giảm tải">
+            <button data-foreground-fps="vsync">Theo màn hình</button>
+            <button data-foreground-fps="45">45</button>
+            <button data-foreground-fps="60">60</button>
+            <button data-foreground-fps="75">75</button>
+            <button data-foreground-fps="90">90</button>
+            <button data-foreground-fps="120">120</button>
+          </div>
+          <div class="fx-section-label">Hiệu năng đồ họa thời gian thực</div>
+          <div class="fx-toggle-grid" id="visual-performance-toggle-grid">
+            <div class="fx-toggle" id="t-lyricLiveViewportFit" onclick="toggleFx('lyricLiveViewportFit')"
+              title="Đọc biên độ dư hai bên màn hình của lời bài hát theo từng khung hình; tắt để dừng tính toán chiếu camera"><span>Biên lời thời gian thực</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricContextHighQuality" onclick="toggleFx('lyricContextHighQuality')"
+              title="Tải trước kết cấu HD cho các câu phụ và bản dịch đang hiển thị; tắt để chỉ giữ HD cho câu hiện tại"><span>Kết cấu HD câu phụ</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-lyricBackdropAdapt" onclick="toggleFx('lyricBackdropAdapt')"
+              title="Tự động tăng độ dễ đọc cho toàn bộ lời bài hát khi nền sáng; tắt để giữ lớp chữ cơ bản"><span>Tránh sáng toàn cục</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-coverBackdropAdapt" onclick="toggleFx('coverBackdropAdapt')"
+              title="Bật chế độ tránh sáng nền trong shader hạt ảnh bìa; tắt để bỏ qua bước tăng cường này"><span>Tránh sáng hạt bìa</span><span class="dot"></span></div>
+          </div>
+          <div class="fx-toggle-grid">
+            <div class="fx-toggle" id="t-liveBackgroundKeep" onclick="toggleFx('liveBackgroundKeep')"
+              title="Giữ nguyên dựng hình đồ họa khi chạy nền hoặc thu nhỏ, không chuyển sang tạm dừng tiết kiệm"><span>Giữ nền khi livestream</span><span class="dot"></span></div>
+          </div>
+          <div class="fx-section-label">Nén bộ nhớ / Mem Reduct</div>
+          <div class="memory-status-chip" id="memory-status-chip">Đang đọc bộ nhớ hệ thống...</div>
+          <div class="fx-sub memory-status-sub" id="memory-status-sub">Khi ẩn sẽ nén tiến trình phát; dọn cấp hệ thống giải phóng Working Set, Modified và Standby.</div>
+          <div class="fx-toggle-grid">
+            <div class="fx-toggle" id="t-memoryAutoTrimApp" onclick="toggleFx('memoryAutoTrimApp')"
+              title="Nén bộ nhớ làm việc của Mineradio / Electron khi thu nhỏ, thu khay hoặc chạy nền sâu"><span>Tự nén trình phát</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-memoryAutoTrimOnBackground" onclick="toggleFx('memoryAutoTrimOnBackground')"
+              title="Chỉ kích hoạt tự nén khi thu nhỏ, ẩn hoặc chạy nền không hiển thị, không làm gián đoạn lúc đang phát"><span>Nén khi chạy nền</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-memoryAutoSystemTrim" onclick="toggleFx('memoryAutoSystemTrim')"
+              title="Bật Mem Reduct cấp hệ thống theo ngưỡng và chu kỳ; mặc định không tự bật hộp thoại Admin"><span>Dọn hệ thống định kỳ</span><span class="dot"></span></div>
+            <div class="fx-toggle" id="t-memorySystemAutoElevate" onclick="toggleFx('memorySystemAutoElevate')"
+              title="Giải phóng triệt để Working Set / Modified / Standby có thể cần quyền UAC; khi tắt chỉ thực hiện phần trong quyền hiện tại"><span>Xin quyền Admin khi cần</span><span class="dot"></span></div>
+          </div>
+          <div class="fx-seg memory-mask-seg" id="memory-mask-seg" title="Phạm vi giải phóng bộ nhớ hệ thống Mem Reduct">
+            <button data-memory-mask="workingSet" class="active">Working Set</button>
+            <button data-memory-mask="modifiedList" class="active">Modified</button>
+            <button data-memory-mask="standbyList" class="active">Standby</button>
+            <button data-memory-mask="standbyLow" class="active">Standby thấp</button>
+          </div>
+          <div class="fx-slider"><label>Chu kỳ dọn (phút)</label><input id="fx-memory-interval" type="range" min="5" max="180"
+              step="1"><output></output></div>
+          <div class="fx-slider"><label>Ngưỡng RAM (%)</label><input id="fx-memory-threshold" type="range" min="50" max="98"
+              step="1"><output></output></div>
+          <div class="memory-action-row">
+            <button class="fx-mini-btn ghost" type="button" onclick="runAppMemoryTrim('manual')">Nén trình phát</button>
+            <button class="fx-mini-btn ghost" type="button" onclick="runSystemMemoryPurge(false)">Dọn hệ thống</button>
+            <button class="fx-mini-btn ghost" type="button" onclick="runSystemMemoryPurge(true)">Dọn quyền cao</button>
+          </div>
+          <div class="fx-section-label">Bộ nhớ đệm cục bộ</div>
+          <div class="cache-storage-panel" id="cache-storage-panel">
+            <div class="cache-storage-head"><span>Thư mục đệm chung</span><span id="cache-storage-total">Đang đọc...</span></div>
+            <code class="cache-storage-path" id="cache-storage-root">Đọc sau khi mở bản desktop</code>
+            <div class="cache-storage-actions">
+              <button class="fx-mini-btn ghost" type="button" onclick="chooseMineradioCacheRoot()">Đổi thư mục</button>
+              <button class="fx-mini-btn ghost" type="button" onclick="refreshMineradioCacheSettings()">Làm mới dung lượng</button>
+              <button class="fx-mini-btn ghost" type="button" id="cache-storage-restart" onclick="restartMineradioForCachePath()" hidden>Khởi động lại</button>
+            </div>
+            <div class="cache-storage-row"><span>Đệm lời / bản dịch</span><b id="cache-storage-lyrics-size">—</b></div>
+            <code class="cache-storage-path small" id="cache-storage-lyrics-path">—</code>
+            <div class="cache-storage-row"><span>Đệm ảnh bìa, mạng &amp; phân đoạn âm thanh</span><b id="cache-storage-chromium-size">—</b></div>
+            <code class="cache-storage-path small" id="cache-storage-chromium-path">—</code>
+            <div class="cache-storage-row"><span>Đệm phân tích nhịp</span><b id="cache-storage-beatmaps-size">—</b></div>
+            <code class="cache-storage-path small" id="cache-storage-beatmaps-path">—</code>
+            <div class="cache-storage-row"><span>Đệm cảnh tắt tiếng Wallpaper Engine</span><b id="cache-storage-wallpaper-size">—</b></div>
+            <code class="cache-storage-path small" id="cache-storage-wallpaper-path">—</code>
+            <div class="cache-storage-row muted"><span>Cài đặt &amp; dữ liệu đăng nhập (cố định an toàn)</span><b id="cache-storage-userdata-size">—</b></div>
+            <code class="cache-storage-path small" id="cache-storage-userdata-path">—</code>
+            <div class="fx-sub cache-storage-note" id="cache-storage-note">Đệm lời chuyển đổi ngay; thư mục đệm mạng, phân tích nhịp và cảnh WE sẽ chuyển ở lần khởi động tiếp theo.</div>
+          </div>
+          <div class="fx-slider"><label>Cỡ hạt</label><input id="fx-point" type="range" min="0.5" max="2.2"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Tốc độ dòng</label><input id="fx-speed" type="range" min="0.2" max="2.5"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ xoắn</label><input id="fx-twist" type="range" min="0" max="0.6"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ rực màu</label><input id="fx-color" type="range" min="0.5" max="2.0"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Cường độ sáng</label><input id="fx-bloom" type="range" min="0" max="1.6"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Độ phân tán</label><input id="fx-scatter" type="range" min="0" max="0.5"
+              step="0.01"><output></output></div>
+          <div class="fx-slider"><label>Nén nền</label><input id="fx-bgfade" type="range" min="0" max="1.2"
+              step="0.01"><output></output></div>
+        </div>
+      </div>
+
+      <div class="fx-actions">
+        <button class="fx-mini-btn" onclick="resetFx()">Khôi phục mặc định</button>
+      </div>
+    </div>
+
+    <!-- Playlist / Queue Panel -->
+    <div id="playlist-panel">
+      <div class="playlist-panel-sticky">
+        <div class="queue-head">
+          <div>
+            <div class="fx-title">Playlist / Hàng đợi</div>
+            <div class="fx-sub">QUEUE · Tự ẩn khi rời chuột</div>
+          </div>
+          <div class="queue-head-act">
+            <button id="playlist-pin-btn" class="fx-mini-btn ghost playlist-pin-btn"
+              onclick="togglePlaylistPanelPinned()" title="Ghim bảng playlist" aria-label="Ghim bảng playlist"><svg viewBox="0 0 24 24" width="15"
+                height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M14 4l6 6" />
+                <path d="M5 15l4 4" />
+                <path d="M14 4l-2 5-4 4-3 2 4 4 2-3 4-4 5-2z" />
+                <path d="M9 19l-4 4" />
+              </svg></button>
+            <button class="fx-mini-btn ghost" onclick="shuffleQueue()">Trộn bài</button>
+          </div>
+        </div>
+        <div class="panel-tabs">
+          <button id="tab-queue" class="panel-tab active" onclick="switchPlaylistTab('queue')">Hàng đợi</button>
+          <button id="tab-pl" class="panel-tab" onclick="switchPlaylistTab('playlists')">Playlist của tôi</button>
+          <button id="tab-podcast" class="panel-tab" onclick="switchPlaylistTab('podcasts')">Podcast của tôi</button>
+        </div>
+      </div>
+      <div id="queue-pane">
+        <div class="queue-toolbar">
+          <div id="play-mode-chip" class="queue-chip">Lặp theo thứ tự</div>
+          <div style="display:flex;gap:6px">
+            <button class="fx-mini-btn ghost" onclick="cyclePlayMode()"
+              style="height:26px;padding:0 10px;font-size:11px">Đổi chế độ</button>
+            <button class="fx-mini-btn ghost" onclick="clearQueue()"
+              style="height:26px;padding:0 10px;font-size:11px">Xóa hết</button>
+          </div>
+        </div>
+        <div id="queue-list" class="queue-list"></div>
+      </div>
+      <div id="pl-pane" style="display:none">
+        <div class="queue-toolbar">
+          <div class="queue-chip">Playlist tích hợp đa nền tảng</div>
+          <div style="display:flex;gap:6px">
+            <button class="fx-mini-btn ghost" onclick="promptCreateBuiltInPlaylist()"
+              style="height:26px;padding:0 10px;font-size:11px">+ Tạo mới</button>
+            <button class="fx-mini-btn ghost" onclick="refreshUserPlaylists(true)"
+              style="height:26px;padding:0 10px;font-size:11px">Làm mới</button>
+          </div>
+        </div>
+        <div id="import-playlist-url-bar" class="import-playlist-url-bar">
+          <label class="import-playlist-url-label" for="import-playlist-url-input">Nhập playlist từ link</label>
+          <div class="import-playlist-url-row">
+            <input id="import-playlist-url-input" type="url" placeholder="Dán link playlist YouTube, SoundCloud hoặc NCT...">
+            <button id="import-playlist-url-btn" type="button" onclick="importPublicPlaylistFromUrl()">Nhập</button>
+          </div>
+        </div>
+        <div id="pl-list" style="margin-top:6px"></div>
+      </div>
+      <div id="podcast-pane" style="display:none">
+        <div class="queue-toolbar">
+          <div class="queue-chip">Đã lưu / Đã tạo / Yêu thích</div>
+          <button class="fx-mini-btn ghost" onclick="refreshUserPlaylists(true)"
+            style="height:26px;padding:0 10px;font-size:11px">Làm mới</button>
+        </div>
+        <div id="podcast-list"></div>
+      </div>
+    </div>
+
+    <!-- Trial notice -->
+    <div id="trial-banner">
+      <svg class="ic" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <span id="trial-text">Chỉ phát đoạn nghe thử</span>
+      <span id="trial-login-btn" class="login-link" onclick="showLoginModal()">Nguồn nhạc &amp; Tài khoản</span>
+      <span class="close" onclick="document.getElementById('trial-banner').classList.remove('show')">×</span>
+    </div>
+
+    <!-- AI depth chip -->
+    <div id="ai-depth-chip">
+      <div class="mini-spin"></div><span id="ai-depth-text">Ước lượng độ sâu AI…</span>
+    </div>
+
+    <!-- Beat analysis chip -->
+    <div id="beat-chip">
+      <div class="mini-spin"></div><span id="beat-text">Đang phân tích nhịp…</span>
+    </div>
+
+    <!-- Stage lyrics (populated dynamically by JS) -->
+    <div id="stage-lyrics"></div>
+
+    <!-- Gesture HUD + hand skeleton -->
+    <div id="gesture-hud" class="gesture-hud">
+      <div>Cử chỉ: <b id="gesture-label">Chờ lệnh</b></div>
+      <div id="gesture-confirm" class="gesture-confirm">Đưa tay vào vùng camera</div>
+      <div class="gesture-meter"><span id="gesture-fill"></span></div>
+      <div class="gesture-legend">Xòe tay đẩy · Chụm xoay · Nắm thu · Gạt chuyển bài · Chữ V phát/dừng · Ngón trỏ âm lượng · Ngón cái thích · Ba ngón lời</div>
+    </div>
+    <canvas id="hand-canvas"></canvas>
+
+    <!-- Bottom-left thumbnail -->
+    <div id="thumb-wrap">
+      <img id="thumb-cover" src="" alt="" role="button" tabindex="0" onclick="openTrackDetailModal('album')"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTrackDetailModal('album')}" title="Chi tiết album">
+      <div id="thumb-info">
+        <div id="thumb-title" onclick="openTrackDetailModal('song')" title="Chi tiết bài hát"></div>
+        <div id="thumb-artist" onclick="openTrackDetailModal('artist')" title="Chi tiết nghệ sĩ"></div>
+      </div>
+    </div>
+
+    <!-- Bottom controls -->
+    <svg id="control-glass-svg" class="control-glass-filter-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
+      focusable="false">
+      <defs>
+        <filter id="mineradio-control-glass-filter" color-interpolation-filters="sRGB" x="-12%" y="-28%" width="124%"
+          height="156%">
+          <feImage id="control-glass-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none"
+            result="map"></feImage>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="180" xChannelSelector="R" yChannelSelector="B"
+            result="dispRed"></feDisplacementMap>
+          <feOffset in="dispRed" dx="-90" dy="0" result="dispRedShifted"></feOffset>
+          <feMerge result="dispRedAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispRedShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispRedAligned" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="red"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="170" xChannelSelector="R" yChannelSelector="B"
+            result="dispGreen"></feDisplacementMap>
+          <feOffset in="dispGreen" dx="-90" dy="0" result="dispGreenShifted"></feOffset>
+          <feMerge result="dispGreenAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispGreenShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispGreenAligned" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="green"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="160" xChannelSelector="R" yChannelSelector="B"
+            result="dispBlue"></feDisplacementMap>
+          <feOffset in="dispBlue" dx="-90" dy="0" result="dispBlueShifted"></feOffset>
+          <feMerge result="dispBlueAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispBlueShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispBlueAligned" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="blue"></feColorMatrix>
+          <feBlend in="red" in2="green" mode="screen" result="rg"></feBlend>
+          <feBlend in="rg" in2="blue" mode="screen" result="output"></feBlend>
+          <feGaussianBlur in="output" stdDeviation="0.5"></feGaussianBlur>
+        </filter>
+        <filter id="mineradio-search-box-glass-filter" color-interpolation-filters="sRGB" x="-24%" y="-34%" width="158%"
+          height="168%">
+          <feImage id="search-box-glass-map" x="-10%" y="-4%" width="120%" height="108%" preserveAspectRatio="none"
+            result="map"></feImage>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="180" xChannelSelector="R" yChannelSelector="B"
+            result="dispRed"></feDisplacementMap>
+          <feOffset in="dispRed" dx="-90" dy="0" result="dispRedShifted"></feOffset>
+          <feMerge result="dispRedAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispRedShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispRedAligned" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="red"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="170" xChannelSelector="R" yChannelSelector="B"
+            result="dispGreen"></feDisplacementMap>
+          <feOffset in="dispGreen" dx="-90" dy="0" result="dispGreenShifted"></feOffset>
+          <feMerge result="dispGreenAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispGreenShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispGreenAligned" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="green"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="160" xChannelSelector="R" yChannelSelector="B"
+            result="dispBlue"></feDisplacementMap>
+          <feOffset in="dispBlue" dx="-90" dy="0" result="dispBlueShifted"></feOffset>
+          <feMerge result="dispBlueAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispBlueShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispBlueAligned" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="blue"></feColorMatrix>
+          <feBlend in="red" in2="green" mode="screen" result="rg"></feBlend>
+          <feBlend in="rg" in2="blue" mode="screen" result="output"></feBlend>
+          <feGaussianBlur in="output" stdDeviation="0.5"></feGaussianBlur>
+        </filter>
+        <filter id="mineradio-search-pill-glass-filter" color-interpolation-filters="sRGB" x="-48%" y="-68%"
+          width="210%" height="236%">
+          <feImage id="search-pill-glass-map" x="-24%" y="-14%" width="148%" height="128%" preserveAspectRatio="none"
+            result="map"></feImage>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="118" xChannelSelector="R" yChannelSelector="B"
+            result="dispRed"></feDisplacementMap>
+          <feOffset in="dispRed" dx="-34" dy="0" result="dispRedShifted"></feOffset>
+          <feMerge result="dispRedAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispRedShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispRedAligned" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="red"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="108" xChannelSelector="R" yChannelSelector="B"
+            result="dispGreen"></feDisplacementMap>
+          <feOffset in="dispGreen" dx="-34" dy="0" result="dispGreenShifted"></feOffset>
+          <feMerge result="dispGreenAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispGreenShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispGreenAligned" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="green"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="100" xChannelSelector="R" yChannelSelector="B"
+            result="dispBlue"></feDisplacementMap>
+          <feOffset in="dispBlue" dx="-34" dy="0" result="dispBlueShifted"></feOffset>
+          <feMerge result="dispBlueAligned"><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="dispBlueShifted"></feMergeNode></feMerge>
+          <feColorMatrix in="dispBlueAligned" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="blue"></feColorMatrix>
+          <feBlend in="red" in2="green" mode="screen" result="rg"></feBlend>
+          <feBlend in="rg" in2="blue" mode="screen" result="output"></feBlend>
+          <feGaussianBlur in="output" stdDeviation="0.35"></feGaussianBlur>
+        </filter>
+        <filter id="mineradio-account-pill-glass-filter" color-interpolation-filters="sRGB" x="-72%" y="-70%"
+          width="260%" height="240%">
+          <feImage id="account-pill-glass-map" x="-32%" y="-14%" width="164%" height="128%" preserveAspectRatio="none"
+            result="map"></feImage>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G"
+            result="refracted"></feDisplacementMap>
+          <feGaussianBlur in="refracted" stdDeviation="0.16"></feGaussianBlur>
+        </filter>
+      </defs>
+    </svg>
+    <button id="bottom-handle" type="button" aria-label="Mở thanh điều khiển phát" title="Thanh điều khiển phát"><span></span></button>
+    <div id="bottom-bar">
+      <div id="mini-queue-popover" class="mini-queue-popover" onclick="event.stopPropagation()">
+        <div class="mini-queue-head">
+          <div>
+            <div class="mini-queue-title">Hàng đợi hiện tại</div>
+            <div id="mini-queue-count" class="mini-queue-count">0 bài</div>
+          </div>
+          <button class="fx-mini-btn ghost" onclick="closeMiniQueue()" title="Đóng"
+            style="height:26px;padding:0 9px;font-size:13px">×</button>
+        </div>
+        <div id="mini-queue-list" class="mini-queue-list"></div>
+      </div>
+      <div id="progress-bar">
+        <div id="progress-fill"></div>
+        <div id="progress-thumb" aria-hidden="true"></div>
+      </div>
+      <div id="controls">
+        <div class="control-cluster actions">
+          <div class="control-track">
+            <div id="control-cover" class="control-cover cover-empty" role="button" tabindex="0" title="Chi tiết album"
+              aria-label="Chi tiết album" onclick="openTrackDetailModal('album')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTrackDetailModal('album')}"></div>
+            <div class="control-meta">
+              <div id="control-title" class="control-title" onclick="openTrackDetailModal('song')" title="Chi tiết bài hát">
+                <span id="control-title-text" class="control-title-text"></span>
+                <span id="control-title-badges" class="control-title-badges"></span>
+                <div id="quality-control" class="quality-control control-quality-chip">
+                  <button id="quality-btn" class="ctrl-btn quality-pill" onclick="toggleQualityPanel(event)" title="Chất lượng"><span
+                      id="quality-btn-label">SQ</span></button>
+                  <div class="quality-popover" onclick="event.stopPropagation()">
+                    <div id="quality-option-list" class="quality-option-list"></div>
+                  </div>
+                </div>
+              </div>
+              <div id="control-artist" class="control-artist" onclick="openTrackDetailModal('artist')" title="Chi tiết nghệ sĩ">
+              </div>
+            </div>
+          </div>
+          <button id="heart-btn" class="ctrl-btn" onclick="toggleLikeCurrent()" title="Yêu thích"><svg class="heart-svg"
+              viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 21.45c-.32 0-.62-.12-.86-.34l-1.23-1.12C5.54 16.03 2.25 13.05 2.25 8.9 2.25 5.48 4.88 2.9 8.28 2.9c1.7 0 3.35.72 4.52 1.96C13.97 3.62 15.62 2.9 17.32 2.9c3.4 0 6.03 2.58 6.03 6 0 4.15-3.29 7.13-7.66 11.09l-1.23 1.12c-.24.22-.54.34-.86.34z" />
+            </svg></button>
+          <button id="collect-btn" class="ctrl-btn" onclick="openCollectModalForCurrent()" title="Lưu vào playlist"><svg width="18"
+              height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg></button>
+        </div>
+        <div class="control-cluster transport">
+          <button id="play-mode-btn" class="ctrl-btn" onclick="cyclePlayMode()" title="Thứ tự phát"><svg id="play-mode-icon"
+              width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M17 2l4 4-4 4" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <path d="M7 22l-4-4 4-4" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg></button>
+          <button id="cuefield-automix-btn" class="ctrl-btn" onclick="toggleCuefieldAutoMix()"
+            title="Cuefield AutoMix (Thử nghiệm, mặc định tắt)" aria-pressed="false">
+            <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h4l3 5 3-5h6" />
+              <path d="M4 17h4l3-5 3 5h6" />
+              <path d="M18 4v6M15 7h6" />
+            </svg>
+          </button>
+          <button id="prev-btn" class="ctrl-btn" onclick="prevTrack(true)" title="Bài trước"><svg width="18" height="18"
+              fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+            </svg></button>
+          <button id="play-btn" class="ctrl-btn" onclick="togglePlay()" title="Phát / Tạm dừng"><svg id="play-icon" width="20"
+              height="20" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg></button>
+          <button id="next-btn" class="ctrl-btn" onclick="nextTrack(true)" title="Bài tiếp theo"><svg width="18" height="18"
+              fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+            </svg></button>
+          <button id="mini-queue-btn" class="ctrl-btn" onclick="toggleMiniQueue(event)" title="Hàng đợi hiện tại"><svg width="19"
+              height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M8 6h13" />
+              <path d="M8 12h13" />
+              <path d="M8 18h13" />
+              <path d="M3 6h.01" />
+              <path d="M3 12h.01" />
+              <path d="M3 18h.01" />
+            </svg></button>
+        </div>
+        <div class="control-cluster modes">
+          <div id="lyric-timing-control" class="lyric-timing-control">
+            <button id="lyrics-toggle-btn" class="ctrl-btn lyrics-toggle-btn" onclick="toggleLyricsPanel()" title="Lời bài hát"><span
+                class="lyrics-word-icon">Lời</span></button>
+            <div id="lyric-timing-popover" class="lyric-timing-popover" onclick="event.stopPropagation()">
+              <div class="lyric-timing-head">
+                <span>Cân chỉnh lời</span>
+                <strong id="lyric-timing-value">0.0s</strong>
+              </div>
+              <div id="lyric-timing-song" class="lyric-timing-song">Bài hiện tại</div>
+              <div class="lyric-timing-actions">
+                <button type="button" data-lyric-offset-step="-0.1" title="Lùi lời 0.1 giây">-0.1</button>
+                <button type="button" data-lyric-offset-reset title="Đặt lại cân chỉnh lời bài hiện tại">0</button>
+                <button type="button" data-lyric-offset-step="0.1" title="Sớm lời 0.1 giây">+0.1</button>
+              </div>
+            </div>
+          </div>
+          <div id="volume-control" class="volume-control">
+            <button id="volume-btn" class="ctrl-btn" onclick="toggleVolumePanel(event)" title="Âm lượng / Tắt tiếng"><svg
+                id="volume-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15 9.5a4 4 0 0 1 0 5" />
+              </svg></button>
+            <div class="volume-popover" onclick="event.stopPropagation()">
+              <div class="volume-main-row">
+                <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="1" aria-label="Âm lượng">
+                <span id="volume-value">100%</span>
+              </div>
+              <div class="fade-control-row">
+                <label for="fade-in-slider">Tăng dần</label>
+                <input id="fade-in-slider" type="range" min="0" max="3" step="0.05" value="0.45" aria-label="Thời gian tăng dần âm lượng">
+                <span id="fade-in-value">0.45s</span>
+              </div>
+              <div class="fade-control-row">
+                <label for="fade-out-slider">Giảm dần</label>
+                <input id="fade-out-slider" type="range" min="0" max="3" step="0.05" value="0.40" aria-label="Thời gian giảm dần âm lượng">
+                <span id="fade-out-value">0.40s</span>
+              </div>
+            </div>
+          </div>
+          <button id="controls-hide-btn" class="ctrl-btn active" onclick="toggleControlsAutoHide()" title="Tự ẩn thanh điều khiển"><svg
+              width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M5 8h14" />
+              <path d="M8 12h8" />
+              <path d="M10 16h4" />
+            </svg></button>
+          <button id="immersive-btn" class="ctrl-btn" onclick="toggleImmersiveMode()" title="Chế độ đắm chìm" aria-label="Chế độ đắm chìm"
+            aria-pressed="false"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"
+              viewBox="0 0 24 24">
+              <path d="M4 9V5a1 1 0 0 1 1-1h4" />
+              <path d="M15 4h4a1 1 0 0 1 1 1v4" />
+              <path d="M20 15v4a1 1 0 0 1-1 1h-4" />
+              <path d="M9 20H5a1 1 0 0 1-1-1v-4" />
+              <circle cx="12" cy="12" r="2.2" />
+            </svg></button>
+          <button class="ctrl-btn fullscreen-toggle-btn" onclick="toggleFullscreen()" title="Toàn màn hình (F)"><svg width="18"
+              height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 7V3h4" />
+              <path d="M21 7V3h-4" />
+              <path d="M3 17v4h4" />
+              <path d="M21 17v4h-4" />
+            </svg></button>
+          <div id="time-display">0:00 / 0:00</div>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="file-input"
+      accept=".mp3,.flac,.wav,.ogg,.m4a,.aac,.opus,audio/mpeg,audio/flac,audio/wav,audio/ogg,audio/mp4,audio/aac"
+      style="display:none">
+    <input type="file" id="cover-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+      style="display:none">
+    <input type="file" id="folder-input"
+      accept=".mp3,.flac,.wav,.ogg,.m4a,.aac,.opus,audio/mpeg,audio/flac,audio/wav,audio/ogg,audio/mp4,audio/aac"
+      webkitdirectory directory multiple style="display:none">
+    <input type="file" id="lyric-font-input"
+      accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/font-woff,application/x-font-ttf,application/x-font-otf"
+      style="display:none">
+    <input type="file" id="background-image-input"
+      accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+      style="display:none">
+    <div id="drop-overlay">
+      <div class="drop-text">Thả tệp nhạc hoặc ảnh bìa vào đây</div>
+    </div>
+    <div id="free-camera-hint"><b>Góc quay tự do</b> R cố định/thoát · WASD di chuyển · Chuột xoay hướng · Shift tăng tốc · Space/Ctrl lên/xuống · Q/E nghiêng nhẹ · Cuộn xa/gần · K cân bằng
+    </div>
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+    </div>
+
+    <canvas id="login-guide-canvas" aria-hidden="true"></canvas>
+
+    <!-- Sources & Account Modal -->
+    <div id="login-modal" class="modal-mask">
+      <div class="modal dual-login-modal">
+        <div class="login-panel-head">
+          <div><b>Nguồn nhạc &amp; Tài khoản</b><small>Nguồn miễn phí sẵn sàng · Kết nối Spotify OAuth</small></div>
+          <button class="login-panel-close" type="button" onclick="closeLoginModal()">×</button>
+        </div>
+        <div class="source-status-section" aria-label="Trạng thái nguồn nhạc miễn phí">
+          <div class="source-status-heading">Nguồn tích hợp trực tiếp</div>
+          <div class="source-status-grid">
+            <div class="source-status-card" data-source="ytmusic">
+              <span class="source-status-logo">YT</span>
+              <div class="source-status-copy">
+                <b>YouTube Music</b>
+                <span class="source-status-badge">Sẵn sàng (Không cần đăng nhập)</span>
+              </div>
+            </div>
+            <div class="source-status-card" data-source="soundcloud">
+              <span class="source-status-logo">SC</span>
+              <div class="source-status-copy">
+                <b>SoundCloud</b>
+                <span class="source-status-badge">Sẵn sàng (Không cần đăng nhập)</span>
+              </div>
+            </div>
+            <div class="source-status-card" data-source="nct">
+              <span class="source-status-logo">NCT</span>
+              <div class="source-status-copy">
+                <b>NhacCuaTui</b>
+                <span class="source-status-badge">Sẵn sàng (Không cần đăng nhập)</span>
+              </div>
+            </div>
+            <div class="source-status-card" data-source="lrclib">
+              <span class="source-status-logo">LRC</span>
+              <div class="source-status-copy">
+                <b>LRCLIB</b>
+                <span class="source-status-badge">Sẵn sàng (Không cần đăng nhập)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="login-node-graph" class="login-node-graph" data-provider="spotify">
+          <svg id="login-workflow-svg" class="workflow-link-layer login-link-layer" aria-hidden="true"></svg>
+          <div class="login-platform-tabs login-node-providers" id="login-platform-tabs">
+            <button id="login-provider-spotify" class="spotify active workflow-node" type="button" data-login-provider="spotify"
+              onclick="selectLoginProviderNode('spotify')"><span class="provider-logo">SP</span><b>Spotify</b><small>OAuth PKCE / Đồng bộ thư viện</small><span class="flow-port out" data-login-provider-output="spotify" title="Kéo tới cổng kết nối MR"></span></button>
+          </div>
+          <div class="login-node-hub workflow-node" data-login-node="mr">
+            <span class="flow-port in" data-login-mr-target="mr" title="Cổng kết nối MR"></span>
+            <span class="login-node-orb">MR</span>
+            <div class="login-node-copy"><b>MR</b><small>Sẵn sàng kết nối Spotify</small></div>
+            <div class="login-mode-nodes">
+              <button id="login-mode-official" class="login-mode-node active workflow-node" type="button" data-login-mode="official"
+                onclick="selectLoginMode('official')"><span class="provider-logo">OA</span><b>OAuth</b><small>Mở trình duyệt Spotify</small></button>
+            </div>
+          </div>
+        </div>
+        <div id="login-auth-drawer" class="login-auth-drawer">
+          <div id="spotify-setup-wizard" class="spotify-setup-wizard" aria-hidden="true">
+            <div class="spotify-setup-head">
+              <div>
+                <span>SPOTIFY PKCE OAUTH</span>
+                <b>Kết nối tài khoản Spotify</b>
+              </div>
+              <small>Chỉ đồng bộ hồ sơ, playlist và Bài hát yêu thích; phát nhạc tự động khớp từ nguồn sẵn sàng.</small>
+            </div>
+            <div class="spotify-setup-progress">
+              <span data-spotify-progress="1"><i>1</i>Client ID</span>
+              <span data-spotify-progress="2"><i>2</i>Callback URI</span>
+              <span data-spotify-progress="3"><i>3</i>Ủy quyền OAuth</span>
+              <span data-spotify-progress="4"><i>4</i>Kiểm tra API</span>
+            </div>
+            <div class="spotify-setup-steps">
+              <section id="spotify-setup-step-1" class="spotify-setup-card" data-step="1">
+                <div class="spotify-setup-card-number">01</div>
+                <div class="spotify-setup-card-copy">
+                  <b>Tạo ứng dụng &amp; lưu Client ID</b>
+                  <span class="spotify-setup-card-state" data-spotify-step-state="1">Đang thực hiện</span>
+                  <p>Mở Spotify Developer Dashboard, tạo ứng dụng (PKCE không cần Client Secret) và dán Client ID vào ô dưới.</p>
+                  <label for="spotify-setup-client-id">Spotify Client ID</label>
+                  <input id="spotify-setup-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="Dán Spotify Client ID...">
+                  <div class="spotify-setup-card-actions">
+                    <button type="button" onclick="openSpotifyDeveloperDashboard()">Mở Dashboard</button>
+                    <button id="spotify-setup-save-client" class="primary" type="button" onclick="saveSpotifySetupClientId()">Lưu Client ID</button>
+                  </div>
+                </div>
+              </section>
+              <section id="spotify-setup-step-2" class="spotify-setup-card" data-step="2">
+                <div class="spotify-setup-card-number">02</div>
+                <div class="spotify-setup-card-copy">
+                  <b>Cấu hình Redirect URI</b>
+                  <span class="spotify-setup-card-state" data-spotify-step-state="2">Chờ bước trước</span>
+                  <p>Thêm chính xác địa chỉ callback này vào mục <strong>Redirect URIs</strong> trên Dashboard rồi kiểm tra cổng.</p>
+                  <code id="spotify-setup-redirect-uri">http://127.0.0.1:43879/callback</code>
+                  <div class="spotify-setup-card-actions">
+                    <button type="button" onclick="copySpotifyRedirectUri()">Sao chép URI</button>
+                    <button id="spotify-setup-check-callback" class="primary" type="button" onclick="verifySpotifySetupCallback()">Kiểm tra callback</button>
+                  </div>
+                </div>
+              </section>
+              <section id="spotify-setup-step-3" class="spotify-setup-card" data-step="3">
+                <div class="spotify-setup-card-number">03</div>
+                <div class="spotify-setup-card-copy">
+                  <b>Ủy quyền trên trình duyệt</b>
+                  <span class="spotify-setup-card-state" data-spotify-step-state="3">Chờ bước trước</span>
+                  <p>Mở trình duyệt hệ thống để đăng nhập Spotify và cấp quyền đồng bộ thư viện cho Mineradio.</p>
+                  <div class="spotify-setup-card-actions">
+                    <button id="spotify-setup-authorize" class="primary wide" type="button" onclick="openSpotifyWebLogin()">Mở trình duyệt và ủy quyền</button>
+                  </div>
+                </div>
+              </section>
+              <section id="spotify-setup-step-4" class="spotify-setup-card" data-step="4">
+                <div class="spotify-setup-card-number">04</div>
+                <div class="spotify-setup-card-copy">
+                  <b>Kiểm tra kết nối &amp; đồng bộ</b>
+                  <span class="spotify-setup-card-state" data-spotify-step-state="4">Chờ bước trước</span>
+                  <p>Xác minh hồ sơ tài khoản, quyền truy cập, Bài hát yêu thích và danh sách phát cá nhân.</p>
+                  <div id="spotify-setup-check-list" class="spotify-setup-check-list"><span class="spotify-setup-check">Chờ ủy quyền tài khoản</span><span class="spotify-setup-check">Chờ kiểm tra quyền</span></div>
+                  <div class="spotify-setup-card-actions">
+                    <button id="spotify-setup-diagnose" class="primary" type="button" onclick="runSpotifySetupDiagnostics(true)">Kiểm tra kết nối</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <div id="spotify-setup-overall" class="spotify-setup-overall" role="status" aria-live="polite">Thực hiện theo từng bước, Mineradio sẽ tự động kiểm tra.</div>
+          </div>
+          <div class="login-auth-copy">
+            <h2 id="login-modal-title">Kết nối Spotify OAuth</h2>
+            <div id="login-modal-desc" class="desc">Dán <b>Spotify Client ID</b> để đồng bộ trạng thái tài khoản, playlist và Bài hát yêu thích.</div>
+            <div id="qr-status">Kéo cổng Spotify tới MR hoặc nhấn nút bên dưới để thiết lập.</div>
+          </div>
+          <div class="login-auth-body">
+            <div id="qr-shell" class="qr-shell">
+              <img id="qr-img" src="" alt="">
+              <button id="qq-web-login-card" class="qq-login-mark" type="button"
+                onclick="openProviderWebLogin()"><b>SP</b><span>Mở ủy quyền Spotify</span></button>
+            </div>
+            <div id="qq-cookie-panel" class="qq-cookie-panel">
+              <textarea id="qq-cookie-input" class="qq-cookie-input" spellcheck="false" autocomplete="off"
+                placeholder="Dán Spotify Client ID..."></textarea>
+              <div class="qq-cookie-actions">
+                <div class="qq-cookie-note">Thiết lập Spotify PKCE OAuth.</div>
+                <button id="qq-cookie-save-btn" class="modal-btn primary" type="button"
+                  onclick="submitQQCookieLogin()">Lưu</button>
+              </div>
+            </div>
+          </div>
+          <div class="btn-row login-auth-actions">
+            <button class="modal-btn" onclick="skipLoginAndFocusSearch()">Tìm bài hát ngay</button>
+            <button id="qq-cookie-toggle-btn" class="modal-btn" type="button"
+              onclick="toggleQQCookiePanel()">Nhập thủ công</button>
+            <button id="refresh-qr-btn" class="modal-btn primary" onclick="startSelectedLoginConnection()">Kết nối Spotify</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio Output Patch Bay Modal -->
+    <div id="audio-output-workflow-modal" class="modal-mask">
+      <div class="modal audio-output-workflow-modal">
+        <div class="login-panel-head">
+          <div><b>Định tuyến âm thanh</b><small>Cổng đầu ra</small></div>
+          <button class="login-panel-close" type="button" onclick="closeAudioOutputWorkflowPanel()">×</button>
+        </div>
+        <div class="audio-output-workflow-title">
+          <b>Định tuyến âm thanh</b>
+          <small id="audio-output-workflow-subtitle">Cổng đầu ra</small>
+        </div>
+        <div id="audio-output-workflow-body" class="audio-output-workflow-body"></div>
+        <div class="btn-row audio-output-workflow-actions">
+          <button class="modal-btn" type="button" onclick="setAudioOutputDevice('', true)">Mặc định hệ thống</button>
+          <button class="modal-btn primary" type="button" onclick="refreshAudioOutputDevices(true)">Làm mới cổng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Account Modal -->
+    <div id="user-modal" class="modal-mask">
+      <div class="modal dual-user-modal">
+        <h2>Thông tin tài khoản</h2>
+        <div id="account-provider-chip" class="account-provider-chip spotify"><span
+            class="account-source-dot spotify"></span><span>Spotify</span></div>
+        <img id="user-modal-avatar" src=""
+          style="width:72px;height:72px;border-radius:50%;margin:0 auto 12px;object-fit:cover;background:rgba(255,255,255,0.1);display:block">
+        <div id="user-modal-name" style="font-size:15px;margin-bottom:4px"></div>
+        <div id="user-modal-vip"
+          style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:20px;letter-spacing:.5px"></div>
+        <div class="user-platform-tabs" id="user-platform-tabs">
+          <button id="user-provider-spotify" class="spotify active" type="button"
+            onclick="setActiveAccountProvider('spotify')">Spotify</button>
+        </div>
+        <div class="account-modal-actions">
+          <button id="account-add-spotify" class="modal-btn" onclick="openProviderLogin('spotify')">Kết nối / Cài đặt Spotify</button>
+        </div>
+        <div id="account-hint" class="account-hint">YouTube Music, SoundCloud, NhacCuaTui và LRCLIB đã sẵn sàng không cần đăng nhập.</div>
+        <div class="btn-row">
+          <button class="modal-btn" onclick="closeUserModal()">Đóng</button>
+          <button id="account-logout-btn" class="modal-btn primary" onclick="logoutActiveAccount()">Ngắt kết nối Spotify</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cover Crop Modal -->
+    <div id="cover-crop-modal" class="modal-mask">
+      <div class="modal cover-crop-modal">
+        <h2>Cắt ảnh bìa</h2>
+        <div class="cover-crop-layout">
+          <div id="cover-crop-stage" class="cover-crop-stage">
+            <img id="cover-crop-img" alt="">
+          </div>
+          <div class="cover-crop-side">
+            <canvas id="cover-crop-preview" width="160" height="160"></canvas>
+            <label class="cover-zoom-control">
+              <span>Thu phóng</span>
+              <input id="cover-crop-zoom" type="range" min="1" max="3.2" step="0.01" value="1">
+            </label>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="modal-btn" onclick="closeCoverCropModal()">Hủy</button>
+          <button class="modal-btn primary" onclick="commitCoverCrop()">Dùng ảnh bìa</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="background-crop-modal" class="modal-mask">
+      <div class="modal cover-crop-modal background-crop-modal">
+        <h2>Cắt ảnh / video nền</h2>
+        <div class="background-crop-layout">
+          <div id="background-crop-stage" class="background-crop-stage">
+            <img id="background-crop-img" alt="">
+            <video id="background-crop-video" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="cover-crop-side">
+            <div id="background-crop-preview" class="background-crop-preview" aria-hidden="true">
+              <img id="background-crop-preview-img" alt="">
+              <video id="background-crop-preview-video" muted loop playsinline preload="metadata"></video>
+            </div>
+            <label class="cover-zoom-control">
+              <span>Thu phóng</span>
+              <input id="background-crop-zoom" type="range" min="1" max="2.8" step="0.01" value="1">
+            </label>
+            <div class="background-crop-note">Kéo vùng xem trước để chỉnh vị trí</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="modal-btn" onclick="cancelCustomBackgroundCropModal()">Hủy</button>
+          <button class="modal-btn" onclick="resetCustomBackgroundCropInModal()">Đặt lại</button>
+          <button class="modal-btn primary" onclick="commitCustomBackgroundCropModal()">Áp dụng vùng cắt</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="wallpaper-engine-modal" class="modal-mask" role="dialog" aria-modal="true"
+      aria-labelledby="wallpaper-engine-modal-title" onclick="if(event.target===this)closeWallpaperEngineLibrary()">
+      <div class="modal wallpaper-engine-library-modal">
+        <div class="wallpaper-engine-library-head">
+          <div>
+            <div class="wallpaper-engine-kicker">LOCAL WALLPAPER LIBRARY</div>
+            <h2 id="wallpaper-engine-modal-title">Nhập hình nền Wallpaper Engine</h2>
+            <p>Chỉ lập chỉ mục cục bộ, không sao chép dự án lớn; Video phát trực tiếp, dự án Scene và gói PKGV hợp lệ chạy thời gian thực bằng bộ máy gốc Wallpaper Engine trên máy.</p>
+          </div>
+          <button class="wallpaper-engine-close" type="button" onclick="closeWallpaperEngineLibrary()" aria-label="Đóng">×</button>
+        </div>
+        <div class="wallpaper-engine-toolbar">
+          <input id="wallpaper-engine-search" type="search" placeholder="Tìm tên hình nền" autocomplete="off"
+            oninput="scheduleWallpaperEngineLibraryRender()">
+          <button class="fx-mini-btn ghost" type="button" onclick="chooseWallpaperEngineProjectFile()">Nhập dự án / gói Scene</button>
+          <button class="fx-mini-btn ghost" type="button" onclick="chooseWallpaperEngineDirectory()">Nhập thư mục</button>
+          <button class="fx-mini-btn ghost" type="button" onclick="refreshWallpaperEngineLibrary()">Quét lại</button>
+          <button class="fx-mini-btn ghost" type="button" onclick="restoreHiddenWallpaperEngineItems()">Khôi phục mục ẩn</button>
+        </div>
+        <div id="wallpaper-engine-library-status" class="wallpaper-engine-library-status">Đang chờ nhận diện thư viện Wallpaper Engine cục bộ</div>
+        <div id="wallpaper-engine-manual-roots" class="wallpaper-engine-manual-roots"></div>
+        <div id="wallpaper-engine-grid" class="wallpaper-engine-grid" aria-live="polite"></div>
+        <div id="wallpaper-engine-details-drawer" class="wallpaper-engine-details-drawer" aria-hidden="true"
+          onclick="if(event.target===this)closeWallpaperEngineProjectDetails()">
+          <section class="wallpaper-engine-details-panel" aria-labelledby="wallpaper-engine-details-title">
+            <div class="wallpaper-engine-details-head">
+              <div>
+                <div class="wallpaper-engine-kicker">PROJECT PROPERTIES</div>
+                <h3 id="wallpaper-engine-details-title">Thiết lập dự án</h3>
+              </div>
+              <button class="wallpaper-engine-close" type="button" onclick="closeWallpaperEngineProjectDetails()" aria-label="Đóng thiết lập dự án">×</button>
+            </div>
+            <p id="wallpaper-engine-details-summary" class="wallpaper-engine-details-summary"></p>
+            <div id="wallpaper-engine-details-properties" class="wallpaper-engine-details-properties"></div>
+            <div class="wallpaper-engine-details-actions">
+              <button id="wallpaper-engine-details-we" class="fx-mini-btn" type="button"
+                onclick="launchWallpaperEngineProjectDetails('we')">Mở thiết lập trong WE (Thử nghiệm)</button>
+              <button id="wallpaper-engine-details-workshop" class="fx-mini-btn ghost" type="button"
+                onclick="launchWallpaperEngineProjectDetails('workshop')">Chi tiết Workshop</button>
+            </div>
+            <small class="wallpaper-engine-details-note">Mỗi lần tải sẽ tự động áp dụng tắt tiếng (Âm lượng 0 / Tắt tiếng / Tắt âm thanh); gói Scene chỉ xử lý bản sao đệm, giữ nguyên tệp gốc. Các cài đặt hình ảnh khác vẫn do Wallpaper Engine quản lý.</small>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collect to Playlist Modal -->
+    <div id="collect-modal" class="modal-mask">
+      <div class="modal collect-modal">
+        <h2>Lưu vào playlist</h2>
+        <div id="collect-current" class="collect-current"></div>
+        <div class="collect-create">
+          <input id="collect-new-name" type="text" placeholder="Tạo playlist tích hợp Mineradio mới" autocomplete="off" maxlength="40">
+          <button class="modal-btn primary" onclick="createPlaylistFromCollect()">Tạo playlist</button>
+        </div>
+        <div id="collect-list" class="collect-list"></div>
+        <div class="btn-row">
+          <button class="modal-btn" onclick="closeCollectModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="local-beat-modal" class="modal-mask">
+      <div class="modal local-beat-modal">
+        <h2>Phân tích nhịp cục bộ</h2>
+        <div class="local-beat-track">
+          <div id="local-beat-title" class="local-beat-track-title">Bài hát cục bộ</div>
+          <div id="local-beat-sub" class="local-beat-track-sub">Chọn chế độ phân tích góc quay điện ảnh</div>
+        </div>
+        <div class="local-beat-tabs">
+          <button id="local-beat-tab-mr" class="local-beat-tab active" type="button"
+            onclick="selectLocalBeatMode('mr')">
+            <b>Phân tích MR</b><span>Góc quay điện ảnh thường</span>
+          </button>
+          <button id="local-beat-tab-dj" class="local-beat-tab" type="button" onclick="selectLocalBeatMode('dj')">
+            <b>Phân tích DJ</b><span>Mix dài / Nhịp mạnh</span>
+          </button>
+        </div>
+        <div id="local-beat-desc" class="local-beat-desc"></div>
+        <div id="local-beat-status" class="local-beat-status"></div>
+        <div class="btn-row">
+          <button id="local-beat-later-btn" class="modal-btn" onclick="closeLocalBeatModal()">Để sau</button>
+          <button id="local-beat-cancel-btn" class="modal-btn" onclick="cancelLocalBeatAnalysis()"
+            style="display:none">Hủy</button>
+          <button id="local-beat-start-btn" class="modal-btn primary" onclick="startLocalBeatAnalysis()">Bắt đầu phân tích</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="custom-lyric-modal" class="modal-mask">
+      <div class="modal custom-lyric-modal">
+        <h2>Lời bài hát tùy chỉnh</h2>
+        <div class="custom-lyric-track">
+          <div id="custom-lyric-title" class="custom-lyric-title">Bài hiện tại</div>
+          <div id="custom-lyric-sub" class="custom-lyric-sub">Hỗ trợ mốc thời gian LRC hoặc nhập trực tiếp lời văn bản thuần</div>
+        </div>
+        <textarea id="custom-lyric-input" class="custom-lyric-input" spellcheck="false"
+          placeholder="[00:12.00] Dòng lời thứ nhất&#10;[00:16.50] Dòng lời thứ hai&#10;&#10;Không có mốc thời gian cũng được, từng dòng sẽ tự giãn đều theo thời lượng bài hát"></textarea>
+        <div id="custom-lyric-status" class="custom-lyric-status"></div>
+        <div class="btn-row">
+          <button class="modal-btn" onclick="deleteCustomLyricForCurrent()">Xóa</button>
+          <button class="modal-btn" onclick="closeCustomLyricModal()">Đóng</button>
+          <button class="modal-btn primary" onclick="saveCustomLyricForCurrent()">Lưu &amp; sử dụng</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="track-detail-modal" class="modal-mask">
+      <div class="modal track-detail-modal">
+        <h2 id="track-detail-heading">Chi tiết bài hát</h2>
+        <div id="track-detail-body"></div>
+        <div class="btn-row">
+          <button class="modal-btn" onclick="closeTrackDetailModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="update-modal" class="modal-mask">
+      <div class="modal update-modal">
+        <div class="update-panel-inner">
+          <div class="update-panel-head">
+            <div>
+              <div class="update-kicker">MINERADIO GLOBAL</div>
+              <div id="update-modal-title" class="update-title">Phiên bản mới</div>
+              <div id="update-modal-version" class="update-version">v3.0.0</div>
+            </div>
+          </div>
+          <div class="update-hero">
+            <div id="update-hero-main" class="update-hero-main">Vui lòng tham chiếu liên kết tải mới nhất trong thông báo phát hành.</div>
+            <div id="update-hero-sub" class="update-hero-sub"></div>
+          </div>
+          <div id="update-list" class="update-list"></div>
+          <div id="update-download-sources" class="update-download-sources" hidden
+            aria-label="Kênh tải xuống"></div>
+          <div class="update-actions">
+            <button id="update-primary-btn" class="update-primary-btn" type="button"
+              onclick="startUpdatePreviewDownload()">
+              <span id="update-btn-fill" class="update-btn-fill"></span>
+              <span id="update-btn-label" class="update-btn-label">Xem trang cập nhật</span>
+            </button>
+            <button class="update-secondary-btn" type="button" onclick="closeUpdatePanel()">Hủy</button>
+          </div>
+          <div id="update-footnote" class="update-footnote">Sẽ mở trang tải trong trình duyệt, ứng dụng không tự tải hoặc vá tệp cục bộ.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="cuefield-feedback" aria-live="polite" aria-label="Phản hồi Cuefield AutoMix">
+      <div class="cuefield-feedback-kicker">CUEFIELD · PHẢN HỒI CỤC BỘ</div>
+      <div class="cuefield-feedback-title">Lần chuyển bài tự động này có mượt không?</div>
+      <div id="cuefield-feedback-meta" class="cuefield-feedback-meta"></div>
+      <div class="cuefield-feedback-actions">
+        <button type="button" onclick="submitCuefieldFeedback(1)">Mượt mà</button>
+        <button type="button" onclick="submitCuefieldFeedback(2)">Hơi gắt</button>
+        <button type="button" onclick="submitCuefieldFeedback(3)">Chưa rõ</button>
+      </div>
+    </div>
+    <div id="cookie-export-prompt" class="cookie-export-prompt" aria-live="polite">
+      <div class="cookie-export-card">
+        <div class="cookie-export-kicker">PHIÊN KẾT NỐI</div>
+        <div id="cookie-export-title" class="cookie-export-title">Bạn có muốn xuất phiên đăng nhập ra Desktop không?</div>
+        <div id="cookie-export-desc" class="cookie-export-desc">Tệp xuất ra dùng để sao lưu trạng thái đăng nhập hiện tại.</div>
+        <div class="cookie-export-actions">
+          <button type="button" onclick="dismissCookieExportPrompt(false)">Để sau</button>
+          <button class="primary" type="button" onclick="confirmCookieExportPrompt()">Xuất ra Desktop</button>
+        </div>
+      </div>
+    </div>
+    <div id="source-fallback-notice" aria-live="polite">
+      <div class="source-fallback-head">
+        <div id="source-fallback-title" class="source-fallback-title">Tự động chuyển nguồn</div>
+        <button class="source-fallback-close" type="button" onclick="closeSourceFallbackNotice()">×</button>
+      </div>
+      <div id="source-fallback-body" class="source-fallback-body"></div>
+    </div>
+
+    <div id="visual-guide" aria-live="polite" aria-hidden="true">
+      <div class="visual-guide-scrim"></div>
+      <div id="visual-guide-ring" class="visual-guide-ring"></div>
+      <div id="visual-guide-card" class="visual-guide-card">
+        <div id="visual-guide-kicker" class="visual-guide-kicker">Hướng dẫn</div>
+        <div id="visual-guide-title" class="visual-guide-title"></div>
+        <div id="visual-guide-body" class="visual-guide-body"></div>
+        <div id="visual-guide-hint" class="visual-guide-hint">Nhấn vào vùng trống cũng có thể tiếp tục</div>
+        <div class="visual-guide-actions">
+          <button type="button" onclick="closeVisualGuide(true)">Bỏ qua</button>
+          <div id="visual-guide-progress" class="visual-guide-progress"></div>
+          <button id="visual-guide-next" class="primary" type="button" onclick="nextVisualGuideStep()">Tiếp theo</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="desktop-mode-control-dock" aria-label="Bộ điều khiển chế độ nền desktop">
+    <button id="desktop-mode-control-handle" type="button" title="Mở điều khiển chế độ nền desktop"
+      aria-label="Mở điều khiển chế độ nền desktop" aria-haspopup="true" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 7h14M5 12h14M5 17h14" />
+        <circle cx="9" cy="7" r="1.45" />
+        <circle cx="15" cy="12" r="1.45" />
+        <circle cx="11" cy="17" r="1.45" />
+      </svg>
+    </button>
+    <div id="desktop-mode-control-panel" role="group" aria-label="Công tắc chế độ nền desktop" aria-hidden="true" inert>
+      <div class="desktop-mode-control-heading">
+        <span>Điều khiển Desktop</span>
+        <small>Nhấn Esc để thoát</small>
+      </div>
+      <button id="desktop-software-lock-toggle" class="desktop-mode-switch" type="button" role="switch"
+        aria-checked="false">
+        <span class="desktop-mode-switch-copy">
+          <strong>Khóa thao tác phần mềm</strong>
+          <small id="desktop-software-lock-state">Đang cho phép thao tác bình thường</small>
+        </span>
+        <span class="desktop-mode-switch-track" aria-hidden="true"><span></span></span>
+      </button>
+      <button id="desktop-icons-visible-toggle" class="desktop-mode-switch" type="button" role="switch"
+        aria-checked="true">
+        <span class="desktop-mode-switch-copy">
+          <strong>Hiển thị biểu tượng Desktop</strong>
+          <small id="desktop-icons-visible-state">Đang hiển thị biểu tượng</small>
+        </span>
+        <span class="desktop-mode-switch-track" aria-hidden="true"><span></span></span>
+      </button>
+    </div>
+  </div>
+
+  <script src="js/index-loader.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,19 @@
+{
+  "unit": "radiobrowser-api.js",
+  "files": 1,
+  "fingerprint": "8935659234d3df9a",
+  "cases": 20,
+  "cases_hash": "e1bc29d78432a4ce",
+  "coverage": {
+    "lines": 343,
+    "reached": 226,
+    "files": [
+      {
+        "file": "radiobrowser-api.js",
+        "lines": 343,
+        "reached": 226,
+        "missed": "53-54, 60-61, 98-100, 106-111, 211-216, 218-226, 228-230, 232-239, 241-245, 247-262, 264-265, 267-274, 276-293, 295-303, 320, 324-325, 341-357"
+      }
+    ]
+  }
+}

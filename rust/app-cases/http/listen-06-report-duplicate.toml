@@ -1,0 +1,17 @@
+[request]
+method = "POST"
+path = "/api/listen/report"
+body = '{"provider":"ytmusic","song":{"id":"track-det-001","provider":"ytmusic"},"sessionId":"sess-det-00000001","listenMs":35000,"durationMs":180000}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 200
+
+[response.headers]
+access-control-allow-origin = "*"
+cache-control = "no-store, no-cache, must-revalidate, proxy-revalidate"
+content-type = "application/json; charset=utf-8"
+expires = "0"
+pragma = "no-cache"

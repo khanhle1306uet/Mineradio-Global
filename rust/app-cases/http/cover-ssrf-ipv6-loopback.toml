@@ -1,0 +1,9 @@
+[request]
+method = "GET"
+path = "/api/cover?url=http://[::1]/test.png"
+
+[response]
+status = 403
+
+[response.headers]
+access-control-allow-origin = "*"

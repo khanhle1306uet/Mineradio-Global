@@ -1,0 +1,10 @@
+[request]
+method = "HEAD"
+path = "/api/bundle/index-modules.js"
+
+[response]
+status = 200
+
+[response.headers]
+cache-control = "public, max-age=3600"
+content-type = "application/javascript; charset=utf-8"

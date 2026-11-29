@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/bundle/index-modules.js"
+
+[response]
+status = 405
+
+[response.headers]
+allow = "GET, HEAD"
+content-type = "text/plain; charset=utf-8"

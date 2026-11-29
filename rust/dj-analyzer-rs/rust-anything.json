@@ -1,0 +1,129 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "D:\\Mineradio",
+  "unit": "dj-analyzer.js",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dj-analyzer-rs",
+  "exports": [
+    {
+      "name": "analyzePodcastDjStream",
+      "file": "dj-analyzer.js",
+      "line": 924,
+      "params": [
+        {
+          "name": "audioUrl",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "opts",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "analyzePodcastDjIntro",
+      "file": "dj-analyzer.js",
+      "line": 666,
+      "params": [
+        {
+          "name": "audioUrl",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "opts",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "analyzePodcastDjRangeSamples",
+      "file": "dj-analyzer.js",
+      "line": 703,
+      "params": [
+        {
+          "name": "audioUrl",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "opts",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildBeatMapFromLowEnergy",
+      "file": "dj-analyzer.js",
+      "line": 245,
+      "params": [
+        {
+          "name": "lowEnergy",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hitEnergy",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hopSec",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "durationSec",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "decodePodcastDjEnergyRange",
+      "file": "dj-analyzer.js",
+      "line": 563,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    }
+  ],
+  "float_tolerance": 1e-6,
+  "end_state": "scaffold"
+}

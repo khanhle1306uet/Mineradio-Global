@@ -1,0 +1,6 @@
+[request]
+method = "GET"
+path = "/api/h%C3%A9llo%20w%C3%B6rld?url=http://127.0.0.1/test.png"
+
+[response]
+status = 404

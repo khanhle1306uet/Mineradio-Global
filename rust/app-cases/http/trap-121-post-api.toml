@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/cuefield/h%C3%A9llo%20w%C3%B6rld"
+body = '{"fromKey":"cuefield-det-a","toKey":"cuefield-det-b","fromLrc":"[00:16.00]one\n[00:32.00]two\n[01:04.00]one","toLrc":"[00:08.00]three\n[00:24.00]four\n[00:56.00]three","enableLiveEndCrossfadeFallback":true}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

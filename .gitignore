@@ -1,6 +1,12 @@
 # Dependencies
 node_modules/
 
+# Rust & Tauri build outputs and local data
+rust/**/target/
+rust/**/gen/
+rust/*/.rust-anything/
+data/
+
 # Build output
 dist/
 dist-internal-beta/

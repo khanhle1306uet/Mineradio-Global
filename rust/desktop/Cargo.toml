@@ -1,0 +1,77 @@
+[package]
+name = "mineradio-desktop"
+version = "4.0.0"
+edition = "2024"
+description = "Mineradio Global Desktop Shell (Tauri v2)"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "mineradio_desktop"
+test = false
+
+[[bin]]
+name = "mineradio-desktop"
+path = "src/main.rs"
+test = false
+
+[workspace]
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+mineradio_app = { package = "server", path = "../app" }
+spotify-api-rs = { path = "../spotify-api-rs" }
+
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-shell = "2"
+
+axum = { version = "0.8", features = ["multipart"] }
+bytes = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "fs", "sync", "time", "process", "macros", "io-util"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+lofty = "0.22"
+sysinfo = "0.33"
+url = "2"
+percent-encoding = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+uuid = { version = "1", features = ["v4"] }
+
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+encoding_rs = "0.8"
+regex = "1"
+indexmap = { version = "2", features = ["serde"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }

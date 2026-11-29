@@ -1,0 +1,9 @@
+[request]
+method = "GET"
+path = "/api/cover"
+
+[response]
+status = 400
+
+[response.headers]
+access-control-allow-origin = "*"

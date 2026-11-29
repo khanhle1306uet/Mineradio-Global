@@ -1,0 +1,36 @@
+{"fn":"cleanTrackTitleForLyrics","args":[""],"ok":""}
+{"fn":"cleanTrackTitleForLyrics","args":[null],"ok":""}
+{"fn":"cleanTrackTitleForLyrics","args":[{"$undefined":true}],"ok":""}
+{"fn":"cleanTrackTitleForLyrics","args":[0],"ok":""}
+{"fn":"cleanTrackTitleForLyrics","args":["Hãy Trao Cho Anh (Official MV) [Lyrics] | Sơn Tùng M-TP"],"ok":"Hãy Trao Cho Anh"}
+{"fn":"cleanTrackTitleForLyrics","args":["Blinding Lights (Official Audio) (Visualizer)"],"ok":"Blinding Lights"}
+{"fn":"cleanTrackTitleForLyrics","args":["See You Again (feat. Charlie Puth) (Official Video)"],"ok":"See You Again"}
+{"fn":"cleanTrackTitleForLyrics","args":["Shape of You (Live) - Topic"],"ok":"Shape of You"}
+{"fn":"cleanTrackTitleForLyrics","args":["Song Title - Official Lyric Video"],"ok":"Song Title"}
+{"fn":"cleanTrackTitleForLyrics","args":["Track [Full HD] [Vietsub + Kara] (Remastered 2024) (feat. Guest)"],"ok":"Track"}
+{"fn":"cleanTrackTitleForLyrics","args":["Test (Live at Wembley) [prod. Producer] feat. Inline Guest"],"ok":"Test"}
+{"fn":"cleanTrackTitleForLyrics","args":["Unicode   Space — Official Visualizer"],"ok":"Unicode Space"}
+{"fn":"cleanArtistNameForLyrics","args":[""],"ok":""}
+{"fn":"cleanArtistNameForLyrics","args":[null],"ok":""}
+{"fn":"cleanArtistNameForLyrics","args":[{"$undefined":true}],"ok":""}
+{"fn":"cleanArtistNameForLyrics","args":["Sơn Tùng M-TP - Topic"],"ok":"Sơn Tùng M-TP"}
+{"fn":"cleanArtistNameForLyrics","args":["Sơn Tùng M-TP, Snoop Dogg"],"ok":"Sơn Tùng M-TP"}
+{"fn":"cleanArtistNameForLyrics","args":["Artist [Official] (Topic) (Artist)"],"ok":"Artist"}
+{"fn":"cleanArtistNameForLyrics","args":["Artist A feat. Artist B"],"ok":"Artist A"}
+{"fn":"cleanArtistNameForLyrics","args":["Artist A × Artist B"],"ok":"Artist A"}
+{"fn":"cleanArtistNameForLyrics","args":["Artist A / Artist B"],"ok":"Artist A"}
+{"fn":"cleanArtistNameForLyrics","args":["Artist A & Artist B"],"ok":"Artist A"}
+{"fn":"scoreLrclibCandidate","args":[null,null],"ok":{"$num":"-Infinity"}}
+{"fn":"scoreLrclibCandidate","args":[{},null],"error":"Cannot read properties of null (reading 'cleanTitle')"}
+{"fn":"scoreLrclibCandidate","args":[{"trackName":"Lạc Trôi","artistName":"Sơn Tùng M-TP","duration":234,"syncedLyrics":"[00:15.00]x"},{"cleanTitle":"Lạc Trôi","cleanArtist":"Sơn Tùng M-TP","durationSec":235}],"ok":140}
+{"fn":"scoreLrclibCandidate","args":[{"trackName":"Different Song","artistName":"Other","duration":100},{"cleanTitle":"Lạc Trôi","cleanArtist":"Sơn Tùng M-TP","durationSec":235}],"ok":-100}
+{"fn":"scoreLrclibCandidate","args":[{"name":"Lạc Trôi (Official MV)","artistName":"Sơn Tùng M-TP","duration":260,"plainLyrics":"abc"},{"cleanTitle":"Lạc Trôi","cleanArtist":"Sơn Tùng M-TP","durationSec":200}],"ok":65}
+{"fn":"scoreLrclibCandidate","args":[{"trackName":"lac troi remix","artistName":"son tung","duration":230},{"cleanTitle":"lac troi","cleanArtist":"son tung","durationSec":235}],"ok":80}
+{"fn":"scoreLrclibCandidate","args":[{"trackName":"alpha beta","artistName":"x y","duration":200},{"cleanTitle":"beta gamma","cleanArtist":"y z","durationSec":208}],"ok":38}
+{"fn":"scoreLrclibCandidate","args":[{"trackName":"Đà Lạt","artistName":"Đen","duration":210},{"cleanTitle":"Da Lat","cleanArtist":"Den","durationSec":215}],"ok":100}
+{"fn":"clearLrclibCache","args":[],"ok":{"$undefined":true}}
+{"fn":"fetchLrclibLyrics","args":[null],"error":"Cannot destructure property 'name' of '(intermediate value)(intermediate value)(intermediate value)' as it is null."}
+{"fn":"fetchLrclibLyrics","args":[],"ok":{"lrc":"","tlyric":"","klyric":"","plainLyrics":"","synced":false,"instrumental":false,"source":"lrclib"}}
+{"fn":"fetchLrclibLyrics","args":[{"$undefined":true}],"ok":{"lrc":"","tlyric":"","klyric":"","plainLyrics":"","synced":false,"instrumental":false,"source":"lrclib"}}
+{"fn":"fetchLrclibLyrics","args":[{}],"ok":{"lrc":"","tlyric":"","klyric":"","plainLyrics":"","synced":false,"instrumental":false,"source":"lrclib"}}
+{"fn":"fetchLrclibLyrics","args":[{"name":"   ","title":"","artist":"X","duration":200000}],"ok":{"lrc":"","tlyric":"","klyric":"","plainLyrics":"","synced":false,"instrumental":false,"source":"lrclib"}}

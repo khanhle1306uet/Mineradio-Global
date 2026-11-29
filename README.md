@@ -5,7 +5,7 @@
 <h1 align="center">Mineradio Global</h1>
 
 <p align="center">
-  <strong>Immersive 3D Windows Music &amp; Global Visual Radio Player • 6 Languages • 8+ Platforms</strong>
+  <strong>Immersive 3D Cross-Platform Music &amp; Global Visual Radio Player • Windows, macOS &amp; Linux • 6 Languages • 8+ Platforms</strong>
 </p>
 
 <p align="center">
@@ -19,12 +19,13 @@
 
 <p align="center">
   <a href="https://github.com/khanhle1306uet/Mineradio-Global/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v3.0.0-06b6d4?style=for-the-badge&logo=github" alt="Release v3.0.0" />
+    <img src="https://img.shields.io/badge/Release-v4.0.0-06b6d4?style=for-the-badge&logo=github" alt="Release v4.0.0" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-8b5cf6?style=for-the-badge" alt="License GPL-3.0" />
   </a>
-  <img src="https://img.shields.io/badge/Platform-Windows%20x64-0ea5e9?style=for-the-badge&logo=windows" alt="Windows x64" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0ea5e9?style=for-the-badge" alt="Windows | macOS | Linux" />
+  <img src="https://img.shields.io/badge/Core-Pure%20Rust%20%2B%20Tauri%20v2-f97316?style=for-the-badge&logo=rust" alt="Pure Rust + Tauri v2" />
   <img src="https://img.shields.io/badge/Languages-6%20Locales-ec4899?style=for-the-badge" alt="6 Languages" />
   <img src="https://img.shields.io/badge/Providers-8%2B%20Global%20%26%20FM-10b981?style=for-the-badge" alt="8+ Providers" />
 </p>
@@ -43,7 +44,10 @@
 
 ---
 
-**Mineradio Global** transforms your Windows desktop into a real-time 3D audiovisual stage. Built on Electron, Three.js, and WebAudio, it combines **zero-auth global music streaming**, **30,000+ live FM/internet radio stations**, **beat-synced 3D particle stages**, **3D floating & desktop lyrics**, **Wallpaper Engine DWM desktop mode**, and **smart GPU tiering up to 120 FPS**—with zero forced accounts and instant switching across **6 languages**.
+**Mineradio Global v4.0.0** transforms your desktop into a real-time 3D audiovisual stage—now powered by a **Pure Rust backend (`rust/app`)** and a **cross-platform Tauri v2 desktop shell (`rust/desktop`)** for **Windows, macOS (Apple Silicon & Intel), and Linux**. It combines **zero-auth global music streaming**, **30,000+ live FM/internet radio stations**, **beat-synced 3D particle stages**, **3D floating & desktop lyrics**, **Windows DWM desktop wallpaper mode**, and **smart GPU tiering up to 120 FPS**—with zero forced accounts and instant switching across **6 languages**.
+
+> [!NOTE]
+> The original Node.js + Electron implementation (`server.js`, `desktop/main.js`, `*-api.js`) is preserved in the repository as the upstream reference and parity baseline.
 
 ---
 
@@ -65,14 +69,16 @@
 
 ## Key Highlights
 
+- **Pure Rust + Tauri v2 Native Architecture**
+  Lightweight native system WebView shell (`rust/desktop`) paired with an embedded Axum + Tokio Rust backend (`rust/app`) and 11 modular provider/DSP crates (`rust/*-rs`)—eliminating Chromium/Node.js bundle bloat while shipping native installers for **Windows, macOS, and Linux** plus standalone server binaries.
 - **Zero-Auth 8+ Global Music & 30,000+ Live Radio Providers**
   Stream immediately without mandatory logins: **YouTube Music**, **SoundCloud**, **Audius**, **Deezer**, **JioSaavn**, **NhacCuaTui**, **LRCLIB** (synced lyrics), and **Radio Browser** (30,000+ worldwide FM/internet stations by country & genre), plus optional **Spotify** integration and **Local FLAC/MP3/WAV** libraries.
 - **Real-Time 3D Particle Stages & Presets**
   GPU-accelerated Three.js particle fields (`emily`, Requiem, Galaxy, Vinyl, Planet, Cylinder, Void) reactive to live frequency energy, BPM beatmaps, and album artwork depth.
 - **3D Floating & Desktop Lyrics + Beat-Synced Cinema Camera**
   Crisp distance-scaled 3D stage lyrics with frame-budgeted texture uploads, standalone translucent Desktop Lyrics overlay with click-through lock, and rhythmic Cinema Camera motion.
-- **Wallpaper Engine & Full Windows Desktop Mode**
-  Native Windows `WorkerW` DWM desktop integration lets Mineradio run behind your desktop icons as a live interactive music wallpaper, alongside local Wallpaper Engine video/scene indexing.
+- **Wallpaper Engine & Windows Desktop Mode**
+  Native Windows `WorkerW` DWM desktop integration (`win32_wallpaper.rs`) lets Mineradio run behind your desktop icons as a live interactive music wallpaper on Windows, alongside local Wallpaper Engine video/scene indexing.
 - **Visual FX Console & 3D Playlist Shelf**
   Fine-tune particle density, bloom/glow, camera shake, color palettes, glass chromaticity, and 4 custom visual save slots—plus a right-click 3D rotating Playlist Shelf.
 - **6-Language Live Switching (`EN` / `VI` / `JA` / `KO` / `ZH` / `ES`)**
@@ -82,11 +88,11 @@
 
 ---
 
-## Verified Performance Benchmarks
+## Verified Rendering Benchmarks
 
-Measured live on **Intel Core i5-1334U / Intel UHD Graphics (Integrated GPU, Windows 11 x64)**:
+Measured live on **Intel Core i5-1334U / Intel UHD Graphics (Integrated GPU, Windows 11 x64)** for the 3D WebGL stage & UI tiering engine:
 
-| Scenario | Before Optimization | Mineradio Global v3.0.0 | Improvement & Notes |
+| Scenario | Before Optimization | Optimized 3D Stage | Improvement & Notes |
 | --- | :---: | :---: | --- |
 | **Home Idle** | `34.9 FPS` | **`120.3 FPS`** | **+244.7%** — `-100%` hidden CSS/backdrop blurs while idle |
 | **Active 3D + Lyrics Playback** | `18.9 FPS` | **`49.8 FPS`** | **+163.5%** — Preserves 100% original frosted glass & particle effects |
@@ -96,37 +102,59 @@ Measured live on **Intel Core i5-1334U / Intel UHD Graphics (Integrated GPU, Win
 
 ## Quick Start
 
-### Option 1 — 1-Click Windows Installer (Recommended)
+### Option 1 — Cross-Platform Installers & Standalone Server (Recommended)
 
-1. Download **`Mineradio-Global-3.0.0-Setup.exe`** from the [GitHub Releases](https://github.com/khanhle1306uet/Mineradio-Global/releases/latest) page.
-2. Verify the installer hash against the release `SHA256SUMS.txt` if desired.
-3. Run the installer (defaults safely to a dedicated `Mineradio` folder on a non-`C:` drive when available, or `C:\Mineradio`) and launch **Mineradio Global**.
+Download the pre-built release for your OS from [GitHub Releases](https://github.com/khanhle1306uet/Mineradio-Global/releases/latest) and verify hashes against `SHA256SUMS.txt`:
+
+| Platform | Desktop Installers | Standalone Server Binary |
+| --- | --- | --- |
+| **Windows (x86_64)** | `.exe` (NSIS Setup) / `.msi` | `mineradio-server-windows-x86_64.exe` |
+| **macOS (Apple Silicon `aarch64` & Intel `x86_64`)** | `.dmg` / `.app.tar.gz` | `mineradio-server-macos-aarch64` / `mineradio-server-macos-x86_64` |
+| **Linux (x86_64)** | `.AppImage` / `.deb` | `mineradio-server-linux-x86_64` |
 
 > [!NOTE]
-> Unverified/unsigned indie Electron installers may trigger a Windows SmartScreen prompt on first launch. Always download strictly from the official `khanhle1306uet/Mineradio-Global` GitHub Releases page.
+> Unsigned indie desktop releases may trigger Windows SmartScreen or macOS Gatekeeper prompts on first launch. Always download strictly from the official `khanhle1306uet/Mineradio-Global` GitHub Releases page.
 
-### Option 2 — Run & Build from Source
+### Option 2 — Build & Run from Source (Rust + Tauri v2)
 
-**Prerequisites:** [Node.js](https://nodejs.org/) `20+` (developed & verified on Node `24.x`), Windows 10/11 x64.
+**Prerequisites:**
+- **Rust toolchain** (stable, edition 2024; `rustfmt` and `clippy` components)
+- **Tauri CLI v2** (`cargo install tauri-cli --version "^2" --locked`) for building desktop bundles
+- **Linux only:** `libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev`
 
 ```bash
 git clone https://github.com/khanhle1306uet/Mineradio-Global.git
 cd Mineradio-Global
-npm install
-npm start
+
+# Run the Tauri v2 desktop app in dev mode
+cargo run --manifest-path rust/desktop/Cargo.toml
+
+# Or run the standalone Rust HTTP server (serves public/ on http://127.0.0.1:3000)
+cargo run --manifest-path rust/app/Cargo.toml --release
 ```
 
-To build the Windows NSIS installer (`dist/Mineradio-Global-3.0.0-Setup.exe`):
+To build native desktop installers for your host OS:
 
 ```bash
-npm run build:win
+cd rust/desktop
+cargo tauri build
 ```
 
-To run the static and unit verification suite:
+To run the Rust formatting, lint, and test suites:
 
 ```bash
-node scripts/quick-check.js
+cargo fmt --manifest-path rust/app/Cargo.toml --check
+cargo clippy --manifest-path rust/app/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path rust/app/Cargo.toml
+
+cargo fmt --manifest-path rust/desktop/Cargo.toml --check
+cargo clippy --manifest-path rust/desktop/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path rust/desktop/Cargo.toml
 ```
+
+### Reference Node.js / Electron Runtime
+
+The original JS implementation (`server.js`, `desktop/main.js`, `*-api.js`) remains available for reference and parity checks (`npm install`, `npm start`, `node scripts/quick-check.js`).
 
 ---
 
@@ -134,17 +162,18 @@ node scripts/quick-check.js
 
 ```mermaid
 flowchart LR
-  subgraph Electron["Electron Desktop Host (desktop/main.js)"]
-    DWM["Windows WorkerW / DWM Desktop Mode"]
-    IPC["Trusted IPC Bridge & Window Lifecycle"]
+  subgraph Desktop["Tauri v2 Desktop Host (rust/desktop/)"]
+    DWM["Windows WorkerW / DWM Mode (cfg windows)"]
+    IPC["Tauri Command Bridge & Capabilities"]
     LYR["Translucent Desktop Lyrics Window"]
+    LOC["Local Library, Playlists & Custom URI Schemes"]
   end
 
-  subgraph Backend["Local Node.js Engine (server.js)"]
-    REG["Unified Providers Registry"]
-    SSRF["SSRF DNS-Rebinding Guard & HLS Loopback Proxy"]
-    YTDLP["yt-dlp SHA-256 Verified Resolver"]
-    DJ["BPM / Beatmap Analyzer"]
+  subgraph Backend["Pure Rust Engine (rust/app/ & rust/*-rs/)"]
+    REG["providers-registry-rs"]
+    SSRF["SSRF DNS/IP Guard & HLS Loopback Proxy"]
+    YTDLP["ytmusic-api-rs (yt-dlp SHA-256 Resolver)"]
+    DJ["dj-analyzer-rs & cuefield-rs (BPM / Beatmap)"]
   end
 
   subgraph Providers["Global Music & Radio Providers"]
@@ -154,14 +183,14 @@ flowchart LR
     P4["Optional Spotify & Local FLAC"]
   end
 
-  subgraph Renderer["Renderer UI & 3D Stage (public/)"]
+  subgraph Renderer["WebView UI & 3D Stage (public/)"]
     THREE["Three.js 3D Particles & Cinema Camera"]
     FX["Visual FX Console & 3D Shelf"]
     I18N["6-Language Live i18n Engine"]
     PERF["Smart GPU Tiering & Ultra-Lite 2D"]
   end
 
-  Electron <-->|contextIsolation IPC| Renderer
+  Desktop <-->|Tauri IPC + Helper HTTP| Renderer
   Renderer <-->|127.0.0.1 HTTP + Audio Stream| Backend
   REG --> Providers
   SSRF --> Providers
@@ -172,11 +201,11 @@ flowchart LR
 
 ## Security Hardening
 
-Mineradio Global v3.0.0 applies defense-in-depth across network proxies, external binaries, and Electron IPC:
+Mineradio Global v4.0.0 applies defense-in-depth across network proxies, external binaries, and Tauri IPC:
 
-- **SSRF DNS-Rebinding Protection & HLS Loopback Proxy**: Outgoing audio/HLS proxy routes validate URLs and resolve DNS records (`dns.lookup(..., { all: true })`) before connecting, blocking loopback, link-local, RFC 1918 private IPv4/IPv6 ranges, and multicast addresses.
-- **Fail-Closed `yt-dlp` SHA-256 Verification**: Automatic `yt-dlp` binary downloads are verified against official `SHA2-256SUMS` digests and executable magic bytes before execution; mismatches abort immediately.
-- **DOM XSS & IPC Trust Enforcement**: Browser views enforce `contextIsolation: true`, strict IPC sender verification, safe text rendering, and local-only storage for optional user tokens/cookies (never committed or transmitted).
+- **SSRF DNS-Rebinding Protection & HLS Loopback Proxy**: Outgoing audio/HLS proxy routes (`rust/app/src/ssrf.rs`, `rust/app/src/hls.rs`) validate URLs and resolve DNS records before connecting, blocking loopback, link-local, RFC 1918 private IPv4/IPv6 ranges, and multicast addresses.
+- **Fail-Closed `yt-dlp` SHA-256 Verification**: Automatic `yt-dlp` binary downloads (`rust/ytmusic-api-rs`) verify official `SHA2-256SUMS` digests and executable magic bytes before execution; mismatches abort immediately.
+- **Tauri Capability Enforcement & Safe Storage**: Desktop windows use scoped Tauri v2 capabilities (`rust/desktop/capabilities/default.json`), origin-checked IPC/helper tokens, safe DOM text rendering, and local-only storage for optional user tokens/cookies.
 
 See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md) for full details and vulnerability reporting instructions.
 

@@ -65,3 +65,74 @@ jobs:
           if (Test-Path "tests/global-providers.test.js") {
             node tests/global-providers.test.js
           }
+
+  rust-verify:
+    name: Rust & Tauri Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux Tauri v2 dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libasound2-dev
+
+      - name: Setup stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/app
+            rust/desktop
+
+      - name: Check formatting (rust/app)
+        working-directory: rust/app
+        run: cargo fmt --check
+
+      - name: Run Clippy (rust/app)
+        working-directory: rust/app
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests (rust/app)
+        working-directory: rust/app
+        run: cargo test
+
+      - name: Build release (rust/app)
+        working-directory: rust/app
+        run: cargo build --release
+
+      - name: Check formatting (rust/desktop)
+        working-directory: rust/desktop
+        run: cargo fmt --check
+
+      - name: Run Clippy (rust/desktop)
+        working-directory: rust/desktop
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests (rust/desktop)
+        working-directory: rust/desktop
+        run: cargo test
+
+      - name: Build release (rust/desktop)
+        working-directory: rust/desktop
+        run: cargo build --release

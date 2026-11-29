@@ -1,0 +1,9 @@
+[request]
+method = "GET"
+path = "/api/audio?url=http://10.0.0.1/audio.mp3"
+
+[response]
+status = 403
+
+[response.headers]
+access-control-allow-origin = "*"

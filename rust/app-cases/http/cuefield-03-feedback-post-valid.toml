@@ -1,0 +1,17 @@
+[request]
+method = "POST"
+path = "/api/cuefield/feedback"
+body = '{"rating":1,"note":"clean handoff","pair":{"fromKey":"cuefield-det-a","toKey":"cuefield-det-b","fromTitle":"Track A","toTitle":"Track B"},"transition":{"transitionRecipe":"safety-long-blend","tier":"usable","overlapClass":"short"}}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 200
+
+[response.headers]
+access-control-allow-origin = "*"
+cache-control = "no-store, no-cache, must-revalidate, proxy-revalidate"
+content-type = "application/json; charset=utf-8"
+expires = "0"
+pragma = "no-cache"

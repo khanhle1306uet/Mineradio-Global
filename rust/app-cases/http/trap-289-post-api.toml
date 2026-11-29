@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/%F0%9F%91%8D%F0%9F%8F%BD%20thumbs/transition"
+body = '{"fromKey":"missing-from-000","toKey":"missing-to-000"}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

@@ -1,0 +1,6 @@
+[request]
+method = "GET"
+path = "/nonexistent-static-file.txt"
+
+[response]
+status = 404

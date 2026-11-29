@@ -2,6 +2,27 @@
 
 All notable changes to **Mineradio Global** are documented in this file.
 
+## v4.0.0 — Pure Rust + Tauri v2 Cross-Platform Edition
+
+**Mineradio Global v4.0.0** migrates the entire runtime from Node.js + Electron to a **Pure Rust backend (`rust/app`)** and a **cross-platform Tauri v2 desktop shell (`rust/desktop`)**, unlocking native **Windows, macOS (Apple Silicon & Intel), and Linux** builds alongside standalone server binaries while preserving the original JavaScript implementation as the reference baseline.
+
+### Pure Rust Backend & Provider Crates (`rust/app` & `rust/*-rs`)
+- Ported the HTTP backend (`server.js`) to Axum + Tokio + Reqwest (`rustls`) in `rust/app` (`server` v4.0.0), preserving API parity, static asset serving, `/api/bundle/index-modules`, beatmap caching, listen-sync journaling, weather lookup, SSRF DNS/IP protection (`ssrf.rs`), and hardened HLS loopback proxying (`hls.rs`).
+- Ported all music, radio, lyrics, and audio analysis modules into dedicated Rust crates: `ytmusic-api-rs`, `soundcloud-api-rs`, `audius-api-rs`, `deezer-api-rs`, `jiosaavn-api-rs`, `nct-api-rs`, `lrclib-api-rs`, `radiobrowser-api-rs`, `spotify-api-rs`, `providers-registry-rs`, `dj-analyzer-rs`, and `cuefield-rs`.
+- Preserved fail-closed `yt-dlp` SHA-256 digest and executable magic-byte verification in `ytmusic-api-rs`.
+
+### Cross-Platform Tauri v2 Desktop Shell (`rust/desktop`)
+- Replaced the Electron host (`desktop/main.js`) with a native Tauri v2 shell (`mineradio-desktop` v4.0.0), eliminating bundled Chromium/Node.js runtime overhead.
+- Implemented full desktop shell parity across window management, system tray, global media hotkeys, clipboard helpers, Spotify OAuth loopback, built-in playlists, FX autosave & cache settings, local audio scanning/metadata (`lofty`), custom `local-music://` / `wallpaper-engine://` URI schemes, and translucent Desktop Lyrics overlay.
+- Preserved native Windows `WorkerW` DWM desktop wallpaper integration behind `#[cfg(windows)]` (`win32_wallpaper.rs`) while ensuring clean compilation and operation on macOS and Linux.
+
+### Cross-Platform CI/CD & Distribution
+- Added 3-OS Rust & Tauri verification matrix (`windows-latest`, `ubuntu-latest`, `macos-latest`) in `.github/workflows/ci.yml` running `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `cargo build --release` for both `rust/app` and `rust/desktop`.
+- Updated `.github/workflows/release.yml` to build and publish **Windows** (`.exe` NSIS, `.msi`), **Linux** (`.deb`, `.AppImage`), and **macOS** (`aarch64` & `x86_64` `.dmg`, `.app.tar.gz`) desktop releases plus standalone `mineradio-server-*` binaries and `SHA256SUMS.txt`.
+- Preserved original JS/Electron source files (`server.js`, `desktop/main.js`, `*-api.js`, `scripts/quick-check.js`) in the repository for reference and regression checks.
+
+---
+
 ## v3.0.0 — Global Edition
 
 **Mineradio Global** marks a major international evolution of Mineradio by **Khanh Le (@khanhle1306uet)**, expanding platform reach, 6-language live localization, GPU performance, and defense-in-depth security while preserving upstream GPL-3.0 heritage from [XxHuberrr/Mineradio-paused](https://github.com/XxHuberrr/Mineradio-paused).

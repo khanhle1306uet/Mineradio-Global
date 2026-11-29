@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/playlist/h%C3%A9llo%20w%C3%B6rld"
+body = '{"url":"https://example.invalid/not-a-playlist"}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

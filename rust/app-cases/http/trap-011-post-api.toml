@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/h%C3%A9llo%20w%C3%B6rld/report"
+body = '{"provider":"ytmusic","song":{"id":"pod-1","type":"podcast"},"sessionId":"sess-podcast-0001","listenMs":60000,"durationMs":180000}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

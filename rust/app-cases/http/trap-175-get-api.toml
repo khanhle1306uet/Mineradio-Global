@@ -1,0 +1,6 @@
+[request]
+method = "GET"
+path = "/api/a%C2%A0b"
+
+[response]
+status = 404

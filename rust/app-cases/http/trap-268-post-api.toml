@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/%E6%97%A5%E6%9C%AC%E8%AA%9E/report"
+body = '{"provider":"ytmusic","song":{"id":"track-det-001","provider":"ytmusic"},"sessionId":"sess-det-00000001","listenMs":35000,"durationMs":180000}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

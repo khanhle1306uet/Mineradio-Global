@@ -1,0 +1,19 @@
+{
+  "unit": "lrclib-api.js",
+  "files": 1,
+  "fingerprint": "e3d33f1656b9dadb",
+  "cases": 36,
+  "cases_hash": "17749316d4f6a01b",
+  "coverage": {
+    "lines": 269,
+    "reached": 145,
+    "files": [
+      {
+        "file": "lrclib-api.js",
+        "lines": 269,
+        "reached": 145,
+        "missed": "70-80, 82-115, 117-119, 121-124, 126-137, 139-147, 189, 231, 238-240, 242, 244-251, 253-266, 268-269, 273, 276, 278-282, 284, 286-295, 297-299"
+      }
+    ]
+  }
+}

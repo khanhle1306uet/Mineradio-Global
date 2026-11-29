@@ -1,0 +1,6 @@
+[request]
+method = "GET"
+path = "/api/nonexistent-route"
+
+[response]
+status = 404

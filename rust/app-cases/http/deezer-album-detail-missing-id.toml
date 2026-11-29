@@ -1,0 +1,13 @@
+[request]
+method = "GET"
+path = "/api/deezer/album/detail"
+
+[response]
+status = 400
+
+[response.headers]
+access-control-allow-origin = "*"
+cache-control = "no-store, no-cache, must-revalidate, proxy-revalidate"
+content-type = "application/json; charset=utf-8"
+expires = "0"
+pragma = "no-cache"

@@ -1,0 +1,48 @@
+profile = { release.lto = true, release.codegen-units = 1 }
+[package]
+name = "server"
+version = "4.0.0"
+edition = "2024"
+publish = false
+description = "`server` in Rust, lifted by rust-anything from its front door"
+rust-version = "1.97"
+
+[[bin]]
+name = "server"
+path = "src/main.rs"
+
+[lib]
+name = "mineradio_app"
+path = "src/lib.rs"
+
+[dependencies]
+axum = "0.8"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures = "0.3"
+hex = "0.4"
+indexmap = { version = "2", features = ["serde"] }
+percent-encoding = "2"
+regex = "1"
+reqwest_client = { package = "reqwest", version = "0.12", default-features = false, features = ["json", "gzip", "brotli", "deflate", "rustls-tls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sha1 = "0.10"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "time", "process", "io-util", "fs", "sync"] }
+url = "2"
+deezer-api-rs = { path = "../deezer-api-rs" }
+radiobrowser-api-rs = { path = "../radiobrowser-api-rs" }
+nct-api-rs = { path = "../nct-api-rs" }
+audius-api-rs = { path = "../audius-api-rs" }
+soundcloud-api-rs = { path = "../soundcloud-api-rs" }
+jiosaavn-api-rs = { path = "../jiosaavn-api-rs" }
+spotify-api-rs = { path = "../spotify-api-rs" }
+ytmusic-api-rs = { path = "../ytmusic-api-rs" }
+dj-analyzer-rs = { path = "../dj-analyzer-rs" }
+cuefield-rs = { path = "../cuefield-rs" }
+providers-registry-rs = { path = "../providers-registry-rs" }
+
+[workspace]
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

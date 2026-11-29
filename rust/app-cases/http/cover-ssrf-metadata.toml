@@ -1,0 +1,9 @@
+[request]
+method = "GET"
+path = "/api/cover?url=http://169.254.169.254/latest"
+
+[response]
+status = 403
+
+[response.headers]
+access-control-allow-origin = "*"

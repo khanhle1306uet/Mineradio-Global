@@ -1,0 +1,26 @@
+{"fn":"mapDeezerTrack","args":[null],"ok":null}
+{"fn":"mapDeezerTrack","args":[{"$undefined":true}],"ok":null}
+{"fn":"mapDeezerTrack","args":[{}],"ok":null}
+{"fn":"mapDeezerTrack","args":[{"id":67238732,"title":"  Instant   Crush  ","duration":337,"readable":true,"link":"https://www.deezer.com/track/67238732","preview":"https://cdnt-preview.dzcdn.net/api/1/1/d/6/b/0/test.mp3","artist":{"id":27,"name":"Daft Punk"},"album":{"id":302127,"title":"Random Access Memories","cover_big":"https://e-cdns-images.dzcdn.net/images/cover/big.jpg"}}],"ok":{"id":"67238732","provider":"deezer","source":"deezer","providerSongId":"67238732","name":"Instant Crush","title":"Instant Crush","artist":"Daft Punk","artists":[{"id":"27","name":"Daft Punk"}],"album":"Random Access Memories","albumId":"302127","cover":"https://e-cdns-images.dzcdn.net/images/cover/big.jpg","picUrl":"https://e-cdns-images.dzcdn.net/images/cover/big.jpg","duration":337000,"dt":337000,"playable":true,"url":"https://www.deezer.com/track/67238732","preview":"https://cdnt-preview.dzcdn.net/api/1/1/d/6/b/0/test.mp3","previewUrl":"https://cdnt-preview.dzcdn.net/api/1/1/d/6/b/0/test.mp3","isPreview":true,"isLiveStream":false}}
+{"fn":"mapDeezerTrack","args":[{"id":"10","title_short":"Short Title","duration":2.5,"readable":false,"contributors":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"},{"id":3,"name":""}],"artist":{"id":9,"picture_big":"https://cdn.example.com/a.jpg"},"preview":"http://127.0.0.1:8080/p.mp3","link":"javascript:alert(1)"},{"id":99,"title":"Fallback Album","cover_xl":"https://cdn.example.com/xl.jpg"}],"ok":{"id":"10","provider":"deezer","source":"deezer","providerSongId":"10","name":"Short Title","title":"Short Title","artist":"Alice, Bob","artists":[{"id":"1","name":"Alice"},{"id":"2","name":"Bob"}],"album":"Fallback Album","albumId":"99","cover":"https://cdn.example.com/xl.jpg","picUrl":"https://cdn.example.com/xl.jpg","duration":2500,"dt":2500,"playable":false,"url":"","preview":"","previewUrl":"","isPreview":false,"isLiveStream":false}}
+{"fn":"mapDeezerTrack","args":[{"id":"11","title":"Unsafe Hosts","duration":0,"preview":"http://169.254.169.254/latest","link":"https://user:pass@example.com/x","album":{"cover_medium":"http://192.168.1.1/c.jpg","cover":"https://cdn.example.com/c.jpg"},"artist":{"picture_medium":"https://cdn.example.com/pm.jpg"}}],"ok":{"id":"11","provider":"deezer","source":"deezer","providerSongId":"11","name":"Unsafe Hosts","title":"Unsafe Hosts","artist":"Deezer","artists":[{"id":"","name":"Deezer"}],"album":"","albumId":"","cover":"https://cdn.example.com/c.jpg","picUrl":"https://cdn.example.com/c.jpg","duration":0,"dt":0,"playable":true,"url":"","preview":"","previewUrl":"","isPreview":false,"isLiveStream":false}}
+{"fn":"mapDeezerTrack","args":[{"id":"12","title":"IPv6 & Private","duration":185.4,"preview":"http://[::1]/a.mp3","link":"http://172.16.5.1/a.mp3","album":{"title":"Alb","cover":"http://10.0.0.1/c.jpg"},"artist":{"picture_big":"http://fe80::1/p.jpg"}}],"ok":{"id":"12","provider":"deezer","source":"deezer","providerSongId":"12","name":"IPv6 & Private","title":"IPv6 & Private","artist":"Deezer","artists":[{"id":"","name":"Deezer"}],"album":"Alb","albumId":"","cover":"","picUrl":"","duration":185400,"dt":185400,"playable":true,"url":"","preview":"","previewUrl":"","isPreview":false,"isLiveStream":false}}
+{"fn":"searchDeezer","args":["",12],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"searchDeezer","args":["   ",5],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"searchDeezer","args":[null,10],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"searchDeezer","args":[{"$undefined":true}],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"getDeezerPlaylist","args":[""],"error":"Invalid Deezer playlist ID."}
+{"fn":"getDeezerPlaylist","args":["not-digits"],"error":"Invalid Deezer playlist ID."}
+{"fn":"getDeezerPlaylist","args":[null],"error":"Invalid Deezer playlist ID."}
+{"fn":"getDeezerPlaylist","args":["123456789012345678901"],"error":"Invalid Deezer playlist ID."}
+{"fn":"getDeezerAlbum","args":[""],"error":"Invalid Deezer album ID."}
+{"fn":"getDeezerAlbum","args":["bad-id"],"error":"Invalid Deezer album ID."}
+{"fn":"getDeezerAlbum","args":[null],"error":"Invalid Deezer album ID."}
+{"fn":"getDeezerTrack","args":[""],"error":"Invalid Deezer track ID."}
+{"fn":"getDeezerTrack","args":["abc"],"error":"Invalid Deezer track ID."}
+{"fn":"getDeezerTrack","args":[null],"error":"Invalid Deezer track ID."}
+{"fn":"getDeezerTrack","args":[0],"error":"no data"}
+{"fn":"getDeezerSongUrl","args":[""],"error":"Invalid Deezer track ID."}
+{"fn":"getDeezerSongUrl","args":["abc"],"error":"Invalid Deezer track ID."}
+{"fn":"getDeezerSongUrl","args":[null],"error":"Invalid Deezer track ID."}
+{"fn":"getDeezerSongUrl","args":[0],"error":"no data"}

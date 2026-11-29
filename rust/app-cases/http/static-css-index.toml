@@ -1,0 +1,13 @@
+[request]
+method = "GET"
+path = "/css/index.css"
+
+[response]
+status = 200
+binary = true
+
+[response.headers]
+cache-control = "no-store, no-cache, must-revalidate, proxy-revalidate"
+content-type = "text/css; charset=utf-8"
+expires = "0"
+pragma = "no-cache"

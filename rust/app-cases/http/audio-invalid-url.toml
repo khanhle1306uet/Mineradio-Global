@@ -1,0 +1,9 @@
+[request]
+method = "GET"
+path = "/api/audio?url=not-a-valid-url"
+
+[response]
+status = 400
+
+[response.headers]
+access-control-allow-origin = "*"

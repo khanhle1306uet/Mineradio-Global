@@ -1,0 +1,1 @@
+{"provider":"spotify","ok":false,"configured":false,"loggedIn":false,"error":"SPOTIFY_REDIRECT_URI_INVALID","message":"Địa chỉ callback không hợp lệ, vui lòng dùng đúng địa chỉ 127.0.0.1 do Mineradio hiển thị.","missing":[]}

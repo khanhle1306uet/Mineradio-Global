@@ -1,0 +1,6 @@
+[request]
+method = "POST"
+path = "/api/"
+
+[response]
+status = 404

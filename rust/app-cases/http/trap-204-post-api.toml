@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/%F0%9F%91%8D%F0%9F%8F%BD%20thumbs/feedback"
+body = '{"rating":1,"note":"clean handoff","pair":{"fromKey":"cuefield-det-a","toKey":"cuefield-det-b","fromTitle":"Track A","toTitle":"Track B"},"transition":{"transitionRecipe":"safety-long-blend","tier":"usable","overlapClass":"short"}}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

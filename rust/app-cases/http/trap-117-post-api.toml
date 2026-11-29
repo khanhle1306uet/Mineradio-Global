@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/cuefield/h%C3%A9llo%20w%C3%B6rld"
+body = '{"rating":1,"note":"clean handoff","pair":{"fromKey":"cuefield-det-a","toKey":"cuefield-det-b","fromTitle":"Track A","toTitle":"Track B"},"transition":{"transitionRecipe":"safety-long-blend","tier":"usable","overlapClass":"short"}}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

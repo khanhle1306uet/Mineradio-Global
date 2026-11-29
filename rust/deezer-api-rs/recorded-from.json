@@ -1,0 +1,19 @@
+{
+  "unit": "deezer-api.js",
+  "files": 1,
+  "fingerprint": "75af85611ae0294a",
+  "cases": 26,
+  "cases_hash": "dd1cccb1bc19793d",
+  "coverage": {
+    "lines": 300,
+    "reached": 226,
+    "files": [
+      {
+        "file": "deezer-api.js",
+        "lines": 300,
+        "reached": 226,
+        "missed": "54-55, 67-70, 84-88, 91-96, 104, 178-187, 189-198, 218-223, 225-226, 228-229, 231-236, 243, 259-260, 294-298, 305-316"
+      }
+    ]
+  }
+}

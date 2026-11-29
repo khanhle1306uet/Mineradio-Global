@@ -1,0 +1,10 @@
+[request]
+method = "POST"
+path = "/api/spotify/%F0%9F%91%8D%F0%9F%8F%BD%20thumbs"
+body = '{"clientId":"0123456789abcdef0123456789abcdef","redirectUri":"http://evil.example/callback"}'
+
+[request.headers]
+Content-Type = "application/json"
+
+[response]
+status = 404

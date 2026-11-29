@@ -1,0 +1,6 @@
+[request]
+method = "GET"
+path = "/api/%F0%9F%91%8D%F0%9F%8F%BD%20thumbs?url=http://127.0.0.1/audio.mp3"
+
+[response]
+status = 404

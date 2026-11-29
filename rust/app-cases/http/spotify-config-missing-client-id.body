@@ -1,0 +1,1 @@
+{"provider":"spotify","ok":false,"configured":false,"loggedIn":false,"error":"SPOTIFY_CLIENT_ID_REQUIRED","message":"Vui lòng dán Client ID Spotify trước.","missing":["SPOTIFY_CLIENT_ID"]}

@@ -1,0 +1,1 @@
+{"provider":"spotify","ok":false,"configured":false,"loggedIn":false,"error":"SPOTIFY_CLIENT_ID_INVALID","message":"Định dạng Client ID không hợp lệ, hãy sao chép đúng Client ID từ Spotify Dashboard.","missing":[]}

@@ -1,0 +1,38 @@
+{"fn":"searchJioSaavn","args":["",12],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"searchJioSaavn","args":["   \t\n  ",-2.5],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"searchJioSaavn","args":[null,null],"ok":{"songs":[],"tracks":[],"total":0,"hasMore":false}}
+{"fn":"getJioSaavnPlaylist","args":[""],"error":"Invalid JioSaavn playlist ID."}
+{"fn":"getJioSaavnPlaylist","args":[null],"error":"Invalid JioSaavn playlist ID."}
+{"fn":"getJioSaavnPlaylist","args":["   "],"error":"Invalid JioSaavn playlist ID."}
+{"fn":"getJioSaavnAlbum","args":[""],"error":"Invalid JioSaavn album ID."}
+{"fn":"getJioSaavnAlbum","args":[null],"error":"Invalid JioSaavn album ID."}
+{"fn":"getJioSaavnAlbum","args":[[]],"error":"Invalid JioSaavn album ID."}
+{"fn":"getJioSaavnSongUrl","args":[""],"error":"Invalid JioSaavn song ID."}
+{"fn":"getJioSaavnSongUrl","args":[{}],"error":"Invalid JioSaavn song ID."}
+{"fn":"getJioSaavnSongUrl","args":["bad id!"],"error":"Invalid JioSaavn song ID."}
+{"fn":"decodeHtmlEntities","args":["Love &amp; &quot;Peace&quot; &#039;24 &#x2605;"],"ok":"Love & \"Peace\" '24 ★"}
+{"fn":"decodeHtmlEntities","args":["&lt;tag&gt; &apos;hi&apos; &nbsp; &unknown; &#9999999; &#x0;"],"ok":"<tag> 'hi' &unknown; &#9999999; &#x0;"}
+{"fn":"decodeHtmlEntities","args":[null],"ok":""}
+{"fn":"decodeHtmlEntities","args":[[3,1,2]],"ok":"3,1,2"}
+{"fn":"decodeHtmlEntities","args":["  multiple   spaces \t\n here  "],"ok":"multiple spaces here"}
+{"fn":"decryptJioSaavnUrl","args":["ID2ieOjCrwfgWvL5sXl4B1ImC5QfbsDy8nVlJ30W/JWSHLJuuQw3aQwm7MpPuw33buRfgf8pZQ4/IwtEzJQ4+Rw7tS9a8Gtq"],"ok":"https://aac.saavncdn.com/423/852ad6cc81d7733c5e9bfc46d7b063e2_96.mp4"}
+{"fn":"decryptJioSaavnUrl","args":[""],"ok":""}
+{"fn":"decryptJioSaavnUrl","args":["x"],"ok":""}
+{"fn":"decryptJioSaavnUrl","args":["AAAA"],"error":"Invalid DES-ECB ciphertext length."}
+{"fn":"decryptJioSaavnUrl","args":[["a",1]],"error":"Invalid DES-ECB ciphertext length."}
+{"fn":"decryptJioSaavnUrl","args":[{}],"error":"Invalid DES-ECB ciphertext length."}
+{"fn":"upgradeMediaPreviewUrl","args":["https://preview.saavncdn.com/123/abc_96_p.mp4",320],"ok":"https://aac.saavncdn.com/123/abc_320.mp4"}
+{"fn":"upgradeMediaPreviewUrl","args":["https://preview.saavncdn.com/123/abc_96_p.mp4",160],"ok":"https://aac.saavncdn.com/123/abc_160.mp4"}
+{"fn":"upgradeMediaPreviewUrl","args":["https://preview.saavncdn.com/123/abc_96_p.mp4?token=1",96],"ok":"https://aac.saavncdn.com/123/abc_96.mp4?token=1"}
+{"fn":"upgradeMediaPreviewUrl","args":["https://aac.saavncdn.com/123/abc_320.mp4",160],"ok":"https://aac.saavncdn.com/123/abc_160.mp4"}
+{"fn":"upgradeMediaPreviewUrl","args":["http://127.0.0.1:8080/123_96_p.mp4",320],"ok":""}
+{"fn":"upgradeMediaPreviewUrl","args":["javascript:alert(1)",320],"ok":""}
+{"fn":"upgradeMediaPreviewUrl","args":["https://user:pass@example.com/123_96_p.mp4",320],"ok":""}
+{"fn":"upgradeMediaPreviewUrl","args":["https://preview.saavncdn.com/123/abc_96_p.mp4",0],"ok":"https://aac.saavncdn.com/123/abc_320.mp4"}
+{"fn":"upgradeMediaPreviewUrl","args":[null,null],"ok":""}
+{"fn":"mapJioSaavnTrack","args":[null],"ok":null}
+{"fn":"mapJioSaavnTrack","args":[{}],"ok":null}
+{"fn":"mapJioSaavnTrack","args":["x"],"ok":null}
+{"fn":"mapJioSaavnTrack","args":[{"id":"song01","title":"Tum &amp; Main &quot;Live&quot;","image":"https://c.saavncdn.com/100/test-150x150.jpg","perma_url":"https://www.jiosaavn.com/song/tum/abc","language":"hindi","more_info":{"album":"Best &amp; Hits","album_id":"555","duration":"245","320kbps":"true","media_preview_url":"https://preview.saavncdn.com/999/xyz_96_p.mp4","artistMap":{"primary_artists":[{"id":"1","name":"Arijit &amp; Co"},{"id":"2","name":"arijit &amp; co"}]}}}],"ok":{"id":"song01","provider":"jiosaavn","source":"jiosaavn","providerSongId":"song01","name":"Tum & Main \"Live\"","title":"Tum & Main \"Live\"","artist":"Arijit & Co","artists":[{"id":"1","name":"Arijit & Co"}],"album":"Best & Hits","albumId":"555","cover":"https://c.saavncdn.com/100/test-500x500.jpg","picUrl":"https://c.saavncdn.com/100/test-500x500.jpg","duration":245000,"dt":245000,"playable":true,"url":"https://www.jiosaavn.com/song/tum/abc","isLiveStream":false,"tags":["hindi"]}}
+{"fn":"mapJioSaavnTrack","args":[{"id":"s2","song":"Fallback Song","image":"http://127.0.0.1/bad-50x50.jpg","primary_artists":"Artist A, Artist B, artist a","duration":"12.3456"}],"ok":{"id":"s2","provider":"jiosaavn","source":"jiosaavn","providerSongId":"s2","name":"Fallback Song","title":"Fallback Song","artist":"Artist A, Artist B","artists":[{"id":"","name":"Artist A"},{"id":"","name":"Artist B"}],"album":"","albumId":"","cover":"","picUrl":"","duration":12346,"dt":12346,"playable":true,"url":"","isLiveStream":false}}
+{"fn":"mapJioSaavnTrack","args":[{"id":"s3","title":"No Artist","duration":-2.5}],"ok":{"id":"s3","provider":"jiosaavn","source":"jiosaavn","providerSongId":"s3","name":"No Artist","title":"No Artist","artist":"JioSaavn","artists":[],"album":"","albumId":"","cover":"","picUrl":"","duration":0,"dt":0,"playable":true,"url":"","isLiveStream":false}}

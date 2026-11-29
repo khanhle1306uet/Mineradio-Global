@@ -1,0 +1,74 @@
+{"fn":"loadProviderModule","args":["unknown",{}]}
+{"fn":"loadProviderModule","args":["",null]}
+{"fn":"loadProviderModule","args":["spotify",{}]}
+{"fn":"loadProviderModule","args":["nct",{"nct":{"custom":1}}]}
+{"fn":"loadProviderModule","args":["deezer",{"providers":{"deezer":{"custom":2}}}]}
+{"fn":"loadProviderModule","args":["ytmusic",{"ytmusic":{"id":"yt"}}]}
+{"fn":"loadProviderModule","args":["soundcloud",{"soundcloud":{"id":"sc"}}]}
+{"fn":"searchProviderTracks","args":["ytmusic",null,"test",8]}
+{"fn":"searchProviderTracks","args":["soundcloud",{},"test",5]}
+{"fn":"searchProviderTracks","args":["radio",{},"jazz"]}
+{"fn":"searchProviderTracks","args":["unknown",{},"query",10]}
+{"fn":"fetchProviderSongUrl","args":["ytmusic",null,"abc",{}]}
+{"fn":"fetchProviderSongUrl","args":["nct",{},"",{}]}
+{"fn":"fetchProviderSongUrl","args":["deezer",{},"123",{"quality":"exhigh"}]}
+{"fn":"fetchProviderSongUrl","args":["radio",{},"uuid-1"]}
+{"fn":"normalizeTrack","args":[null,"nct"]}
+{"fn":"normalizeTrack","args":["not-an-object","nct"]}
+{"fn":"normalizeTrack","args":[{"id":"123","name":"Hãy Trao Cho Anh","artist":"Sơn Tùng M-TP","duration":245000,"cover":"https://img/a.jpg"},"nct"]}
+{"fn":"normalizeTrack","args":[{"providerSongId":"ps1","title":"Title Only","artists":["Alice",{"id":"a2","name":"Bob"}],"album":{"id":"al1","name":"Alb","picUrl":"https://alb.jpg"},"durationSec":180.5,"playable":false,"permalink_url":"https://sc/1"},""]}
+{"fn":"normalizeTrack","args":[{"key":"k1","title":"Song","artist":[{"key":"ak1","name":"Art1"},{"name":""}],"albumName":"AlbName","artwork":"https://art.jpg","dt":200000,"linkShare":"https://share"},"SoundCloud"]}
+{"fn":"normalizeTrack","args":[{"videoId":"vid1","name":"Live Radio","artistName":"Station DJ","image":"https://rad.png","country":"VN","countryCode":"VN","bitrate":128,"codec":"MP3","tags":["pop","news"],"previewUrl":"https://p.mp3","streamUrl":"https://s.mp3"},"radio"]}
+{"fn":"normalizeTrack","args":[{"id":"arr1","name":"Comma Artists","artist":"A, B , C","duration":-10,"isLiveStream":true},null]}
+{"fn":"normalizeTrack","args":[{"id":"nan1","name":"Bad Dur","duration":"notnum"},"deezer"]}
+{"fn":"scoreTrackMatch","args":[null,null]}
+{"fn":"scoreTrackMatch","args":[{"name":"","artist":"A"},{"name":"Song","artist":"A"}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Hãy Trao Cho Anh","artist":"Sơn Tùng M-TP","duration":245000},{"name":"Hay Trao Cho Anh","artist":"Son Tung M-TP","duration":246000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Hãy Trao Cho Anh","artist":"Sơn Tùng M-TP","duration":245000},{"name":"Hãy Trao Cho Anh (8D Audio)","artist":"Sơn Tùng M-TP","duration":245000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Hãy Trao Cho Anh","artist":"Sơn Tùng M-TP","duration":245000},{"name":"Hãy Trao Cho Anh (Slowed + Reverb)","artist":"Sơn Tùng M-TP","duration":290000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Hãy Trao Cho Anh","artist":"Sơn Tùng M-TP","duration":245000},{"name":"Hãy Trao Cho Anh (Cover)","artist":"Random Singer","duration":245000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Hãy Trao Cho Anh (Remix)","artist":"Sơn Tùng M-TP","duration":220000},{"name":"Hãy Trao Cho Anh (Remix)","artist":"Sơn Tùng M-TP","duration":220000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Blinding Lights","artist":"The Weeknd","durationSec":200},{"name":"Blinding Lights (Official Audio)","artist":"The Weeknd, Daft Punk","durationSec":208,"playable":false}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Midnight City Lights","artist":"M83","duration":243000},{"name":"Midnight City","artist":"M83 Live","duration":250000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Alpha Beta","artist":"John","duration":100000},{"name":"Alpha Gamma","artist":"Bob","duration":160000}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Unrelated One","artist":"X"},{"name":"Totally Different","artist":"Y"}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Đà Lạt Hoàng Hôn","artist":"Đàm Vĩnh Hưng"},{"name":"Da Lat Hoang Hon","artist":"Dam Vinh Hung"}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Song (Sped Up)","artist":"Artist"},{"name":"Song (Nightcore)","artist":"Artist"}]}
+{"fn":"scoreTrackMatch","args":[{"name":"Song","artist":"Artist"},{"name":"Song (Karaoke Instrumental Mashup)","artist":"Artist"}]}
+{"fn":"detectPlaylistProvider","args":[""]}
+{"fn":"detectPlaylistProvider","args":[null]}
+{"fn":"detectPlaylistProvider","args":["not-a-url"]}
+{"fn":"detectPlaylistProvider","args":["https://example.com/playlist/123"]}
+{"fn":"detectPlaylistProvider","args":["https://www.nhaccuatui.com/playlist/top-100-pop-usuk.zE23R7bc8e9X.html"]}
+{"fn":"detectPlaylistProvider","args":["https://nhaccuatui.com/album/sky-tour.AbCd1234.html?st=1"]}
+{"fn":"detectPlaylistProvider","args":["https://music.youtube.com/playlist?list=PL123456"]}
+{"fn":"detectPlaylistProvider","args":["https://www.youtube.com/watch?v=abc&list=RDxyz"]}
+{"fn":"detectPlaylistProvider","args":["https://youtu.be/playlist/PL999"]}
+{"fn":"detectPlaylistProvider","args":["https://soundcloud.com/artist-name/sets/chill-mix"]}
+{"fn":"detectPlaylistProvider","args":["https://on.soundcloud.com/abc123"]}
+{"fn":"detectPlaylistProvider","args":["https://www.deezer.com/en/playlist/123456789"]}
+{"fn":"detectPlaylistProvider","args":["https://www.deezer.com/track/123456"]}
+{"fn":"detectPlaylistProvider","args":["https://audius.co/artist/playlists/pl-123_abc"]}
+{"fn":"detectPlaylistProvider","args":["https://audius.co/artist/album/my-album"]}
+{"fn":"detectPlaylistProvider","args":["https://www.jiosaavn.com/featured/top-hindi/12345"]}
+{"fn":"detectPlaylistProvider","args":["https://saavn.com/s/playlist/user/mix/xyz"]}
+{"fn":"detectPlaylistProvider","args":[{"toString":null,"valueOf":null}]}
+{"fn":"resolvePlayableFallback","args":[null,{}]}
+{"fn":"resolvePlayableFallback","args":[{"name":"","artist":""},{}]}
+{"fn":"resolvePlayableFallback","args":[{"name":"Hãy Trao Cho Anh","artist":"Sơn Tùng M-TP","provider":"nct"},{"order":["nct","unknown"],"providers":{}}]}
+{"fn":"resolvePlayableFallback","args":[{"title":"Song","artistName":"Artist"},{"order":["soundcloud"],"providers":{"soundcloud":{}},"includeSameProvider":true,"minScore":60}]}
+{"fn":"resolveDeezerSongUrl","args":[null,{"providers":{"deezer":{}}}]}
+{"fn":"resolveDeezerSongUrl","args":[{"id":"dz1","previewUrl":"https://cdns-preview.dzcdn.net/test.mp3"},{"providers":{"deezer":{}}}]}
+{"fn":"resolveDeezerSongUrl","args":[{"id":"dz2","name":"Test","artist":"Artist"},{"order":["unknown"],"providers":{"deezer":{}}}]}
+{"fn":"resolveUnifiedLyrics","args":[null,{}]}
+{"fn":"resolveUnifiedLyrics","args":[{"id":"n1","provider":"nct","name":"Song","artist":"Artist"},{"providers":{"nct":{},"lrclib":{},"ytmusic":{}}}]}
+{"fn":"resolveUnifiedLyrics","args":[{"id":"y1","provider":"ytmusic","name":"Song","artist":"Artist"},{"providers":{"nct":{},"lrclib":{},"ytmusic":{}}}]}
+{"fn":"resolveUnifiedLyrics","args":[{"id":"d1","provider":"deezer","name":"Song","artist":"Artist"},{"providers":{"nct":{},"lrclib":{},"ytmusic":{}}}]}
+{"fn":"importPublicPlaylistUrl","args":["",{}]}
+{"fn":"importPublicPlaylistUrl","args":["https://example.com/unknown",{}]}
+{"fn":"importPublicPlaylistUrl","args":["https://www.nhaccuatui.com/playlist/top-100.zE23R7bc8e9X.html",{"nct":{}}]}
+{"fn":"importPublicPlaylistUrl","args":["https://music.youtube.com/playlist?list=PL123456",{"ytmusic":{}}]}
+{"fn":"importPublicPlaylistUrl","args":["https://soundcloud.com/artist/sets/mix",{"soundcloud":{}}]}
+{"fn":"importPublicPlaylistUrl","args":["https://www.deezer.com/playlist/123456",{"deezer":{}}]}
+{"fn":"importPublicPlaylistUrl","args":["https://www.jiosaavn.com/featured/top/123",{"jiosaavn":{}}]}
+{"fn":"importPublicPlaylistUrl","args":[{"toString":null,"valueOf":null},{}]}
