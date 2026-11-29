@@ -295,7 +295,7 @@ pub fn create_or_update_desktop_lyrics_window(
     let parsed_url = url::Url::parse(&url_str).map_err(|e| format!("Invalid lyrics URL: {e}"))?;
     let bridge = build_bridge_script(
         state.app_port,
-        state.desktop_port,
+        state.desktop_port(),
         &state.desktop_token,
         "desktop-lyrics",
         None,
@@ -309,20 +309,28 @@ pub fn create_or_update_desktop_lyrics_window(
         .and_then(|g| g.get("y").and_then(Value::as_f64));
     let bounds = desktop_lyrics_default_bounds(app, y_val);
 
-    let win = WebviewWindowBuilder::new(app, "desktop-lyrics", WebviewUrl::External(parsed_url))
-        .title("Mineradio Desktop Lyrics")
-        .inner_size(bounds.width as f64, bounds.height as f64)
-        .position(bounds.x as f64, bounds.y as f64)
-        .transparent(true)
-        .decorations(false)
-        .shadow(false)
-        .resizable(false)
-        .skip_taskbar(true)
-        .always_on_top(true)
-        .visible(false)
-        .focused(false)
-        .focusable(false)
-        .initialization_script(&bridge)
+    #[allow(unused_mut)]
+    let mut win_builder =
+        WebviewWindowBuilder::new(app, "desktop-lyrics", WebviewUrl::External(parsed_url))
+            .title("Mineradio Desktop Lyrics")
+            .data_directory(state.webview_data_dir())
+            .inner_size(bounds.width as f64, bounds.height as f64)
+            .position(bounds.x as f64, bounds.y as f64)
+            .transparent(true)
+            .decorations(false)
+            .shadow(false)
+            .resizable(false)
+            .skip_taskbar(true)
+            .always_on_top(true)
+            .visible(false)
+            .focused(false)
+            .focusable(false)
+            .initialization_script(&bridge);
+    #[cfg(windows)]
+    {
+        win_builder = win_builder.additional_browser_args(crate::WEBVIEW_BROWSER_ARGS);
+    }
+    let win = win_builder
         .build()
         .map_err(|e| format!("Failed to create desktop-lyrics window: {e}"))?;
 

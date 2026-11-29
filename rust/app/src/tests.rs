@@ -260,36 +260,11 @@ fn listen_sync_report_validation_dedup_and_total() {
 
 #[test]
 fn beatmap_cache_policy_and_roundtrip() {
-    let c_info = beat_cache_root_info(Path::new(r"C:\Temp\beatmaps"));
-    if cfg!(windows) {
-        assert!(!c_info.allowed);
-        let c_err = write_beatmap_cache(
-            Path::new(r"C:\Temp\beatmaps"),
-            &json!({ "key": "k1", "map": { "bpm": 120 } }),
-        )
-        .expect_err("C: drive should be rejected");
-        assert_eq!(c_err.code, "BEAT_CACHE_ON_C_DRIVE_DISABLED");
-    }
-
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let _guard;
-    let cache_dir = if cfg!(windows) {
-        if !Path::new(r"D:\").exists() {
-            return;
-        }
-        let d_root = PathBuf::from(format!(
-            r"D:\MineradioCache\_test_beatmaps_{}_{nanos}",
-            std::process::id()
-        ));
-        _guard = TempDirGuard(d_root.clone());
-        d_root.join("beatmaps")
-    } else {
-        _guard = TempDirGuard::under_manifest_target("test-beatmap");
-        _guard.0.join("beatmaps")
-    };
+    let tmp = TempDirGuard::under_manifest_target("test-beatmap");
+    let info = beat_cache_root_info(&tmp.0);
+    assert!(info.allowed);
+    assert!(info.available);
+    let cache_dir = tmp.0.join("beatmaps");
 
     let wrote = write_beatmap_cache(
         &cache_dir,
@@ -439,12 +414,12 @@ async fn hls_manifest_rewrite_range_and_lru_cache() {
     .expect_err("must block loopback segment in session");
     assert_eq!(err_sess.code, "SSRF_BLOCKED");
 
-    let payload = b"0123456789";
-    let full = send_audio_buffer(payload, "audio/mpeg", None);
+    let payload = bytes::Bytes::from_static(b"0123456789");
+    let full = send_audio_buffer(payload.clone(), "audio/mpeg", None);
     assert_eq!(full.status(), StatusCode::OK);
-    let partial = send_audio_buffer(payload, "audio/mpeg", Some("bytes=2-4"));
+    let partial = send_audio_buffer(payload.clone(), "audio/mpeg", Some("bytes=2-4"));
     assert_eq!(partial.status(), StatusCode::PARTIAL_CONTENT);
-    let suffix = send_audio_buffer(payload, "audio/mpeg", Some("bytes=-3"));
+    let suffix = send_audio_buffer(payload.clone(), "audio/mpeg", Some("bytes=-3"));
     assert_eq!(suffix.status(), StatusCode::PARTIAL_CONTENT);
     let oob = send_audio_buffer(payload, "audio/mpeg", Some("bytes=50-60"));
     assert_eq!(oob.status(), StatusCode::RANGE_NOT_SATISFIABLE);
@@ -452,13 +427,21 @@ async fn hls_manifest_rewrite_range_and_lru_cache() {
     let tmp = TempDirGuard::under_manifest_target("test-hls-cache");
     let state = AppState::build(test_config_with_temp(&tmp.0)).expect("AppState");
     for idx in 1..=5 {
-        set_cached_hls_audio(&state, &format!("k{idx}"), vec![idx as u8; 16]);
+        set_cached_hls_audio(
+            &state,
+            &format!("k{idx}"),
+            bytes::Bytes::from(vec![idx as u8; 16]),
+        );
     }
     assert!(get_cached_hls_audio(&state, "k1").is_none());
+    assert!(get_cached_hls_audio(&state, "k3").is_none());
     assert_eq!(
         get_cached_hls_audio(&state, "k5").map(|v| v.len()),
         Some(16)
     );
+    let freed = crate::state::trim_runtime_caches(&state);
+    assert!(freed >= 32);
+    assert!(get_cached_hls_audio(&state, "k5").is_none());
 }
 
 #[test]

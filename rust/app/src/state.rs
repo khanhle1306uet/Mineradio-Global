@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
+use bytes::Bytes;
 use indexmap::IndexMap;
 use providers_registry_rs::port::ProviderRegistry;
 use reqwest::redirect::Policy;
@@ -15,8 +16,8 @@ use tokio::sync::{OnceCell, broadcast};
 
 pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 pub const DISCOVER_HOME_CACHE_TTL: Duration = Duration::from_secs(3 * 60);
-pub const HLS_CACHE_MAX_BYTES: usize = 48 * 1024 * 1024;
-pub const HLS_CACHE_MAX_ENTRIES: usize = 4;
+pub const HLS_CACHE_MAX_BYTES: usize = 16 * 1024 * 1024;
+pub const HLS_CACHE_MAX_ENTRIES: usize = 2;
 
 /// Configuration for starting the Mineradio HTTP backend (standalone or embedded in Tauri).
 #[derive(Debug, Clone)]
@@ -45,17 +46,21 @@ impl ServerConfig {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(r"D:\MineradioCache\beatmaps"));
+            .unwrap_or_else(|| default_standalone_cache_dir(&root_dir).join("beatmaps"));
         let cuefield_feedback_file = std::env::var("CUEFIELD_FEEDBACK_FILE")
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| root_dir.join("data").join("cuefield-feedback.jsonl"));
+            .unwrap_or_else(|| {
+                default_standalone_data_dir(&root_dir).join("cuefield-feedback.jsonl")
+            });
         let listen_sync_file = std::env::var("MINERADIO_LISTEN_SYNC_FILE")
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| root_dir.join("data").join("listen-sync-journal.json"));
+            .unwrap_or_else(|| {
+                default_standalone_data_dir(&root_dir).join("listen-sync-journal.json")
+            });
         let host = std::env::var("HOST")
             .ok()
             .filter(|s| !s.trim().is_empty())
@@ -113,6 +118,63 @@ fn resolve_default_root_dir() -> PathBuf {
         return std::fs::canonicalize(&manifest_parent).unwrap_or(manifest_parent);
     }
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+pub fn default_standalone_data_dir(fallback_root: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA")
+            && !appdata.trim().is_empty()
+        {
+            return PathBuf::from(appdata.trim()).join("Mineradio Global");
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME")
+            && !xdg.trim().is_empty()
+        {
+            return PathBuf::from(xdg.trim()).join("mineradio-global");
+        }
+        if let Ok(home) = std::env::var("HOME")
+            && !home.trim().is_empty()
+        {
+            return PathBuf::from(home.trim())
+                .join(".local")
+                .join("share")
+                .join("mineradio-global");
+        }
+    }
+    fallback_root.join("data")
+}
+
+pub fn default_standalone_cache_dir(fallback_root: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Ok(local) = std::env::var("LOCALAPPDATA")
+            && !local.trim().is_empty()
+        {
+            return PathBuf::from(local.trim())
+                .join("Mineradio Global")
+                .join("cache");
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        if let Ok(xdg) = std::env::var("XDG_CACHE_HOME")
+            && !xdg.trim().is_empty()
+        {
+            return PathBuf::from(xdg.trim()).join("mineradio-global");
+        }
+        if let Ok(home) = std::env::var("HOME")
+            && !home.trim().is_empty()
+        {
+            return PathBuf::from(home.trim())
+                .join(".cache")
+                .join("mineradio-global");
+        }
+    }
+    fallback_root.join("cache")
 }
 
 #[derive(Debug, Clone)]
@@ -209,21 +271,33 @@ pub struct DiscoverHomeCache {
 
 #[derive(Debug, Default)]
 pub struct HlsAudioCache {
-    pub entries: HashMap<String, Vec<u8>>,
+    pub entries: HashMap<String, Bytes>,
     pub order: VecDeque<String>,
     pub total_bytes: usize,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct HlsProxySession {
     pub blocked_error: Option<String>,
     pub url_map: HashMap<String, String>,
     pub next_id: u64,
+    pub created_at: Instant,
+}
+
+impl Default for HlsProxySession {
+    fn default() -> Self {
+        Self {
+            blocked_error: None,
+            url_map: HashMap::new(),
+            next_id: 0,
+            created_at: Instant::now(),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
 pub struct IndexModuleBundle {
-    pub bytes: Vec<u8>,
+    pub bytes: Bytes,
     pub etag: String,
     pub mtime_max_ms: u128,
     pub checked_at: Instant,
@@ -235,7 +309,7 @@ pub struct BundleCacheState {
     pub cached: Option<IndexModuleBundle>,
 }
 
-pub type HlsInflightMap = HashMap<String, broadcast::Sender<Result<Vec<u8>, String>>>;
+pub type HlsInflightMap = HashMap<String, broadcast::Sender<Result<Bytes, String>>>;
 
 /// Shared runtime state across all routes and embedded instances.
 pub struct AppState {
@@ -304,6 +378,46 @@ pub fn set_global_state(state: Arc<AppState>) {
     if let Ok(mut guard) = state_slot().write() {
         *guard = Some(state);
     }
+}
+
+/// Releases transient runtime caches inside [`AppState`] (HLS audio buffer, module bundle, discover home cache, stale sessions).
+pub fn trim_runtime_caches(state: &AppState) -> usize {
+    let mut freed = 0usize;
+    if let Ok(mut guard) = state.hls_cache.lock() {
+        freed = freed.saturating_add(guard.total_bytes);
+        guard.entries.clear();
+        guard.order.clear();
+        guard.total_bytes = 0;
+    }
+    if let Ok(mut guard) = state.discover_home_cache.lock() {
+        *guard = None;
+    }
+    if let Ok(mut guard) = state.bundle_cache.lock()
+        && let Some(cached) = guard.cached.take()
+    {
+        freed = freed.saturating_add(cached.bytes.len());
+    }
+    if let Ok(mut guard) = state.hls_sessions.lock() {
+        let now = Instant::now();
+        guard.retain(|_, session| {
+            session
+                .lock()
+                .map(|s| now.saturating_duration_since(s.created_at) < Duration::from_secs(120))
+                .unwrap_or(false)
+        });
+    }
+    freed
+}
+
+/// Releases transient runtime caches on the active global [`AppState`], if initialized.
+pub fn trim_global_runtime_caches() -> usize {
+    let Ok(guard) = state_slot().read() else {
+        return 0;
+    };
+    let Some(state) = guard.as_ref() else {
+        return 0;
+    };
+    trim_runtime_caches(state)
 }
 
 /// Returns the active global state, lazily initializing from environment if needed.

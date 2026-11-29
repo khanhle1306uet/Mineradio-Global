@@ -738,7 +738,7 @@ async fn build_cache_settings_snapshot(state: &DesktopState) -> Value {
         .map(|g| g.clone())
         .unwrap_or_else(|p| p.into_inner().clone());
     let desired_chromium = Path::new(&settings.chromium_path).join(APP_NAME);
-    let active_chromium = desired_chromium.clone();
+    let active_chromium = state.active_chromium_path.clone();
     let active_beatmaps = PathBuf::from(&state.active_beatmaps_path);
     let active_native = PathBuf::from(&state.active_native_path);
     let wallpaper_engine_path =
@@ -753,7 +753,8 @@ async fn build_cache_settings_snapshot(state: &DesktopState) -> Value {
         directory_usage_bytes(state.paths.user_data_dir.clone()),
     );
 
-    let restart_required = Path::new(&settings.beatmaps_path) != active_beatmaps.as_path()
+    let restart_required = desired_chromium != active_chromium
+        || Path::new(&settings.beatmaps_path) != active_beatmaps.as_path()
         || Path::new(&settings.native_path) != active_native.as_path();
 
     json!({

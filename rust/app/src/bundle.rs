@@ -3,6 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
+use bytes::Bytes;
 use regex::Regex;
 use sha1::{Digest, Sha1};
 
@@ -148,7 +149,7 @@ pub async fn get_index_module_bundle(state: &AppState) -> Result<IndexModuleBund
     hasher.update(&combined);
     let etag = format!("\"{}\"", hex::encode(hasher.finalize()));
     let bundle = IndexModuleBundle {
-        bytes: combined,
+        bytes: Bytes::from(combined),
         etag,
         mtime_max_ms,
         checked_at: Instant::now(),

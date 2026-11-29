@@ -2,6 +2,7 @@ pub mod desktop_lyrics;
 pub mod hotkeys_oauth;
 pub mod local_music;
 pub mod playlists_cache;
+pub mod process_lifecycle;
 pub mod server_host;
 pub mod state;
 pub mod wallpaper;
@@ -10,11 +11,12 @@ pub mod window_manager;
 #[cfg(windows)]
 pub mod win32_wallpaper;
 
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
 use serde_json::json;
-use tauri::{DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{DragDropEvent, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 use crate::server_host::{
     BoundDesktopHelper, HelperServerState, handle_local_scheme_request,
@@ -30,13 +32,26 @@ use crate::window_manager::{
     trigger_main_window_close,
 };
 
-struct ServerLifetimeGuard {
-    _app_server: mineradio_app::BoundServer,
-    _helper_server: BoundDesktopHelper,
+pub struct ServerLifetimeGuard {
+    app_server: Option<mineradio_app::BoundServer>,
+    helper_server: Option<BoundDesktopHelper>,
 }
+
+impl ServerLifetimeGuard {
+    pub fn take_all(&mut self) -> (Option<mineradio_app::BoundServer>, Option<BoundDesktopHelper>) {
+        (self.app_server.take(), self.helper_server.take())
+    }
+}
+
+pub type ManagedServers = Mutex<ServerLifetimeGuard>;
+
+#[cfg(windows)]
+pub const WEBVIEW_BROWSER_ARGS: &str = "--disk-cache-size=52428800 --media-cache-size=33554432 --renderer-process-limit=2 --disable-background-networking --disable-component-update --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    process_lifecycle::install_kill_on_close_job();
+
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -146,7 +161,7 @@ pub fn run() {
                         .map_err(std::io::Error::other)?;
                     let app_port = app_srv.port();
 
-                    let pre_state = Arc::new(
+                    let desktop_state = Arc::new(
                         DesktopState::new(
                             paths.clone(),
                             app_port,
@@ -161,32 +176,23 @@ pub fn run() {
                         desktop_token: desktop_token.clone(),
                         app_origin: format!("http://127.0.0.1:{app_port}"),
                         user_data_dir: paths.user_data_dir.clone(),
-                        local_library: Arc::clone(&pre_state.local_library),
-                        wallpaper_library: Arc::clone(&pre_state.wallpaper_library),
-                        fx_flush_notify: Arc::clone(&pre_state.fx_flush_notify),
+                        local_library: Arc::clone(&desktop_state.local_library),
+                        wallpaper_library: Arc::clone(&desktop_state.wallpaper_library),
+                        fx_flush_notify: Arc::clone(&desktop_state.fx_flush_notify),
                     })
                     .await
                     .map_err(std::io::Error::other)?;
 
-                    let final_state = Arc::new(
-                        DesktopState::new(
-                            paths.clone(),
-                            app_port,
-                            helper_srv.port,
-                            desktop_token.clone(),
-                            cache.clone(),
-                        )
-                        .map_err(std::io::Error::other)?,
-                    );
-                    Ok::<_, std::io::Error>((app_srv, helper_srv, final_state))
+                    desktop_state.set_desktop_port(helper_srv.port);
+                    Ok::<_, std::io::Error>((app_srv, helper_srv, desktop_state))
                 })?;
 
             register_desktop_state_for_protocols(Arc::clone(&desktop_state));
             app.manage(Arc::clone(&desktop_state));
-            app.manage(ServerLifetimeGuard {
-                _app_server: app_server,
-                _helper_server: helper_server,
-            });
+            app.manage(Mutex::new(ServerLifetimeGuard {
+                app_server: Some(app_server),
+                helper_server: Some(helper_server),
+            }));
 
             if let Err(err) = setup_tray_icon(&app_handle) {
                 eprintln!("[Tray] setup warning: {err}");
@@ -195,7 +201,7 @@ pub fn run() {
             let initial_fx = read_current_fx_autosave_file(&desktop_state.paths.user_data_dir);
             let bridge_script = build_bridge_script(
                 desktop_state.app_port,
-                desktop_state.desktop_port,
+                desktop_state.desktop_port(),
                 &desktop_state.desktop_token,
                 "main",
                 initial_fx.as_ref(),
@@ -208,6 +214,7 @@ pub fn run() {
             let mut main_builder =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::External(main_url))
                     .title("Mineradio Global")
+                    .data_directory(desktop_state.webview_data_dir())
                     .inner_size(1280.0, 720.0)
                     .min_inner_size(960.0, 540.0)
                     .resizable(true)
@@ -217,9 +224,7 @@ pub fn run() {
                     .initialization_script(&bridge_script);
             #[cfg(windows)]
             {
-                main_builder = main_builder.additional_browser_args(
-                    "--disk-cache-size=104857600 --media-cache-size=67108864",
-                );
+                main_builder = main_builder.additional_browser_args(WEBVIEW_BROWSER_ARGS);
             }
             let main_win = main_builder.build()?;
 
@@ -278,8 +283,26 @@ pub fn run() {
             Ok(())
         });
 
-    if let Err(err) = builder.run(tauri::generate_context!()) {
-        eprintln!("Mineradio desktop failed to run: {err}");
-        std::process::exit(1);
-    }
+    let app = match builder.build(tauri::generate_context!()) {
+        Ok(app) => app,
+        Err(err) => {
+            eprintln!("Mineradio desktop failed to build: {err}");
+            process_lifecycle::terminate_all_descendant_processes();
+            std::process::exit(1);
+        }
+    };
+
+    app.run(|app_handle, event| {
+        if let RunEvent::Exit = event {
+            let st = app_handle.state::<Arc<DesktopState>>();
+            st.quitting.store(true, Ordering::SeqCst);
+            st.desktop_lyrics.close(app_handle);
+            let _ = app_handle.global_shortcut().unregister_all();
+            let _ = app_handle.remove_tray_by_id("mineradio-tray");
+            if let Ok(mut guard) = app_handle.state::<ManagedServers>().lock() {
+                let _ = guard.take_all();
+            }
+            let _ = process_lifecycle::terminate_all_descendant_processes();
+        }
+    });
 }

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use serde::{Deserialize, Serialize};
@@ -10,8 +11,11 @@ use tauri::{
     WebviewWindow,
 };
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tauri_plugin_shell::ShellExt;
 
+use crate::ManagedServers;
+use crate::process_lifecycle;
 use crate::state::{DesktopState, now_millis};
 
 const WINDOWED_ASPECT: f64 = 16.0 / 9.0;
@@ -502,18 +506,40 @@ pub fn trigger_main_window_close(
             }
             st_inner.closing_in_flight.store(false, Ordering::SeqCst);
         } else {
-            st_inner.quitting.store(true, Ordering::SeqCst);
-            let _ = st_inner.wallpaper_runtime.stop("", &app_clone).await;
-            let _ = st_inner
-                .full_desktop
-                .disable(&app_clone, "main-close")
-                .await;
-            st_inner.desktop_lyrics.close(&app_clone);
+            perform_full_app_shutdown(&app_clone, &st_inner).await;
             app_clone.exit(0);
-            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(750)).await;
+            let _ = process_lifecycle::terminate_all_descendant_processes();
             std::process::exit(0);
         }
     });
+}
+
+/// Tears down all background helpers, webview windows, servers, global hotkeys, tray icon,
+/// and child processes (`msedgewebview2.exe`, `ffmpeg.exe`, Wallpaper Engine child) cleanly.
+pub async fn perform_full_app_shutdown(app: &AppHandle, state: &Arc<DesktopState>) {
+    state.quitting.store(true, Ordering::SeqCst);
+    let _ = state.wallpaper_runtime.stop("", app).await;
+    let _ = state.full_desktop.disable(app, "app-shutdown").await;
+    state.desktop_lyrics.close(app);
+    let _ = app.global_shortcut().unregister_all();
+    let _ = app.remove_tray_by_id("mineradio-tray");
+
+    let (app_srv, helper_srv) = match app.state::<ManagedServers>().lock() {
+        Ok(mut guard) => guard.take_all(),
+        Err(poisoned) => poisoned.into_inner().take_all(),
+    };
+    drop(helper_srv);
+    if let Some(srv) = app_srv {
+        let _ = tokio::time::timeout(std::time::Duration::from_millis(600), srv.shutdown()).await;
+    }
+
+    for (_, win) in app.webview_windows() {
+        let _ = win.destroy();
+    }
+
+    let _ = mineradio_app::state::trim_global_runtime_caches();
+    let _ = process_lifecycle::terminate_all_descendant_processes();
 }
 
 pub async fn flush_fx_autosave_before_close(app: &AppHandle, state: &DesktopState, reason: &str) {
@@ -796,15 +822,16 @@ pub fn mineradio_open_update_page(
 }
 
 #[tauri::command]
-pub fn mineradio_restart_app(
+pub async fn mineradio_restart_app(
     window: WebviewWindow,
     app: AppHandle,
     state: State<'_, std::sync::Arc<DesktopState>>,
-) -> Value {
+) -> Result<Value, String> {
     if !state.is_trusted_main_window(&window) {
-        return json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" });
+        return Ok(json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" }));
     }
-    state.quitting.store(true, Ordering::SeqCst);
+    flush_fx_autosave_before_close(&app, &state, "app-restart").await;
+    perform_full_app_shutdown(&app, &state).await;
     app.restart();
 }
 

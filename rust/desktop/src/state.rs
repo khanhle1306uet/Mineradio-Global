@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -28,6 +28,7 @@ pub const LYRIC_CACHE_MAX_BYTES: u64 = 96 * 1024 * 1024;
 #[derive(Debug, Clone)]
 pub struct AppPaths {
     pub user_data_dir: PathBuf,
+    pub local_cache_dir: PathBuf,
     pub public_dir: PathBuf,
     pub root_dir: PathBuf,
     pub desktop_dir: PathBuf,
@@ -41,13 +42,20 @@ impl AppPaths {
             .map(PathBuf::from)
             .filter(|p| p.is_absolute());
 
-        let user_data_dir = if qa_hidden && let Some(dir) = qa_user_data {
+        let user_data_dir = if qa_hidden && let Some(dir) = qa_user_data.clone() {
             dir
         } else {
             resolve_stable_user_data_dir(app)?
         };
         std::fs::create_dir_all(&user_data_dir)
             .map_err(|e| format!("Failed to create userData dir: {e}"))?;
+
+        let local_cache_dir = if qa_hidden && let Some(dir) = qa_user_data {
+            dir.join("cache")
+        } else {
+            resolve_stable_local_cache_dir(app, &user_data_dir)
+        };
+        let _ = std::fs::create_dir_all(&local_cache_dir);
 
         let public_dir = resolve_public_dir(app)?;
         let root_dir = resolve_root_dir(&public_dir, &user_data_dir);
@@ -58,11 +66,28 @@ impl AppPaths {
 
         Ok(Self {
             user_data_dir,
+            local_cache_dir,
             public_dir,
             root_dir,
             desktop_dir,
         })
     }
+}
+
+fn resolve_stable_local_cache_dir(app: &AppHandle, user_data_dir: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Ok(local_dir) = app.path().local_data_dir() {
+            return local_dir.join(APP_NAME).join("cache");
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        if let Ok(cache_dir) = app.path().app_cache_dir() {
+            return cache_dir;
+        }
+    }
+    mineradio_app::state::default_standalone_cache_dir(user_data_dir)
 }
 
 fn resolve_stable_user_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -148,14 +173,7 @@ pub struct CacheSettings {
 }
 
 pub fn default_cache_root_path(user_data_dir: &Path) -> PathBuf {
-    #[cfg(windows)]
-    {
-        let d_drive = Path::new(r"D:\");
-        if d_drive.exists() {
-            return d_drive.join("MineradioCache");
-        }
-    }
-    user_data_dir.join("cache")
+    mineradio_app::state::default_standalone_cache_dir(user_data_dir)
 }
 
 pub fn normalize_cache_root_path(value: Option<&str>, user_data_dir: &Path) -> PathBuf {
@@ -210,8 +228,17 @@ pub fn write_cache_settings(
     Ok(normalized)
 }
 
+fn probe_dir_writable(dir: &Path) -> Result<(), std::io::Error> {
+    std::fs::create_dir_all(dir)?;
+    let probe = dir.join(format!(".mineradio-probe-{}", std::process::id()));
+    std::fs::write(&probe, b"ok")?;
+    let _ = std::fs::remove_file(&probe);
+    Ok(())
+}
+
 pub fn ensure_cache_directories(settings: &CacheSettings, user_data_dir: &Path) -> CacheSettings {
     let try_create = |s: &CacheSettings| -> Result<(), std::io::Error> {
+        probe_dir_writable(Path::new(&s.root_path))?;
         std::fs::create_dir_all(&s.lyrics_path)?;
         std::fs::create_dir_all(Path::new(&s.chromium_path).join(APP_NAME))?;
         std::fs::create_dir_all(&s.beatmaps_path)?;
@@ -223,8 +250,13 @@ pub fn ensure_cache_directories(settings: &CacheSettings, user_data_dir: &Path) 
     }
     let fallback_root = user_data_dir.join("cache-fallback");
     let fallback = normalize_cache_settings(Some(&fallback_root.to_string_lossy()), user_data_dir);
-    let _ = try_create(&fallback);
-    fallback
+    if try_create(&fallback).is_ok() {
+        return fallback;
+    }
+    let temp_root = std::env::temp_dir().join("Mineradio Global").join("cache");
+    let temp_fallback = normalize_cache_settings(Some(&temp_root.to_string_lossy()), user_data_dir);
+    let _ = try_create(&temp_fallback);
+    temp_fallback
 }
 
 pub fn read_current_fx_autosave_file(user_data_dir: &Path) -> Option<Value> {
@@ -313,12 +345,13 @@ pub struct NativeDropEntry {
 pub struct DesktopState {
     pub paths: AppPaths,
     pub app_port: u16,
-    pub desktop_port: u16,
+    pub desktop_port: AtomicU16,
     pub desktop_token: String,
     pub close_behavior: Mutex<CloseBehavior>,
     pub cache_settings: Mutex<CacheSettings>,
     pub active_beatmaps_path: String,
     pub active_native_path: String,
+    pub active_chromium_path: PathBuf,
     pub local_library: Arc<LocalMusicLibrary>,
     pub playlist_library: Arc<BuiltInPlaylistLibrary>,
     pub wallpaper_library: Arc<WallpaperEngineLibrary>,
@@ -362,12 +395,16 @@ impl DesktopState {
             .build()
             .map_err(|e| format!("Failed to build reqwest rustls client: {e}"))?;
 
+        let active_chromium_path = Path::new(&initial_cache.chromium_path).join(APP_NAME);
+        let _ = std::fs::create_dir_all(&active_chromium_path);
+
         Ok(Self {
             active_beatmaps_path: initial_cache.beatmaps_path.clone(),
             active_native_path: initial_cache.native_path.clone(),
+            active_chromium_path,
             paths,
             app_port,
-            desktop_port,
+            desktop_port: AtomicU16::new(desktop_port),
             desktop_token,
             close_behavior: Mutex::new(CloseBehavior::Exit),
             cache_settings: Mutex::new(initial_cache),
@@ -393,6 +430,18 @@ impl DesktopState {
             minimize_intent_until: Mutex::new(0),
             http_client,
         })
+    }
+
+    pub fn desktop_port(&self) -> u16 {
+        self.desktop_port.load(Ordering::Relaxed)
+    }
+
+    pub fn set_desktop_port(&self, port: u16) {
+        self.desktop_port.store(port, Ordering::Relaxed);
+    }
+
+    pub fn webview_data_dir(&self) -> PathBuf {
+        self.active_chromium_path.clone()
     }
 
     pub fn app_origin(&self) -> String {

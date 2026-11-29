@@ -67,7 +67,7 @@ pub fn beat_cache_root_info(cache_dir: &Path) -> BeatCacheRootInfo {
     } else {
         ("/".to_string(), String::new())
     };
-    let allowed = !root.is_empty() && !drive.eq_ignore_ascii_case("C:");
+    let allowed = !root.is_empty();
     let available = allowed && Path::new(&root).exists();
     BeatCacheRootInfo {
         dir,

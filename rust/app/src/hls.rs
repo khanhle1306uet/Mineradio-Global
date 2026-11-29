@@ -1,11 +1,11 @@
 //! HLS stream validation, safe local proxy rewriting, Range buffer responses, and ffmpeg transcoding.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::body::Body;
@@ -36,6 +36,74 @@ pub const HLS_IDLE_TIMEOUT: Duration = Duration::from_millis(25_000);
 pub const MAX_HLS_MANIFEST_BYTES: usize = 2 * 1024 * 1024;
 
 static HLS_TOKEN_SEQ: AtomicU64 = AtomicU64::new(1);
+static ACTIVE_FFMPEG_PIDS: OnceLock<Mutex<HashSet<u32>>> = OnceLock::new();
+
+fn active_ffmpeg_pids() -> &'static Mutex<HashSet<u32>> {
+    ACTIVE_FFMPEG_PIDS.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+struct FfmpegPidGuard(Option<u32>);
+
+impl FfmpegPidGuard {
+    fn track(child: &tokio::process::Child) -> Self {
+        let pid = child.id();
+        if let Some(p) = pid
+            && let Ok(mut guard) = active_ffmpeg_pids().lock()
+        {
+            guard.insert(p);
+        }
+        Self(pid)
+    }
+}
+
+impl Drop for FfmpegPidGuard {
+    fn drop(&mut self) {
+        if let Some(p) = self.0.take()
+            && let Ok(mut guard) = active_ffmpeg_pids().lock()
+        {
+            guard.remove(&p);
+        }
+    }
+}
+
+/// Forcefully terminates all tracked in-flight HLS `ffmpeg` child processes (used on app shutdown/restart).
+pub fn kill_all_active_ffmpeg() -> usize {
+    let pids: Vec<u32> = match active_ffmpeg_pids().lock() {
+        Ok(mut guard) => guard.drain().collect(),
+        Err(poisoned) => poisoned.into_inner().drain().collect(),
+    };
+    let mut killed = 0usize;
+    for pid in pids {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let mut cmd = std::process::Command::new("taskkill");
+            cmd.args(["/F", "/T", "/PID", &pid.to_string()])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .creation_flags(0x0800_0000);
+            if cmd.status().map(|s| s.success()).unwrap_or(false) {
+                killed += 1;
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            let ok = std::process::Command::new("kill")
+                .args(["-9", &pid.to_string()])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if ok {
+                killed += 1;
+            }
+        }
+    }
+    killed
+}
 
 #[derive(Debug)]
 pub struct HlsError {
@@ -110,7 +178,7 @@ pub fn is_hls_stream_request(audio_url: &str, protocol_param: &str) -> bool {
     re.is_match(audio_url)
 }
 
-pub fn get_cached_hls_audio(state: &AppState, cache_key: &str) -> Option<Vec<u8>> {
+pub fn get_cached_hls_audio(state: &AppState, cache_key: &str) -> Option<Bytes> {
     if cache_key.is_empty() {
         return None;
     }
@@ -123,7 +191,7 @@ pub fn get_cached_hls_audio(state: &AppState, cache_key: &str) -> Option<Vec<u8>
     Some(bytes)
 }
 
-pub fn set_cached_hls_audio(state: &AppState, cache_key: &str, buffer: Vec<u8>) {
+pub fn set_cached_hls_audio(state: &AppState, cache_key: &str, buffer: Bytes) {
     if cache_key.is_empty() || buffer.is_empty() || buffer.len() > HLS_CACHE_MAX_BYTES {
         return;
     }
@@ -174,7 +242,7 @@ fn build_audio_base_headers(content_type: &str) -> HeaderMap {
 
 /// Sends an in-memory audio buffer with `200`, `206 Partial Content`, or `416 Range Not Satisfiable`.
 pub fn send_audio_buffer(
-    buffer: &[u8],
+    buffer: Bytes,
     content_type: &str,
     range_header: Option<&str>,
 ) -> Response {
@@ -185,7 +253,7 @@ pub fn send_audio_buffer(
         if let Ok(len_val) = HeaderValue::from_str(&total.to_string()) {
             headers.insert(header::CONTENT_LENGTH, len_val);
         }
-        let mut resp = Response::new(Body::from(buffer.to_vec()));
+        let mut resp = Response::new(Body::from(buffer));
         *resp.status_mut() = StatusCode::OK;
         *resp.headers_mut() = headers;
         return resp;
@@ -196,7 +264,7 @@ pub fn send_audio_buffer(
         if let Ok(len_val) = HeaderValue::from_str(&total.to_string()) {
             headers.insert(header::CONTENT_LENGTH, len_val);
         }
-        let mut resp = Response::new(Body::from(buffer.to_vec()));
+        let mut resp = Response::new(Body::from(buffer));
         *resp.status_mut() = StatusCode::OK;
         *resp.headers_mut() = headers;
         return resp;
@@ -207,7 +275,7 @@ pub fn send_audio_buffer(
         if let Ok(len_val) = HeaderValue::from_str(&total.to_string()) {
             headers.insert(header::CONTENT_LENGTH, len_val);
         }
-        let mut resp = Response::new(Body::from(buffer.to_vec()));
+        let mut resp = Response::new(Body::from(buffer));
         *resp.status_mut() = StatusCode::OK;
         *resp.headers_mut() = headers;
         return resp;
@@ -252,14 +320,14 @@ pub fn send_audio_buffer(
         (s, e)
     };
 
-    let slice = &buffer[start..=end];
+    let slice = buffer.slice(start..=end);
     if let Ok(len_val) = HeaderValue::from_str(&slice.len().to_string()) {
         headers.insert(header::CONTENT_LENGTH, len_val);
     }
     if let Ok(cr_val) = HeaderValue::from_str(&format!("bytes {start}-{end}/{total}")) {
         headers.insert(header::CONTENT_RANGE, cr_val);
     }
-    let mut resp = Response::new(Body::from(slice.to_vec()));
+    let mut resp = Response::new(Body::from(slice));
     *resp.status_mut() = StatusCode::PARTIAL_CONTENT;
     *resp.headers_mut() = headers;
     resp
@@ -982,6 +1050,20 @@ async fn create_hls_proxy_session_url(
     let local_manifest_url =
         register_hls_session_url(&session, &proxy_origin, &token, final_manifest_url, "m3u8")?;
     if let Ok(mut guard) = state.hls_sessions.lock() {
+        let now = Instant::now();
+        guard.retain(|_, s| {
+            s.lock()
+                .map(|inner| now.saturating_duration_since(inner.created_at) < Duration::from_secs(600))
+                .unwrap_or(false)
+        });
+        if guard.len() >= 16
+            && let Some(oldest_key) = guard
+                .iter()
+                .min_by_key(|(_, s)| s.lock().map(|g| g.created_at).unwrap_or(now))
+                .map(|(k, _)| k.clone())
+        {
+            guard.remove(&oldest_key);
+        }
         guard.insert(token.clone(), Arc::clone(&session));
     }
     Ok((token, session, local_manifest_url))
@@ -997,7 +1079,7 @@ async fn transcode_hls_to_buffer(
     state: &Arc<AppState>,
     final_manifest_url: &str,
     cache_key: &str,
-) -> Result<Vec<u8>, HlsError> {
+) -> Result<Bytes, HlsError> {
     let inflight_key = if cache_key.is_empty() {
         final_manifest_url.to_string()
     } else {
@@ -1060,7 +1142,7 @@ async fn run_transcode_hls_to_buffer_inner(
     state: &Arc<AppState>,
     final_manifest_url: &str,
     inflight_key: &str,
-) -> Result<Vec<u8>, HlsError> {
+) -> Result<Bytes, HlsError> {
     let (token, session, local_manifest_url) =
         create_hls_proxy_session_url(state, final_manifest_url).await?;
     let ffmpeg_bin =
@@ -1075,6 +1157,7 @@ async fn run_transcode_hls_to_buffer_inner(
             message: e.to_string(),
         }
     })?;
+    let _pid_guard = FfmpegPidGuard::track(&child);
 
     let mut stdout = child.stdout.take().ok_or_else(|| HlsError {
         code: "HLS_FFMPEG_PIPE_MISSING",
@@ -1167,8 +1250,9 @@ async fn run_transcode_hls_to_buffer_inner(
     }
 
     if status.success() && !out.is_empty() {
-        set_cached_hls_audio(state, inflight_key, out.clone());
-        return Ok(out);
+        let bytes = Bytes::from(out);
+        set_cached_hls_audio(state, inflight_key, bytes.clone());
+        return Ok(bytes);
     }
 
     let stderr_tail = if let Some(handle) = stderr_handle {
@@ -1193,7 +1277,7 @@ pub async fn stream_hls_via_ffmpeg(
     range_header: Option<&str>,
 ) -> Response {
     if let Some(cached) = get_cached_hls_audio(&state, audio_url) {
-        return send_audio_buffer(&cached, "audio/mpeg", range_header);
+        return send_audio_buffer(cached, "audio/mpeg", range_header);
     }
 
     let trimmed_range = range_header.map(str::trim).unwrap_or("");
@@ -1216,7 +1300,7 @@ pub async fn stream_hls_via_ffmpeg(
             .unwrap_or(false)
     {
         match transcode_hls_to_buffer(&state, audio_url, audio_url).await {
-            Ok(buf) => return send_audio_buffer(&buf, "audio/mpeg", range_header),
+            Ok(buf) => return send_audio_buffer(buf, "audio/mpeg", range_header),
             Err(e) => {
                 let st = StatusCode::from_u16(e.status_code).unwrap_or(StatusCode::BAD_GATEWAY);
                 return plain_response(st, "text/plain; charset=utf-8", Body::from(e.message));
@@ -1235,7 +1319,7 @@ pub async fn stream_hls_via_ffmpeg(
 
     if is_seek_or_suffix {
         match transcode_hls_to_buffer(&state, &final_manifest_url, audio_url).await {
-            Ok(buf) => return send_audio_buffer(&buf, "audio/mpeg", range_header),
+            Ok(buf) => return send_audio_buffer(buf, "audio/mpeg", range_header),
             Err(e) => {
                 let st = StatusCode::from_u16(e.status_code).unwrap_or(StatusCode::BAD_GATEWAY);
                 return plain_response(st, "text/plain; charset=utf-8", Body::from(e.message));
@@ -1266,6 +1350,7 @@ pub async fn stream_hls_via_ffmpeg(
             );
         }
     };
+    let pid_guard = FfmpegPidGuard::track(&child);
 
     let Some(mut stdout) = child.stdout.take() else {
         remove_hls_session(&state, &token);
@@ -1348,6 +1433,7 @@ pub async fn stream_hls_via_ffmpeg(
     let audio_key = audio_url.to_string();
     let state_bg = Arc::clone(&state);
     tokio::spawn(async move {
+        let _pid_guard = pid_guard;
         let mut cache_buf = Vec::new();
         let mut cache_overflow = false;
         if first_buf.len() <= HLS_CACHE_MAX_BYTES {
@@ -1399,12 +1485,13 @@ pub async fn stream_hls_via_ffmpeg(
 
         if aborted {
             let _ = child.kill().await;
+            let _ = child.wait().await;
         } else if let Ok(exit) = child.wait().await
             && exit.success()
             && !cache_overflow
             && !cache_buf.is_empty()
         {
-            set_cached_hls_audio(&state_bg, &audio_key, cache_buf);
+            set_cached_hls_audio(&state_bg, &audio_key, Bytes::from(cache_buf));
         }
         remove_hls_session(&state_bg, &token);
     });

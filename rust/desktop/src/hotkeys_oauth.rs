@@ -643,6 +643,7 @@ pub fn mineradio_memory_configure_auto(
             guard.last_run_at = now_millis();
             guard.last_reason = "configure".to_string();
             if guard.app_trim_enabled {
+                let _ = mineradio_app::state::trim_global_runtime_caches();
                 let _ = win32_trim_current_process();
             }
         }
@@ -692,6 +693,7 @@ pub fn mineradio_memory_trim_app(
     }
 
     let before = collect_memory_snapshot();
+    let server_freed_bytes = mineradio_app::state::trim_global_runtime_caches();
     let trim = win32_trim_current_process();
     let after = collect_memory_snapshot();
     let before_rss = before
@@ -719,6 +721,7 @@ pub fn mineradio_memory_trim_app(
         "ok": true,
         "reason": reason,
         "freedMB": freed_mb,
+        "serverFreedBytes": server_freed_bytes,
         "before": before,
         "trim": trim,
         "after": after,
