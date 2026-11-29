@@ -26,8 +26,8 @@ use crate::state::{
     read_current_fx_autosave_file,
 };
 use crate::window_manager::{
-    CloseBehavior, apply_windowed_bounds, build_bridge_script, emit_window_state,
-    flush_fx_autosave_before_close, setup_tray_icon,
+    apply_windowed_bounds, build_bridge_script, emit_window_state, setup_tray_icon,
+    trigger_main_window_close,
 };
 
 struct ServerLifetimeGuard {
@@ -268,33 +268,8 @@ pub fn run() {
                         if st.quitting.load(Ordering::SeqCst) {
                             return;
                         }
-                        let behavior = st
-                            .close_behavior
-                            .lock()
-                            .map(|g| *g)
-                            .unwrap_or(CloseBehavior::Exit);
                         api.prevent_close();
-                        let app_clone = app_for_events.clone();
-                        tauri::async_runtime::spawn(async move {
-                            let st_inner = app_clone.state::<Arc<DesktopState>>();
-                            flush_fx_autosave_before_close(&app_clone, &st_inner, "main-close")
-                                .await;
-                            if behavior == CloseBehavior::Tray {
-                                if let Some(w) = app_clone.get_webview_window("main") {
-                                    let _ = w.hide();
-                                    emit_window_state(&w, &st_inner);
-                                }
-                            } else {
-                                st_inner.quitting.store(true, Ordering::SeqCst);
-                                let _ = st_inner.wallpaper_runtime.stop("", &app_clone).await;
-                                let _ = st_inner
-                                    .full_desktop
-                                    .disable(&app_clone, "main-close")
-                                    .await;
-                                st_inner.desktop_lyrics.close(&app_clone);
-                                app_clone.exit(0);
-                            }
-                        });
+                        trigger_main_window_close(&app_for_events, &st, None);
                     }
                     _ => {}
                 }

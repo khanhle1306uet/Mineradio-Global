@@ -217,6 +217,8 @@ pub struct HlsAudioCache {
 #[derive(Debug, Default)]
 pub struct HlsProxySession {
     pub blocked_error: Option<String>,
+    pub url_map: HashMap<String, String>,
+    pub next_id: u64,
 }
 
 #[derive(Debug, Clone)]

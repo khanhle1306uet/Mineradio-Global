@@ -1,5 +1,10 @@
 fn main() {
-    tauri_build::build();
+    println!("cargo:rerun-if-changed=permissions");
+    println!("cargo:rerun-if-changed=capabilities");
+    tauri_build::try_build(
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new()),
+    )
+    .expect("failed to run tauri-build");
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some()
         && let Ok(out_dir) = std::env::var("OUT_DIR")
     {

@@ -1778,6 +1778,7 @@ impl FullDesktopRuntime {
     pub async fn disable(&self, app: &AppHandle, _reason: &str) -> Value {
         #[cfg(windows)]
         {
+            let was_enabled = self.enabled.lock().map(|g| *g).unwrap_or(false);
             if let Ok(mut g) = self.enabled.lock() {
                 *g = false;
             }
@@ -1786,6 +1787,14 @@ impl FullDesktopRuntime {
             }
             if let Ok(mut g) = self.software_locked.lock() {
                 *g = false;
+            }
+            if !was_enabled {
+                return json!({
+                    "ok": true,
+                    "enabled": false,
+                    "interactive": false,
+                    "status": self.status("disabled"),
+                });
             }
             let _ = crate::win32_wallpaper::set_desktop_icons_visible_win32(true);
             if let Some(main_win) = app.get_webview_window("main")

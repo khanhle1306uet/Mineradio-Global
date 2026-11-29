@@ -464,15 +464,55 @@ pub fn restore_main_window_from_tray(app: &AppHandle) {
 
 pub fn request_app_quit(app: &AppHandle) {
     let state = app.state::<std::sync::Arc<DesktopState>>();
-    state.quitting.store(true, Ordering::SeqCst);
+    trigger_main_window_close(app, &state, Some(CloseBehavior::Exit));
+}
+
+pub fn trigger_main_window_close(
+    app: &AppHandle,
+    state: &std::sync::Arc<DesktopState>,
+    behavior_override: Option<CloseBehavior>,
+) {
+    if state.quitting.load(Ordering::SeqCst) {
+        return;
+    }
+    if state.closing_in_flight.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(next_behavior) = behavior_override
+        && let Ok(mut guard) = state.close_behavior.lock()
+    {
+        *guard = next_behavior;
+    }
+    let behavior = behavior_override.unwrap_or_else(|| {
+        state
+            .close_behavior
+            .lock()
+            .map(|g| *g)
+            .unwrap_or(CloseBehavior::Exit)
+    });
     let app_clone = app.clone();
     tauri::async_runtime::spawn(async move {
-        let st = app_clone.state::<std::sync::Arc<DesktopState>>();
-        flush_fx_autosave_before_close(&app_clone, &st, "app-quit").await;
-        let _ = st.wallpaper_runtime.stop("", &app_clone).await;
-        let _ = st.full_desktop.disable(&app_clone, "app-quit").await;
-        st.desktop_lyrics.close(&app_clone);
-        app_clone.exit(0);
+        let st_inner = app_clone.state::<std::sync::Arc<DesktopState>>();
+        flush_fx_autosave_before_close(&app_clone, &st_inner, "main-close").await;
+        if behavior == CloseBehavior::Tray {
+            let _ = setup_tray_icon(&app_clone);
+            if let Some(w) = app_clone.get_webview_window("main") {
+                let _ = w.hide();
+                emit_window_state(&w, &st_inner);
+            }
+            st_inner.closing_in_flight.store(false, Ordering::SeqCst);
+        } else {
+            st_inner.quitting.store(true, Ordering::SeqCst);
+            let _ = st_inner.wallpaper_runtime.stop("", &app_clone).await;
+            let _ = st_inner
+                .full_desktop
+                .disable(&app_clone, "main-close")
+                .await;
+            st_inner.desktop_lyrics.close(&app_clone);
+            app_clone.exit(0);
+            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+            std::process::exit(0);
+        }
     });
 }
 
@@ -495,7 +535,7 @@ pub async fn flush_fx_autosave_before_close(app: &AppHandle, state: &DesktopStat
     );
     let notified = state.fx_flush_notify.notified();
     let _ = win.eval(&script);
-    let _ = tokio::time::timeout(std::time::Duration::from_millis(650), notified).await;
+    let _ = tokio::time::timeout(std::time::Duration::from_millis(450), notified).await;
 }
 
 #[tauri::command]
@@ -565,12 +605,12 @@ pub async fn desktop_window_restore(
 }
 
 #[tauri::command]
-pub fn desktop_window_toggle_maximize(
+pub async fn desktop_window_toggle_maximize(
     window: WebviewWindow,
     state: State<'_, std::sync::Arc<DesktopState>>,
-) -> Value {
+) -> Result<Value, String> {
     if !state.is_trusted_main_window(&window) {
-        return json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" });
+        return Ok(json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" }));
     }
     if state
         .full_desktop
@@ -579,19 +619,21 @@ pub fn desktop_window_toggle_maximize(
         .and_then(Value::as_bool)
         == Some(true)
     {
-        return serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null);
+        return Ok(
+            serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null)
+        );
     }
     toggle_window_fullscreen(&window, &state);
-    serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null)
+    Ok(serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null))
 }
 
 #[tauri::command]
-pub fn desktop_window_toggle_fullscreen(
+pub async fn desktop_window_toggle_fullscreen(
     window: WebviewWindow,
     state: State<'_, std::sync::Arc<DesktopState>>,
-) -> Value {
+) -> Result<Value, String> {
     if !state.is_trusted_main_window(&window) {
-        return json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" });
+        return Ok(json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" }));
     }
     if state
         .full_desktop
@@ -600,19 +642,21 @@ pub fn desktop_window_toggle_fullscreen(
         .and_then(Value::as_bool)
         == Some(true)
     {
-        return serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null);
+        return Ok(
+            serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null)
+        );
     }
     toggle_window_fullscreen(&window, &state);
-    serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null)
+    Ok(serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null))
 }
 
 #[tauri::command]
-pub fn desktop_window_exit_fullscreen_windowed(
+pub async fn desktop_window_exit_fullscreen_windowed(
     window: WebviewWindow,
     state: State<'_, std::sync::Arc<DesktopState>>,
-) -> Value {
+) -> Result<Value, String> {
     if !state.is_trusted_main_window(&window) {
-        return json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" });
+        return Ok(json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" }));
     }
     if state
         .full_desktop
@@ -621,10 +665,12 @@ pub fn desktop_window_exit_fullscreen_windowed(
         .and_then(Value::as_bool)
         == Some(true)
     {
-        return serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null);
+        return Ok(
+            serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null)
+        );
     }
     exit_fullscreen_to_window(&window, &state);
-    serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null)
+    Ok(serde_json::to_value(collect_window_state(&window, &state)).unwrap_or(Value::Null))
 }
 
 #[tauri::command]
@@ -639,22 +685,22 @@ pub fn desktop_window_get_state(
 }
 
 #[tauri::command]
-pub fn desktop_window_close(
+pub async fn desktop_window_close(
     window: WebviewWindow,
+    app: AppHandle,
     state: State<'_, std::sync::Arc<DesktopState>>,
     behavior: Option<String>,
-) -> Value {
+) -> Result<Value, String> {
     if !state.is_trusted_main_window(&window) {
-        return json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" });
+        return Ok(json!({ "ok": false, "error": "UNTRUSTED_IPC_SENDER" }));
     }
-    if let Some(ref b) = behavior
-        && !b.trim().is_empty()
-        && let Ok(mut guard) = state.close_behavior.lock()
-    {
-        *guard = CloseBehavior::parse(Some(b));
-    }
-    let _ = window.close();
-    Value::Null
+    let parsed_override = behavior
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| CloseBehavior::parse(Some(s)));
+    trigger_main_window_close(&app, &state, parsed_override);
+    Ok(json!({ "ok": true }))
 }
 
 #[tauri::command]

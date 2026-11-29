@@ -2,6 +2,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::http::StatusCode;
@@ -11,7 +12,8 @@ use crate::beatmap_cache::{beat_cache_root_info, read_beatmap_cache, write_beatm
 use crate::bundle::get_index_module_bundle;
 use crate::hls::{
     build_hls_ffmpeg_args, get_cached_hls_audio, is_hls_stream_request,
-    rewrite_hls_manifest_for_proxy, send_audio_buffer, set_cached_hls_audio,
+    rewrite_hls_manifest_for_proxy, rewrite_hls_manifest_for_session, send_audio_buffer,
+    set_cached_hls_audio,
 };
 use crate::http_util::{
     format_lyric_contract, interleave_unique_tracks, js_math_round, parse_provider_prefixed_id,
@@ -24,7 +26,7 @@ use crate::ssrf::{
     audio_content_type_for_url, audio_proxy_headers_for, cover_proxy_headers_for,
     is_private_ipv4_octets, is_private_or_local_ip, is_safe_public_http_url,
 };
-use crate::state::{AppState, ServerConfig};
+use crate::state::{AppState, HlsProxySession, ServerConfig};
 use crate::static_files::{mime_type_for_path, serve_static_request};
 use crate::weather::{
     WeatherParams, build_weather_mood, diversify_weather_songs, fallback_weather_for_radio,
@@ -371,9 +373,12 @@ async fn hls_manifest_rewrite_range_and_lru_cache() {
         ""
     ));
 
-    let args = build_hls_ffmpeg_args("http://127.0.0.1:9999/hls?token=t&u=x");
+    let args = build_hls_ffmpeg_args("http://127.0.0.1:9999/hls/t/0.m3u8");
     assert!(args.contains(&"libmp3lame".to_string()));
     assert!(args.contains(&"pipe:1".to_string()));
+    assert!(args.contains(&"-allowed_extensions".to_string()));
+    assert!(args.contains(&"ALL".to_string()));
+    assert!(args.contains(&"http,tcp,crypto,data".to_string()));
 
     let manifest = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\nseg0.ts\n";
     let rewritten = rewrite_hls_manifest_for_proxy(
@@ -385,6 +390,35 @@ async fn hls_manifest_rewrite_range_and_lru_cache() {
     .expect("rewrite valid manifest");
     assert!(rewritten.contains("http://127.0.0.1:5000/hls?token=tok&u="));
 
+    let sc_session = Arc::new(std::sync::Mutex::new(HlsProxySession::default()));
+    let sc_manifest = "#EXTM3U\n#EXT-X-MAP:URI=\"https://playback.media-streaming.soundcloud.cloud/abc/init.mp4?expires=999&Key-Pair-Id=K1\"\nhttps://playback.media-streaming.soundcloud.cloud/abc/data000.m4s?expires=999&Key-Pair-Id=K1\n";
+    let sc_rewritten = rewrite_hls_manifest_for_session(
+        sc_manifest,
+        "https://playback.media-streaming.soundcloud.cloud/abc/playlist.m3u8",
+        "http://127.0.0.1:5000",
+        "tok",
+        &sc_session,
+    )
+    .expect("rewrite SoundCloud fMP4 manifest");
+    assert!(sc_rewritten.contains("URI=\"http://127.0.0.1:5000/hls/tok/0.mp4\""));
+    assert!(sc_rewritten.contains("http://127.0.0.1:5000/hls/tok/1.m4s"));
+    assert!(!sc_rewritten.contains("Key-Pair-Id"));
+    {
+        let guard = sc_session.lock().expect("lock session");
+        assert_eq!(
+            guard.url_map.get("0.mp4").map(String::as_str),
+            Some(
+                "https://playback.media-streaming.soundcloud.cloud/abc/init.mp4?expires=999&Key-Pair-Id=K1"
+            )
+        );
+        assert_eq!(
+            guard.url_map.get("1.m4s").map(String::as_str),
+            Some(
+                "https://playback.media-streaming.soundcloud.cloud/abc/data000.m4s?expires=999&Key-Pair-Id=K1"
+            )
+        );
+    }
+
     let unsafe_manifest = "#EXTM3U\nhttp://127.0.0.1/secret.ts\n";
     let err = rewrite_hls_manifest_for_proxy(
         unsafe_manifest,
@@ -394,6 +428,16 @@ async fn hls_manifest_rewrite_range_and_lru_cache() {
     )
     .expect_err("must block loopback segment");
     assert_eq!(err.code, "SSRF_BLOCKED");
+
+    let err_sess = rewrite_hls_manifest_for_session(
+        unsafe_manifest,
+        "https://cdn.example.com/hls/master.m3u8",
+        "http://127.0.0.1:5000",
+        "tok",
+        &sc_session,
+    )
+    .expect_err("must block loopback segment in session");
+    assert_eq!(err_sess.code, "SSRF_BLOCKED");
 
     let payload = b"0123456789";
     let full = send_audio_buffer(payload, "audio/mpeg", None);

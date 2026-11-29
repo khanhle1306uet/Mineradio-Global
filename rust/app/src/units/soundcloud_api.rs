@@ -70,7 +70,14 @@ pub async fn handle(route: &str, _params: HashMap<String, String>, req: Request)
             }
         }
         "/api/soundcloud/song/url" => {
-            let id = query_non_empty(&params, &["id", "url"]);
+            let raw_id = query_non_empty(&params, &["id", "url"]);
+            let trimmed_id = raw_id.trim();
+            let id =
+                if trimmed_id.len() > 11 && trimmed_id[..11].eq_ignore_ascii_case("soundcloud:") {
+                    trimmed_id[11..].trim()
+                } else {
+                    trimmed_id
+                };
             if id.is_empty() {
                 return send_json_value(
                     StatusCode::BAD_REQUEST,

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{Query, State};
+use axum::extract::{Path as AxumPath, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use axum::routing::get;
@@ -291,41 +291,118 @@ fn uri_attr_re() -> Regex {
     Regex::new(r#"(?i)URI="([^"]+)""#).expect("valid URI attr regex")
 }
 
-pub fn rewrite_hls_manifest_for_proxy(
-    manifest_text: &str,
-    base_url: &str,
+fn infer_safe_hls_ext(
+    resolved_url: &str,
+    is_manifest: bool,
+    is_key: bool,
+    manifest_has_fmp4: bool,
+) -> &'static str {
+    if is_manifest {
+        return "m3u8";
+    }
+    if is_key {
+        return "key";
+    }
+    if let Ok(u) = Url::parse(resolved_url)
+        && let Some(last_seg) = u.path().rsplit('/').next()
+        && let Some((_, raw_ext)) = last_seg.rsplit_once('.')
+    {
+        match raw_ext.to_ascii_lowercase().as_str() {
+            "m3u8" => return "m3u8",
+            "m4s" => return "m4s",
+            "mp4" => return "mp4",
+            "m4a" => return "m4a",
+            "m4v" => return "m4v",
+            "ts" => return "ts",
+            "aac" => return "aac",
+            "mp3" => return "mp3",
+            "ogg" => return "ogg",
+            "oga" => return "oga",
+            "ogv" => return "ogv",
+            "flac" => return "flac",
+            "wav" => return "wav",
+            "cmfa" => return "cmfa",
+            "cmfv" => return "cmfv",
+            "fmp4" => return "fmp4",
+            "ac3" => return "ac3",
+            "eac3" => return "eac3",
+            "ec3" => return "ec3",
+            "mpeg" => return "mpeg",
+            "mpg" => return "mpg",
+            "mov" => return "mov",
+            "mkv" => return "mkv",
+            "vtt" => return "vtt",
+            "webvtt" => return "webvtt",
+            // FFmpeg 8 default allowed_segment_extensions includes ogg, not opus/webm.
+            "opus" | "webm" => return "ogg",
+            _ => {}
+        }
+    }
+    if manifest_has_fmp4 { "m4s" } else { "ts" }
+}
+
+fn register_hls_session_url(
+    session: &Arc<Mutex<HlsProxySession>>,
     proxy_origin: &str,
     token: &str,
+    resolved_url: &str,
+    ext: &str,
 ) -> Result<String, HlsError> {
+    let mut guard = session.lock().map_err(|_| HlsError {
+        code: "LOCK_POISONED",
+        status_code: 500,
+        message: "HLS session lock poisoned".to_string(),
+    })?;
+    let id = guard.next_id;
+    guard.next_id = guard.next_id.saturating_add(1);
+    let safe_ext = if ext.is_empty() { "ts" } else { ext };
+    let seg_key = format!("{id}.{safe_ext}");
+    guard
+        .url_map
+        .insert(seg_key.clone(), resolved_url.to_string());
+    let clean_origin = proxy_origin.trim_end_matches('/');
+    let enc_token = url::form_urlencoded::byte_serialize(token.as_bytes()).collect::<String>();
+    Ok(format!("{clean_origin}/hls/{enc_token}/{seg_key}"))
+}
+
+fn rewrite_hls_manifest_with_mapper<F>(
+    manifest_text: &str,
+    base_url: &str,
+    mut map_uri: F,
+) -> Result<String, HlsError>
+where
+    F: FnMut(&str, bool, bool) -> Result<String, HlsError>,
+{
     let parsed_base = Url::parse(base_url).map_err(|_| HlsError {
         code: "SSRF_BLOCKED",
         status_code: 403,
         message: "BLOCKED_UNSAFE_HLS_MANIFEST_URI".to_string(),
     })?;
-    let rewrite_uri = |raw_uri: &str| -> Result<String, HlsError> {
-        let resolved = parsed_base
-            .join(raw_uri)
-            .map(|u| u.to_string())
-            .map_err(|_| HlsError {
-                code: "SSRF_BLOCKED",
-                status_code: 403,
-                message: "BLOCKED_UNSAFE_HLS_MANIFEST_URI".to_string(),
-            })?;
-        if !is_safe_public_http_url(&resolved) {
-            return Err(HlsError {
-                code: "SSRF_BLOCKED",
-                status_code: 403,
-                message: "BLOCKED_UNSAFE_HLS_MANIFEST_URI".to_string(),
-            });
-        }
-        let enc_token = url::form_urlencoded::byte_serialize(token.as_bytes()).collect::<String>();
-        let enc_url = url::form_urlencoded::byte_serialize(resolved.as_bytes()).collect::<String>();
-        Ok(format!("{proxy_origin}/hls?token={enc_token}&u={enc_url}"))
-    };
+    let mut validate_and_map =
+        |raw_uri: &str, is_manifest: bool, is_key: bool| -> Result<String, HlsError> {
+            let resolved = parsed_base
+                .join(raw_uri)
+                .map(|u| u.to_string())
+                .map_err(|_| HlsError {
+                    code: "SSRF_BLOCKED",
+                    status_code: 403,
+                    message: "BLOCKED_UNSAFE_HLS_MANIFEST_URI".to_string(),
+                })?;
+            if !is_safe_public_http_url(&resolved) {
+                return Err(HlsError {
+                    code: "SSRF_BLOCKED",
+                    status_code: 403,
+                    message: "BLOCKED_UNSAFE_HLS_MANIFEST_URI".to_string(),
+                });
+            }
+            map_uri(&resolved, is_manifest, is_key)
+        };
 
     let tag_re = hls_tag_uri_re();
     let attr_re = uri_attr_re();
+    let m3u8_re = Regex::new(r"(?i)\.m3u8(?:$|[?#])").expect("valid m3u8 regex");
     let mut out_lines = Vec::new();
+    let mut next_line_is_manifest = false;
     for raw_line in manifest_text.split('\n').map(|s| s.trim_end_matches('\r')) {
         let trimmed = raw_line.trim();
         if trimmed.is_empty() {
@@ -333,14 +410,31 @@ pub fn rewrite_hls_manifest_for_proxy(
             continue;
         }
         if !trimmed.starts_with('#') {
-            out_lines.push(rewrite_uri(trimmed)?);
+            let is_manifest = next_line_is_manifest || m3u8_re.is_match(trimmed);
+            next_line_is_manifest = false;
+            out_lines.push(validate_and_map(trimmed, is_manifest, false)?);
             continue;
         }
+        if trimmed
+            .to_ascii_uppercase()
+            .starts_with("#EXT-X-STREAM-INF")
+        {
+            next_line_is_manifest = true;
+            out_lines.push(raw_line.to_string());
+            continue;
+        }
+        next_line_is_manifest = false;
         if tag_re.is_match(trimmed) {
+            let upper = trimmed.to_ascii_uppercase();
+            let is_key_tag =
+                upper.starts_with("#EXT-X-KEY") || upper.starts_with("#EXT-X-SESSION-KEY");
+            let is_manifest_tag =
+                upper.starts_with("#EXT-X-MEDIA") || upper.starts_with("#EXT-X-I-FRAME-STREAM-INF");
             let mut err_opt: Option<HlsError> = None;
             let rewritten = attr_re.replace_all(trimmed, |caps: &regex::Captures| {
                 let uri_val = caps.get(1).map(|m| m.as_str().trim()).unwrap_or("");
-                match rewrite_uri(uri_val) {
+                let is_m = is_manifest_tag || (!is_key_tag && m3u8_re.is_match(uri_val));
+                match validate_and_map(uri_val, is_m, is_key_tag) {
                     Ok(u) => format!(r#"URI="{u}""#),
                     Err(e) => {
                         err_opt = Some(e);
@@ -357,6 +451,33 @@ pub fn rewrite_hls_manifest_for_proxy(
         out_lines.push(raw_line.to_string());
     }
     Ok(out_lines.join("\n"))
+}
+
+pub fn rewrite_hls_manifest_for_proxy(
+    manifest_text: &str,
+    base_url: &str,
+    proxy_origin: &str,
+    token: &str,
+) -> Result<String, HlsError> {
+    let enc_token = url::form_urlencoded::byte_serialize(token.as_bytes()).collect::<String>();
+    rewrite_hls_manifest_with_mapper(manifest_text, base_url, |resolved, _, _| {
+        let enc_url = url::form_urlencoded::byte_serialize(resolved.as_bytes()).collect::<String>();
+        Ok(format!("{proxy_origin}/hls?token={enc_token}&u={enc_url}"))
+    })
+}
+
+pub fn rewrite_hls_manifest_for_session(
+    manifest_text: &str,
+    base_url: &str,
+    proxy_origin: &str,
+    token: &str,
+    session: &Arc<Mutex<HlsProxySession>>,
+) -> Result<String, HlsError> {
+    let manifest_has_fmp4 = manifest_text.to_ascii_uppercase().contains("#EXT-X-MAP");
+    rewrite_hls_manifest_with_mapper(manifest_text, base_url, |resolved, is_manifest, is_key| {
+        let ext = infer_safe_hls_ext(resolved, is_manifest, is_key, manifest_has_fmp4);
+        register_hls_session_url(session, proxy_origin, token, resolved, ext)
+    })
 }
 
 async fn read_bounded_text_response(
@@ -511,6 +632,7 @@ async fn ensure_hls_safe_proxy_server(state: &Arc<AppState>) -> Result<String, H
             let origin = format!("http://127.0.0.1:{}", addr.port());
             let app = Router::new()
                 .route("/hls", get(hls_proxy_handler))
+                .route("/hls/{token}/{seg}", get(hls_proxy_path_handler))
                 .with_state(state_clone);
             tokio::spawn(async move {
                 let _ = axum::serve(listener, app).await;
@@ -539,6 +661,37 @@ fn record_session_blocked(session: &Arc<Mutex<HlsProxySession>>, msg: &str) {
     }
 }
 
+async fn hls_proxy_path_handler(
+    State(state): State<Arc<AppState>>,
+    AxumPath((token, seg)): AxumPath<(String, String)>,
+) -> Response {
+    let session_opt = state
+        .hls_sessions
+        .lock()
+        .ok()
+        .and_then(|map| map.get(token.as_str()).cloned());
+    let Some(session) = session_opt else {
+        return plain_response(
+            StatusCode::FORBIDDEN,
+            "text/plain; charset=utf-8",
+            Body::from("Forbidden"),
+        );
+    };
+    let target_url = session
+        .lock()
+        .ok()
+        .and_then(|guard| guard.url_map.get(seg.as_str()).cloned())
+        .unwrap_or_default();
+    if target_url.is_empty() {
+        return plain_response(
+            StatusCode::FORBIDDEN,
+            "text/plain; charset=utf-8",
+            Body::from("Forbidden"),
+        );
+    }
+    serve_hls_proxy_target(state, session, &token, &target_url).await
+}
+
 async fn hls_proxy_handler(
     State(state): State<Arc<AppState>>,
     Query(params): Query<HashMap<String, String>>,
@@ -564,7 +717,15 @@ async fn hls_proxy_handler(
             Body::from("Forbidden"),
         );
     }
+    serve_hls_proxy_target(state, session, token, target_url).await
+}
 
+async fn serve_hls_proxy_target(
+    state: Arc<AppState>,
+    session: Arc<Mutex<HlsProxySession>>,
+    token: &str,
+    target_url: &str,
+) -> Response {
     let (resp, final_url) = match fetch_safe_redirect_url(
         &state.http_no_redirect,
         target_url,
@@ -620,7 +781,13 @@ async fn hls_proxy_handler(
             let st = StatusCode::from_u16(e.status_code).unwrap_or(StatusCode::BAD_GATEWAY);
             return plain_response(st, "text/plain; charset=utf-8", Body::from(e.message));
         }
-        return match rewrite_hls_manifest_for_proxy(&text, &final_url, &proxy_origin, token) {
+        return match rewrite_hls_manifest_for_session(
+            &text,
+            &final_url,
+            &proxy_origin,
+            token,
+            &session,
+        ) {
             Ok(rewritten) => plain_response(
                 StatusCode::OK,
                 "application/vnd.apple.mpegurl",
@@ -696,7 +863,13 @@ async fn hls_proxy_handler(
             let st = StatusCode::from_u16(e.status_code).unwrap_or(StatusCode::BAD_GATEWAY);
             return plain_response(st, "text/plain; charset=utf-8", Body::from(e.message));
         }
-        return match rewrite_hls_manifest_for_proxy(&full_text, &final_url, &proxy_origin, token) {
+        return match rewrite_hls_manifest_for_session(
+            &full_text,
+            &final_url,
+            &proxy_origin,
+            token,
+            &session,
+        ) {
             Ok(rewritten) => plain_response(
                 StatusCode::OK,
                 "application/vnd.apple.mpegurl",
@@ -746,13 +919,28 @@ fn tokio_stream_wrapper(
     futures::stream::poll_fn(move |cx| rx.poll_recv(cx))
 }
 
+fn spawn_hls_ffmpeg_child(
+    ffmpeg_bin: &str,
+    args: &[String],
+) -> std::io::Result<tokio::process::Child> {
+    let mut cmd = Command::new(ffmpeg_bin);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    cmd.spawn()
+}
+
 pub fn build_hls_ffmpeg_args(manifest_url: &str) -> Vec<String> {
     [
         "-hide_banner",
         "-loglevel",
         "error",
         "-protocol_whitelist",
-        "http,tcp",
+        "http,tcp,crypto,data",
         "-rw_timeout",
         "15000000",
         "-reconnect",
@@ -761,6 +949,8 @@ pub fn build_hls_ffmpeg_args(manifest_url: &str) -> Vec<String> {
         "1",
         "-reconnect_delay_max",
         "2",
+        "-allowed_extensions",
+        "ALL",
         "-i",
         manifest_url,
         "-vn",
@@ -789,13 +979,11 @@ async fn create_hls_proxy_session_url(
     hasher.update(final_manifest_url.as_bytes());
     let token = hex::encode(&hasher.finalize()[..16]);
     let session = Arc::new(Mutex::new(HlsProxySession::default()));
+    let local_manifest_url =
+        register_hls_session_url(&session, &proxy_origin, &token, final_manifest_url, "m3u8")?;
     if let Ok(mut guard) = state.hls_sessions.lock() {
         guard.insert(token.clone(), Arc::clone(&session));
     }
-    let enc_token = url::form_urlencoded::byte_serialize(token.as_bytes()).collect::<String>();
-    let enc_url =
-        url::form_urlencoded::byte_serialize(final_manifest_url.as_bytes()).collect::<String>();
-    let local_manifest_url = format!("{proxy_origin}/hls?token={enc_token}&u={enc_url}");
     Ok((token, session, local_manifest_url))
 }
 
@@ -879,21 +1067,14 @@ async fn run_transcode_hls_to_buffer_inner(
         resolve_ffmpeg_binary(state.config.ffmpeg_path.as_deref(), &state.config.root_dir);
     let args = build_hls_ffmpeg_args(&local_manifest_url);
 
-    let mut child = Command::new(&ffmpeg_bin)
-        .args(&args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|e| {
-            remove_hls_session(state, &token);
-            HlsError {
-                code: "HLS_FFMPEG_UNAVAILABLE",
-                status_code: 502,
-                message: e.to_string(),
-            }
-        })?;
+    let mut child = spawn_hls_ffmpeg_child(&ffmpeg_bin, &args).map_err(|e| {
+        remove_hls_session(state, &token);
+        HlsError {
+            code: "HLS_FFMPEG_UNAVAILABLE",
+            status_code: 502,
+            message: e.to_string(),
+        }
+    })?;
 
     let mut stdout = child.stdout.take().ok_or_else(|| HlsError {
         code: "HLS_FFMPEG_PIPE_MISSING",
@@ -1074,14 +1255,7 @@ pub async fn stream_hls_via_ffmpeg(
     let ffmpeg_bin =
         resolve_ffmpeg_binary(state.config.ffmpeg_path.as_deref(), &state.config.root_dir);
     let args = build_hls_ffmpeg_args(&local_manifest_url);
-    let mut child = match Command::new(&ffmpeg_bin)
-        .args(&args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-    {
+    let mut child = match spawn_hls_ffmpeg_child(&ffmpeg_bin, &args) {
         Ok(c) => c,
         Err(_) => {
             remove_hls_session(&state, &token);

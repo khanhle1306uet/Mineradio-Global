@@ -1587,8 +1587,16 @@ function toggleFullscreen() {
       if (action === 'minimize') animateDesktopWindowMinimize(api, e);
       if (action === 'maximize') toggleFullscreen();
       if (action === 'close') {
-        saveLastPlaybackSnapshot(true, 'window-close');
-        api.close(closeBehaviorPreference);
+        try {
+          if (typeof saveLastPlaybackSnapshot === 'function') {
+            saveLastPlaybackSnapshot(true, 'window-close');
+          }
+        } catch (_) {}
+        if (typeof api.close === 'function') {
+          Promise.resolve(api.close(closeBehaviorPreference)).catch(function (err) {
+            console.warn('[DesktopWindowClose]', err);
+          });
+        }
       }
     });
   });
