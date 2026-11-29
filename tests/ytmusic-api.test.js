@@ -646,6 +646,10 @@ async function run() {
   ];
 
   for (const [name, fn] of tests) {
+    if (name === 'liveIntegration' && process.env.MINERADIO_SKIP_LIVE_TESTS === '1') {
+      console.log('SKIP: liveIntegration (MINERADIO_SKIP_LIVE_TESTS=1)');
+      continue;
+    }
     await fn();
     console.log(`PASS: ${name}`);
   }

@@ -7,7 +7,9 @@ use tauri::{
     WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
-use crate::state::{DesktopState, now_millis};
+use crate::state::DesktopState;
+#[cfg(windows)]
+use crate::state::now_millis;
 use crate::window_manager::build_bridge_script;
 
 #[derive(Debug, Clone, Copy)]

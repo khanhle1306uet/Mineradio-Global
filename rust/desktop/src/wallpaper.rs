@@ -7,7 +7,9 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
+#[cfg(windows)]
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_shell::ShellExt;
 use tokio::sync::Mutex as AsyncMutex;
@@ -2244,11 +2246,8 @@ pub fn mineradio_wallpaper_engine_visual_settings(
     state: State<'_, Arc<DesktopState>>,
     #[allow(unused_variables)] payload: Option<Value>,
 ) {
-    if !state.is_trusted_main_window(&window) {
-        return;
-    }
     #[cfg(windows)]
-    {
+    if state.is_trusted_main_window(&window) {
         let p = payload.unwrap_or_else(|| json!({}));
         let opacity = p.get("opacity").and_then(Value::as_f64).unwrap_or(1.0);
         if opacity.is_finite()
@@ -2260,6 +2259,8 @@ pub fn mineradio_wallpaper_engine_visual_settings(
             let _ = crate::win32_wallpaper::update_dwm_thumbnail(thumb, (0, 0, w, h), op_u8, true);
         }
     }
+    #[cfg(not(windows))]
+    let _ = (window, state, payload);
 }
 
 #[tauri::command]
@@ -2268,11 +2269,8 @@ pub fn mineradio_wallpaper_engine_pointer_activity(
     state: State<'_, Arc<DesktopState>>,
     #[allow(unused_variables)] payload: Option<Value>,
 ) {
-    if !state.is_trusted_main_window(&window) {
-        return;
-    }
     #[cfg(windows)]
-    {
+    if state.is_trusted_main_window(&window) {
         let p = payload.unwrap_or_else(|| json!({}));
         if let (Some(xu), Some(yu)) = (
             p.get("xUnit").and_then(Value::as_u64),
@@ -2285,6 +2283,8 @@ pub fn mineradio_wallpaper_engine_pointer_activity(
             crate::win32_wallpaper::forward_pointer_to_hwnd(src, xu as u32, yu as u32);
         }
     }
+    #[cfg(not(windows))]
+    let _ = (window, state, payload);
 }
 
 #[tauri::command]
@@ -2425,11 +2425,8 @@ pub fn mineradio_full_desktop_icon_shields(
     state: State<'_, Arc<DesktopState>>,
     #[allow(unused_variables)] payload: Option<Value>,
 ) {
-    if !state.is_trusted_main_window(&window) {
-        return;
-    }
     #[cfg(windows)]
-    {
+    if state.is_trusted_main_window(&window) {
         let p = payload.unwrap_or_else(|| json!({}));
         let active = p.get("enabled").and_then(Value::as_bool) == Some(true)
             && p.get("interactive").and_then(Value::as_bool) == Some(true);
@@ -2457,6 +2454,8 @@ pub fn mineradio_full_desktop_icon_shields(
             let _ = crate::win32_wallpaper::apply_icon_shield_region(hwnd, &rects_vec);
         }
     }
+    #[cfg(not(windows))]
+    let _ = (window, state, payload);
 }
 
 #[tauri::command]
@@ -2581,11 +2580,8 @@ pub fn mineradio_full_desktop_pointer_route(
     state: State<'_, Arc<DesktopState>>,
     #[allow(unused_variables)] payload: Option<Value>,
 ) {
-    if !state.is_trusted_main_window(&window) {
-        return;
-    }
     #[cfg(windows)]
-    {
+    if state.is_trusted_main_window(&window) {
         let status = state.full_desktop.status("pointer-route");
         if status.get("enabled").and_then(Value::as_bool) == Some(true)
             && status
@@ -2599,4 +2595,6 @@ pub fn mineradio_full_desktop_pointer_route(
             let _ = window.set_ignore_cursor_events(!over_ui);
         }
     }
+    #[cfg(not(windows))]
+    let _ = (window, state, payload);
 }

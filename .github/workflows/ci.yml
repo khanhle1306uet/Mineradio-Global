@@ -37,9 +37,12 @@ jobs:
       - name: Run Mineradio quick-check suite
         env:
           MINERADIO_QUICK_CHECK_NO_PAUSE: "1"
+          MINERADIO_SKIP_LIVE_TESTS: "1"
         run: node scripts/quick-check.js
 
       - name: Run localization, i18n, and performance test suites
+        env:
+          MINERADIO_SKIP_LIVE_TESTS: "1"
         shell: pwsh
         run: |
           $suites = @(
