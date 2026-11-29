@@ -518,6 +518,306 @@
     return false;
   }
 
+  var LANG_CODE_BADGES = {
+    auto: 'AUTO',
+    vi: 'VI',
+    en: 'EN',
+    ja: 'JA',
+    ko: 'KO',
+    zh: 'ZH',
+    es: 'ES'
+  };
+  var activeLangDropdown = null;
+  var langDropdownGlobalBound = false;
+
+  function createSvgEl(doc, tag, attrs) {
+    var node = doc.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      for (var key in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+          node.setAttribute(key, attrs[key]);
+        }
+      }
+    }
+    return node;
+  }
+
+  function closeActiveLangDropdown(restoreFocus) {
+    if (!activeLangDropdown) return;
+    var dd = activeLangDropdown;
+    activeLangDropdown = null;
+    dd.root.classList.remove('open');
+    dd.menu.classList.remove('open');
+    dd.trigger.setAttribute('aria-expanded', 'false');
+    dd.menu.setAttribute('aria-hidden', 'true');
+    if (restoreFocus && typeof dd.trigger.focus === 'function') {
+      dd.trigger.focus();
+    }
+  }
+
+  function positionLangDropdownMenu(dd) {
+    if (!dd || !dd.trigger || !dd.menu || typeof dd.trigger.getBoundingClientRect !== 'function') return;
+    var rect = dd.trigger.getBoundingClientRect();
+    var vw = win.innerWidth || 1280;
+    var vh = win.innerHeight || 720;
+    var menuW = Math.max(dd.menu.offsetWidth || 196, Math.round(rect.width), 196);
+    var menuH = dd.menu.offsetHeight || 260;
+    var left = rect.right - menuW;
+    if (left < 8) left = 8;
+    if (left + menuW > vw - 8) left = Math.max(8, vw - menuW - 8);
+    var spaceBelow = vh - rect.bottom - 10;
+    var spaceAbove = rect.top - 10;
+    var openUp = spaceBelow < menuH && spaceAbove > spaceBelow;
+    var top = openUp ? Math.max(8, rect.top - menuH - 6) : Math.min(vh - menuH - 8, rect.bottom + 6);
+    dd.menu.style.minWidth = Math.max(196, Math.round(rect.width)) + 'px';
+    dd.menu.style.left = Math.round(left) + 'px';
+    dd.menu.style.top = Math.round(top) + 'px';
+    dd.menu.classList.toggle('open-up', openUp);
+  }
+
+  function openLangDropdown(dd) {
+    if (!dd) return;
+    if (activeLangDropdown === dd) {
+      closeActiveLangDropdown(false);
+      return;
+    }
+    closeActiveLangDropdown(false);
+    activeLangDropdown = dd;
+    positionLangDropdownMenu(dd);
+    dd.root.classList.add('open');
+    dd.menu.classList.add('open');
+    dd.trigger.setAttribute('aria-expanded', 'true');
+    dd.menu.setAttribute('aria-hidden', 'false');
+  }
+
+  function bindGlobalLangDropdownEvents(doc) {
+    if (langDropdownGlobalBound || !doc || typeof doc.addEventListener !== 'function') return;
+    langDropdownGlobalBound = true;
+    doc.addEventListener('pointerdown', function (ev) {
+      if (!activeLangDropdown) return;
+      var target = ev.target;
+      if (target && (activeLangDropdown.root.contains(target) || activeLangDropdown.menu.contains(target))) return;
+      closeActiveLangDropdown(false);
+    }, true);
+    doc.addEventListener('keydown', function (ev) {
+      if (!activeLangDropdown) return;
+      var dd = activeLangDropdown;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeActiveLangDropdown(true);
+        return;
+      }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        var items = dd.optionButtons;
+        if (!items || !items.length) return;
+        var idx = -1;
+        for (var i = 0; i < items.length; i += 1) {
+          if (doc.activeElement === items[i]) { idx = i; break; }
+        }
+        if (idx === -1) {
+          for (var j = 0; j < items.length; j += 1) {
+            if (items[j].classList.contains('active')) { idx = j; break; }
+          }
+        }
+        var next = ev.key === 'ArrowDown'
+          ? (idx + 1) % items.length
+          : (idx <= 0 ? items.length - 1 : idx - 1);
+        if (typeof items[next].focus === 'function') items[next].focus();
+      }
+    });
+    if (typeof win.addEventListener === 'function') {
+      win.addEventListener('resize', function () {
+        if (activeLangDropdown) positionLangDropdownMenu(activeLangDropdown);
+      });
+      win.addEventListener('blur', function () {
+        closeActiveLangDropdown(false);
+      });
+    }
+    doc.addEventListener('scroll', function (ev) {
+      if (!activeLangDropdown) return;
+      if (ev.target && activeLangDropdown.menu.contains(ev.target)) return;
+      closeActiveLangDropdown(false);
+    }, true);
+  }
+
+  function ensureCustomLanguageDropdown(el, doc) {
+    if (!el || !doc || typeof doc.createElement !== 'function' || !el.parentNode || typeof el.parentNode.insertBefore !== 'function' || !doc.body) {
+      return null;
+    }
+    if (el.__langDropdown) return el.__langDropdown;
+
+    var variant = el.id === 'fx-lang-select' ? 'fx' : 'titlebar';
+    var root = doc.createElement('div');
+    root.className = 'lang-dropdown';
+    root.setAttribute('data-variant', variant);
+    root.setAttribute('data-i18n-skip', '1');
+
+    var trigger = doc.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'lang-dropdown-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (el.getAttribute('aria-label')) trigger.setAttribute('aria-label', el.getAttribute('aria-label'));
+    if (el.getAttribute('title')) trigger.setAttribute('title', el.getAttribute('title'));
+
+    var globeSvg = createSvgEl(doc, 'svg', {
+      class: 'lang-dropdown-globe',
+      width: '13',
+      height: '13',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.85',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true'
+    });
+    globeSvg.appendChild(createSvgEl(doc, 'circle', { cx: '12', cy: '12', r: '9.2' }));
+    globeSvg.appendChild(createSvgEl(doc, 'path', { d: 'M3.3 12h17.4' }));
+    globeSvg.appendChild(createSvgEl(doc, 'path', { d: 'M12 2.8a13.5 13.5 0 0 1 0 18.4 13.5 13.5 0 0 1 0-18.4z' }));
+
+    var currentSpan = doc.createElement('span');
+    currentSpan.className = 'lang-dropdown-current';
+
+    var chevronSvg = createSvgEl(doc, 'svg', {
+      class: 'lang-dropdown-chevron',
+      width: '12',
+      height: '12',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2.1',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true'
+    });
+    chevronSvg.appendChild(createSvgEl(doc, 'path', { d: 'm6 9 6 6 6-6' }));
+
+    trigger.appendChild(globeSvg);
+    trigger.appendChild(currentSpan);
+    trigger.appendChild(chevronSvg);
+    root.appendChild(trigger);
+
+    var menu = doc.createElement('div');
+    menu.className = 'lang-dropdown-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-hidden', 'true');
+    menu.setAttribute('data-variant', variant);
+    menu.setAttribute('data-i18n-skip', '1');
+
+    var dd = {
+      select: el,
+      root: root,
+      trigger: trigger,
+      currentSpan: currentSpan,
+      menu: menu,
+      optionButtons: []
+    };
+
+    var children = el.childNodes || [];
+    for (var i = 0; i < children.length; i += 1) {
+      var opt = children[i];
+      if (!opt || opt.nodeType !== 1 || String(opt.tagName || '').toUpperCase() !== 'OPTION') continue;
+      var val = opt.getAttribute('value') || opt.value || '';
+      var btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lang-dropdown-option';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('data-value', val);
+      btn.setAttribute('aria-selected', 'false');
+
+      var codeSpan = doc.createElement('span');
+      codeSpan.className = 'lang-dropdown-code';
+      codeSpan.textContent = LANG_CODE_BADGES[val] || String(val || '').toUpperCase();
+
+      var labelSpan = doc.createElement('span');
+      labelSpan.className = 'lang-dropdown-label';
+      labelSpan.textContent = opt.textContent || val;
+
+      var checkSvg = createSvgEl(doc, 'svg', {
+        class: 'lang-dropdown-check',
+        width: '13',
+        height: '13',
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '2.4',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      });
+      checkSvg.appendChild(createSvgEl(doc, 'path', { d: 'M20 6 9 17l-5-5' }));
+
+      btn.appendChild(codeSpan);
+      btn.appendChild(labelSpan);
+      btn.appendChild(checkSvg);
+      (function (optionValue) {
+        btn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          closeActiveLangDropdown(false);
+          setAppLanguage(optionValue);
+        });
+      })(val);
+
+      menu.appendChild(btn);
+      dd.optionButtons.push(btn);
+    }
+
+    trigger.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openLangDropdown(dd);
+    });
+    trigger.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        if (activeLangDropdown !== dd) openLangDropdown(dd);
+        if (dd.optionButtons.length && typeof dd.optionButtons[0].focus === 'function') {
+          dd.optionButtons[0].focus();
+        }
+      }
+    });
+
+    el.classList.add('lang-select-native');
+    el.setAttribute('tabindex', '-1');
+    el.setAttribute('aria-hidden', 'true');
+    el.parentNode.insertBefore(root, el);
+    doc.body.appendChild(menu);
+    bindGlobalLangDropdownEvents(doc);
+
+    el.__langDropdown = dd;
+    return dd;
+  }
+
+  function syncCustomLanguageDropdown(el, pref) {
+    var doc = el && el.ownerDocument ? el.ownerDocument : (typeof document !== 'undefined' ? document : null);
+    var dd = ensureCustomLanguageDropdown(el, doc);
+    if (!dd) return;
+    if (el.getAttribute('title')) dd.trigger.setAttribute('title', el.getAttribute('title'));
+    if (el.getAttribute('aria-label')) dd.trigger.setAttribute('aria-label', el.getAttribute('aria-label'));
+
+    var currentLabel = '';
+    for (var i = 0; i < dd.optionButtons.length; i += 1) {
+      var btn = dd.optionButtons[i];
+      var val = btn.getAttribute('data-value');
+      var label = t('lang.' + val);
+      var resolvedLabel = (label && label !== 'lang.' + val) ? label : (btn.querySelector('.lang-dropdown-label').textContent || val);
+      var labelEl = btn.querySelector('.lang-dropdown-label');
+      if (labelEl && labelEl.textContent !== resolvedLabel) {
+        labelEl.textContent = resolvedLabel;
+      }
+      var isActive = val === pref;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      if (isActive) currentLabel = resolvedLabel;
+    }
+    if (!currentLabel && dd.optionButtons.length) {
+      var firstLabel = dd.optionButtons[0].querySelector('.lang-dropdown-label');
+      currentLabel = firstLabel ? firstLabel.textContent : pref;
+    }
+    dd.currentSpan.textContent = currentLabel;
+  }
+
   function syncLanguageSelectElement(el, pref) {
     if (!el) return;
     if (el.childNodes && el.childNodes.length) {
@@ -540,6 +840,7 @@
         setAppLanguage(el.value);
       });
     }
+    syncCustomLanguageDropdown(el, pref);
   }
 
   function syncLanguageSelectors(doc) {
