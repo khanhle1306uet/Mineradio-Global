@@ -543,7 +543,10 @@ test('resolveSoundCloudUrl resolves track URLs and getSoundCloudPlaylist hydrate
   });
 });
 
-test('LIVE integration: extracts client_id, searches "Son Tung M-TP", resolves playable stream URL and verifies HTTP 200/206', async () => {
+test(
+  'LIVE integration: extracts client_id, searches "Son Tung M-TP", resolves playable stream URL and verifies HTTP 200/206',
+  { skip: process.env.MINERADIO_SKIP_LIVE_TESTS === '1' ? 'MINERADIO_SKIP_LIVE_TESTS=1' : false },
+  async () => {
   _test.resetCaches();
   const clientId = await getSoundCloudClientId(true);
   assert.match(clientId, /^[a-zA-Z0-9]{24,40}$/);

@@ -206,6 +206,9 @@ async function run() {
     assert(listenTotal.json.totalEntries >= 1);
     console.log('[OK] /api/update/latest & local /api/listen/report + /api/listen/total');
 
+    if (process.env.MINERADIO_SKIP_LIVE_TESTS === '1') {
+      console.log('[SKIP] Live provider integration assertions 4-12 (MINERADIO_SKIP_LIVE_TESTS=1)');
+    } else {
     // 4. Guest Discover Home (without login)
     const home = await fetchJson(`${ctx.baseUrl}/api/discover/home`, { timeoutMs: 30000 });
     assert.strictEqual(home.status, 200);
@@ -343,6 +346,7 @@ async function run() {
     assert(weather.json.weather && weather.json.radio && Array.isArray(weather.json.radio.songs), 'Expected weather radio payload');
     assert(!/[\u4e00-\u9fff]/.test(JSON.stringify(weather.json.radio.title + weather.json.radio.subtitle)), 'Weather radio text must not contain Chinese characters');
     console.log(`[OK] /api/weather/radio (${weather.json.radio.title}) returned ${weather.json.radio.songs.length} songs`);
+    }
 
     // 13. Extra SSRF edge cases + DNS rebinding + new backend routes
     for (const edgeUrl of ['http://0.0.0.0/', 'http://[::ffff:127.0.0.1]/', 'http://127.0.0.1.nip.io/secret']) {
@@ -362,12 +366,14 @@ async function run() {
     assert.strictEqual(myPodItems.json.itemType, 'radio');
     console.log('[OK] /api/podcast/my/items returned empty radio items contract');
 
-    const ytAlbum = await fetchJson(`${ctx.baseUrl}/api/album/detail?provider=ytmusic&id=MPREb_wu5shzfVUs3`, { timeoutMs: 25000 });
-    assert.strictEqual(ytAlbum.status, 200);
-    assert.strictEqual(ytAlbum.json.provider, 'ytmusic');
-    assert(ytAlbum.json.album && ytAlbum.json.album.id === 'MPREb_wu5shzfVUs3', 'Expected ytmusic album detail');
-    assert(Array.isArray(ytAlbum.json.songs) && ytAlbum.json.songs.length > 0, 'Expected ytmusic album songs');
-    console.log(`[OK] /api/album/detail?provider=ytmusic returned ${ytAlbum.json.songs.length} songs`);
+    if (process.env.MINERADIO_SKIP_LIVE_TESTS !== '1') {
+      const ytAlbum = await fetchJson(`${ctx.baseUrl}/api/album/detail?provider=ytmusic&id=MPREb_wu5shzfVUs3`, { timeoutMs: 25000 });
+      assert.strictEqual(ytAlbum.status, 200);
+      assert.strictEqual(ytAlbum.json.provider, 'ytmusic');
+      assert(ytAlbum.json.album && ytAlbum.json.album.id === 'MPREb_wu5shzfVUs3', 'Expected ytmusic album detail');
+      assert(Array.isArray(ytAlbum.json.songs) && ytAlbum.json.songs.length > 0, 'Expected ytmusic album songs');
+      console.log(`[OK] /api/album/detail?provider=ytmusic returned ${ytAlbum.json.songs.length} songs`);
+    }
   } finally {
     await stopTestServer(ctx);
   }

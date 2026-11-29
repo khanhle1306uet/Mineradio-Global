@@ -425,7 +425,11 @@ async function runLiveIntegrationTests() {
 
 async function main() {
   await runUnitTests();
-  await runLiveIntegrationTests();
+  if (process.env.MINERADIO_SKIP_LIVE_TESTS === '1') {
+    console.log('[SKIP] Live NCT/LRCLIB integration tests (MINERADIO_SKIP_LIVE_TESTS=1)');
+  } else {
+    await runLiveIntegrationTests();
+  }
   console.log('ALL TESTS PASSED');
 }
 
