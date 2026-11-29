@@ -739,7 +739,15 @@ async function runSecurityAndHlsUnitTests() {
         });
         req.on('error', reject);
       });
-      await new Promise((r) => setTimeout(r, 80));
+      const waitForCount = async (getter, targetCount = 1, timeoutMs = 2000) => {
+        const deadline = Date.now() + timeoutMs;
+        while (getter() < targetCount && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        await new Promise((r) => setTimeout(r, 50));
+      };
+
+      await waitForCount(() => streamAbortCancelCalls, 1);
       assert.strictEqual(streamAbortCancelCalls, 1, `Expected idempotent reader.cancel() === 1 on abort, got ${streamAbortCancelCalls}`);
 
       await new Promise((resolve) => {
@@ -751,7 +759,7 @@ async function runSecurityAndHlsUnitTests() {
         });
         req.on('error', () => resolve());
       });
-      await new Promise((r) => setTimeout(r, 80));
+      await waitForCount(() => streamErrorCancelCalls, 1);
       assert.strictEqual(streamErrorCancelCalls, 1, `Expected reader.cancel() === 1 on upstream error, got ${streamErrorCancelCalls}`);
       console.log('[OK] IPv4-compat/NAT64 SSRF, bounded HLS manifest, backpressure drain & idempotent reader.cancel() verified');
     } finally {
