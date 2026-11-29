@@ -234,8 +234,9 @@ function makeWindowController(records = []) {
 }
 
 async function main() {
-  const tempRoot = fs.realpathSync(os.tmpdir());
-  const temp = fs.realpathSync(fs.mkdtempSync(path.join(tempRoot, 'mineradio-we-runtime-')));
+  const realpath = fs.realpathSync.native || fs.realpathSync;
+  const tempRoot = realpath(os.tmpdir());
+  const temp = realpath(fs.mkdtempSync(path.join(tempRoot, 'mineradio-we-runtime-')));
   const steamLibrary = path.join(temp, 'SteamLibrary');
   const engineRoot = path.join(steamLibrary, 'steamapps', 'common', 'wallpaper_engine');
   const executable = path.join(engineRoot, 'wallpaper64.exe');

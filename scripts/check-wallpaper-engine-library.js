@@ -22,8 +22,9 @@ function writeProject(root, name, manifest, files) {
 }
 
 async function main() {
-  const tempRoot = fs.realpathSync(os.tmpdir());
-  const temp = fs.realpathSync(fs.mkdtempSync(path.join(tempRoot, 'mineradio-we-')));
+  const realpath = fs.realpathSync.native || fs.realpathSync;
+  const tempRoot = realpath(os.tmpdir());
+  const temp = realpath(fs.mkdtempSync(path.join(tempRoot, 'mineradio-we-')));
   const libraryRoot = path.join(temp, 'library');
   const userData = path.join(temp, 'user-data');
   fs.mkdirSync(libraryRoot, { recursive: true });
