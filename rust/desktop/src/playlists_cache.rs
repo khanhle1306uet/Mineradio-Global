@@ -10,7 +10,7 @@ use tauri_plugin_dialog::DialogExt;
 use tokio::sync::Mutex as AsyncMutex;
 
 use crate::state::{
-    APP_NAME, CacheSettings, DesktopState, LYRIC_CACHE_ENTRY_MAX_BYTES, LYRIC_CACHE_MAX_BYTES,
+    CacheSettings, DesktopState, LYRIC_CACHE_ENTRY_MAX_BYTES, LYRIC_CACHE_MAX_BYTES,
     LYRIC_CACHE_VERSION, atomic_write_bytes, ensure_cache_directories, now_millis,
     random_hex_token, write_cache_settings, write_current_fx_autosave_file,
 };
@@ -22,9 +22,20 @@ pub const MAX_TRACKS_PER_PLAYLIST: usize = 5000;
 pub const MAX_INDEX_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_TRACK_BYTES: usize = 48 * 1024;
 
-const ALLOWED_PROVIDERS: [&str; 5] = ["ytmusic", "soundcloud", "nct", "spotify", "local"];
+const ALLOWED_PROVIDERS: [&str; 10] = [
+    "ytmusic",
+    "soundcloud",
+    "nct",
+    "spotify",
+    "local",
+    "audius",
+    "deezer",
+    "jiosaavn",
+    "radio",
+    "radiobrowser",
+];
 
-const TRACK_FIELDS: [&str; 43] = [
+const TRACK_FIELDS: [&str; 50] = [
     "provider",
     "source",
     "type",
@@ -68,6 +79,13 @@ const TRACK_FIELDS: [&str; 43] = [
     "localKey",
     "localFileId",
     "localUrl",
+    "streamUrl",
+    "stationuuid",
+    "homepage",
+    "country",
+    "tags",
+    "bitrate",
+    "codec",
 ];
 
 const EXTRA_LOCAL_FIELDS: [&str; 4] = ["localPath", "localMissing", "hasLyric", "lyricSource"];
@@ -158,6 +176,12 @@ pub fn normalize_provider(song: &Map<String, Value>) -> &'static str {
         || permalink_or_url.contains("nhaccuatui.com")
     {
         return "nct";
+    }
+    if source == "radio-browser" || source == "radiobrowser" {
+        return "radiobrowser";
+    }
+    if source == "radio" {
+        return "radio";
     }
     for allowed in ALLOWED_PROVIDERS {
         if source == allowed {
@@ -737,7 +761,6 @@ async fn build_cache_settings_snapshot(state: &DesktopState) -> Value {
         .lock()
         .map(|g| g.clone())
         .unwrap_or_else(|p| p.into_inner().clone());
-    let desired_chromium = Path::new(&settings.chromium_path).join(APP_NAME);
     let active_chromium = state.active_chromium_path.clone();
     let active_beatmaps = PathBuf::from(&state.active_beatmaps_path);
     let active_native = PathBuf::from(&state.active_native_path);
@@ -753,8 +776,7 @@ async fn build_cache_settings_snapshot(state: &DesktopState) -> Value {
         directory_usage_bytes(state.paths.user_data_dir.clone()),
     );
 
-    let restart_required = desired_chromium != active_chromium
-        || Path::new(&settings.beatmaps_path) != active_beatmaps.as_path()
+    let restart_required = Path::new(&settings.beatmaps_path) != active_beatmaps.as_path()
         || Path::new(&settings.native_path) != active_native.as_path();
 
     json!({
@@ -762,7 +784,7 @@ async fn build_cache_settings_snapshot(state: &DesktopState) -> Value {
         "settings": {
             "rootPath": settings.root_path,
             "lyricsPath": settings.lyrics_path,
-            "chromiumPath": settings.chromium_path,
+            "chromiumPath": active_chromium.to_string_lossy(),
             "activeChromiumPath": active_chromium.to_string_lossy(),
             "beatmapsPath": settings.beatmaps_path,
             "activeBeatmapsPath": active_beatmaps.to_string_lossy(),

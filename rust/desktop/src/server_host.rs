@@ -8,7 +8,7 @@ use axum::extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State}
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
 use axum::routing::{get, post};
-use mineradio_app::{BoundServer, ServerConfig, start_embedded_server};
+use mineradio_app::{BoundServer, ServerConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
@@ -67,14 +67,44 @@ pub fn configure_server_environment(paths: &AppPaths, cache: &CacheSettings) {
     }
 }
 
+pub const DEFAULT_DESKTOP_APP_PORT: u16 = 17430;
+const DESKTOP_APP_PORT_SPAN: u16 = 20;
+
+async fn bind_deterministic_app_listener() -> Result<tokio::net::TcpListener, String> {
+    if let Ok(raw_port) = std::env::var("MINERADIO_APP_PORT")
+        && let Ok(env_port) = raw_port.trim().parse::<u16>()
+        && env_port > 0
+        && let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", env_port)).await
+    {
+        return Ok(listener);
+    }
+
+    for offset in 0..DESKTOP_APP_PORT_SPAN {
+        let port = DEFAULT_DESKTOP_APP_PORT + offset;
+        if let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
+            return Ok(listener);
+        }
+    }
+
+    tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .map_err(|e| format!("Failed to bind fallback app listener: {e}"))
+}
+
 pub async fn start_app_backend(
     paths: &AppPaths,
     cache: &CacheSettings,
 ) -> Result<BoundServer, String> {
     configure_server_environment(paths, cache);
+    let listener = bind_deterministic_app_listener().await?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("Failed to read bound app port: {e}"))?
+        .port();
+
     let config = ServerConfig {
         host: "127.0.0.1".to_string(),
-        port: 0,
+        port,
         root_dir: paths.root_dir.clone(),
         public_dir: paths.public_dir.clone(),
         beatmap_cache_dir: Path::new(&cache.beatmaps_path).to_path_buf(),
@@ -91,7 +121,7 @@ pub async fn start_app_backend(
             }),
     };
 
-    start_embedded_server(config)
+    mineradio_app::start_embedded_server_on_listener(config, listener)
         .await
         .map_err(|e| format!("Failed to start embedded Mineradio backend: {e}"))
 }

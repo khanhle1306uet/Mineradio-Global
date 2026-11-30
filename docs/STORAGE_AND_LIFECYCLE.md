@@ -7,16 +7,17 @@ To prevent permission errors (`EACCES` / read-only Program Files), cache bloat o
 | Layer | Windows Default | macOS Default | Linux Default | Notes |
 | --- | --- | --- | --- | --- |
 | **Install / Binary Root (Read-Only)** | `%LOCALAPPDATA%\Programs\Mineradio Global\` (NSIS `currentUser`) | `/Applications/Mineradio Global.app` | `/usr/bin/Mineradio` or AppImage mount | Contains `Mineradio.exe`, `public/` bundle, resources. Never written to at runtime. |
-| **Persistent User Data (`user_data_dir`)** | `%APPDATA%\Mineradio Global\` | `~/Library/Application Support/com.khanhle1306uet.mineradio.global/` | `$XDG_DATA_HOME/com.khanhle1306uet.mineradio.global/` | Stores `built-in-playlists.json`, `local-music-library.json`, `current-fx-autosave.json`, `cache-settings.json`, OAuth tokens, and listen-sync journal (atomic temp-write + rename). |
+| **Persistent User Data (`user_data_dir`)** | `%APPDATA%\Mineradio Global\` | `~/Library/Application Support/com.khanhle1306uet.mineradio.global/` | `$XDG_DATA_HOME/com.khanhle1306uet.mineradio.global/` | Stores `built-in-playlists.json`, `local-music-library.json`, `current-fx-autosave.json`, `cache-settings.json`, `webview-profile/`, OAuth tokens, and listen-sync journal (atomic temp-write + rename). |
+| **WebView2 / Chromium Profile (`webview_data_dir`)** | `%APPDATA%\Mineradio Global\webview-profile\` | `~/Library/Application Support/com.khanhle1306uet.mineradio.global/webview-profile/` | `$XDG_DATA_HOME/com.khanhle1306uet.mineradio.global/webview-profile/` | Pinned inside `user_data_dir` (decoupled from disposable cache so changing/clearing cache never deletes `localStorage` or `IndexedDB`). Shared by `main` and `desktop-lyrics` windows, capped at 50 MB disk cache + 32 MB media cache, `--renderer-process-limit=2`. |
 | **Managed Cache Root (`default_cache_root_path`)** | `%LOCALAPPDATA%\Mineradio Global\cache\` | `~/Library/Caches/com.khanhle1306uet.mineradio.global/` | `$XDG_CACHE_HOME/mineradio-global/` | User-configurable in Settings (`cache-settings.json`); auto-probed for write access at startup with clean fallback to `<user_data_dir>/cache-fallback` or `%TEMP%`. |
-| **WebView2 / Chromium Profile (`webview_data_dir`)** | `<cache_root>\chromium\Mineradio Global\` | Shared WebKit data store | Shared WebKit data store | Both `main` and `desktop-lyrics` windows explicitly share this single `data_directory(...)`, capped at 50 MB disk cache + 32 MB media cache, `--renderer-process-limit=2`. |
 | **Beatmaps & Lyrics Cache** | `<cache_root>\beatmaps\`, `<cache_root>\lyrics\` | Same subfolders under cache root | Same subfolders under cache root | Any writable local drive is supported (no drive-letter blocks). |
 
 ## 2. Startup & Clean Shutdown Lifecycle
 
 1. **Startup**:
    - Windows attaches `Mineradio.exe` to a kernel **`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`** Job Object ([process_lifecycle.rs](../rust/desktop/src/process_lifecycle.rs)). Any child (`msedgewebview2.exe`, `ffmpeg.exe`, Wallpaper Engine scene) inherits membership.
-   - A **single** `DesktopState` is constructed and shared across the embedded Axum app server (`127.0.0.1:<ephemeral>`), desktop helper server (`127.0.0.1:<ephemeral>`), IPC handlers, and URI schemes.
+   - The embedded Axum app server binds deterministically to `http://127.0.0.1:17430` (probing `17430..17449` before ephemeral fallback, or honoring `MINERADIO_APP_PORT`) so frontend `localStorage` and `IndexedDB` keep the same origin across restarts and version upgrades.
+   - A **single** `DesktopState` is constructed and shared across the embedded Axum app server (`127.0.0.1:<port>`), desktop helper server (`127.0.0.1:<ephemeral>`), IPC handlers, and URI schemes.
 2. **Shutdown (`CloseBehavior::Exit`, Tray Quit, or Restart)**:
    - Flushes `current-fx-autosave.json` synchronously via WebView evaluation + `Notify`.
    - Stops Wallpaper Engine DWM/child runtime, disables Full-Desktop embed mode, closes `desktop-lyrics`, unregisters global shortcuts, and removes the tray icon.

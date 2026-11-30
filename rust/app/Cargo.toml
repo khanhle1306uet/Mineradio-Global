@@ -1,7 +1,7 @@
 profile = { release.lto = true, release.codegen-units = 1 }
 [package]
 name = "server"
-version = "4.0.2"
+version = "4.0.3"
 edition = "2024"
 publish = false
 description = "`server` in Rust, lifted by rust-anything from its front door"

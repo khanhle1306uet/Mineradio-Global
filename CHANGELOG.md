@@ -2,6 +2,13 @@
 
 All notable changes to **Mineradio Global** are documented in this file.
 
+## v4.0.3 — Upgrade-Safe Data Persistence & Deterministic Local Origin
+
+- **Deterministic Local Backend Origin (`127.0.0.1:17430`)**: Added `start_embedded_server_on_listener` in `rust/app` and `bind_deterministic_app_listener` in `rust/desktop/src/server_host.rs` to bind `127.0.0.1:17430` (falling back across `17430..17449`, or honoring `MINERADIO_APP_PORT`) instead of ephemeral port `0`, so frontend `localStorage` and `IndexedDB` data survive restarts and version upgrades.
+- **Persistent WebView2 Profile**: Pinned the WebView2/Chromium data directory to `%APPDATA%\Mineradio Global\webview-profile\` (`stable_webview_profile_dir` in `rust/desktop/src/state.rs`), decoupling browser storage from disposable cache directories in Settings.
+- **Global Provider Playlist Persistence**: Expanded `ALLOWED_PROVIDERS` and `TRACK_FIELDS` in `rust/desktop/src/playlists_cache.rs` to support `audius`, `deezer`, `jiosaavn`, `radio`, and `radiobrowser` tracks inside `built-in-playlists.json`.
+- **Storage Documentation**: Updated `docs/STORAGE_AND_LIFECYCLE.md` to reflect the persistent profile layout and deterministic local origin.
+
 ## v4.0.0 — Pure Rust + Tauri v2 Cross-Platform Edition
 
 **Mineradio Global v4.0.0** migrates the entire runtime from Node.js + Electron to a **Pure Rust backend (`rust/app`)** and a **cross-platform Tauri v2 desktop shell (`rust/desktop`)**, unlocking native **Windows, macOS (Apple Silicon & Intel), and Linux** builds alongside standalone server binaries while preserving the original JavaScript implementation as the reference baseline.

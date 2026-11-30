@@ -1,6 +1,6 @@
 [package]
 name = "mineradio-desktop"
-version = "4.0.2"
+version = "4.0.3"
 edition = "2024"
 description = "Mineradio Global Desktop Shell (Tauri v2)"
 license = "GPL-3.0-only"

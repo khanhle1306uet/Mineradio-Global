@@ -485,8 +485,11 @@ fn weather_mood_and_diversification() {
     assert_eq!(diversified.len(), 4);
 }
 
+static EMBEDDED_SERVER_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 #[tokio::test]
 async fn embedded_server_binds_ephemeral_port_and_serves_routes() {
+    let _guard = EMBEDDED_SERVER_LOCK.lock().await;
     let tmp = TempDirGuard::under_manifest_target("test-embedded");
     let pub_dir = tmp.0.join("public");
     std::fs::create_dir_all(&pub_dir).expect("create public dir");
@@ -523,6 +526,50 @@ async fn embedded_server_binds_ephemeral_port_and_serves_routes() {
     assert_eq!(idx_resp.status().as_u16(), 200);
     let idx_text = idx_resp.text().await.expect("index text");
     assert!(idx_text.contains("<html>ok</html>"));
+
+    server.shutdown().await;
+}
+
+#[tokio::test]
+async fn embedded_server_on_listener_preserves_bound_port() {
+    let _guard = EMBEDDED_SERVER_LOCK.lock().await;
+    let tmp = TempDirGuard::under_manifest_target("test-embedded-listener");
+    let pub_dir = tmp.0.join("public");
+    std::fs::create_dir_all(&pub_dir).expect("create public dir");
+    std::fs::write(pub_dir.join("index.html"), "<html>ok</html>").expect("write index");
+    std::fs::write(
+        tmp.0.join("package.json"),
+        r#"{"name":"mineradio","productName":"Mineradio","version":"2.2.0"}"#,
+    )
+    .expect("write pkg");
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind pre-bound listener");
+    let expected_port = listener.local_addr().expect("local addr").port();
+
+    let mut cfg = test_config_with_temp(&tmp.0);
+    cfg.host = "127.0.0.1".to_string();
+    cfg.port = 0;
+    cfg.root_dir = tmp.0.clone();
+    cfg.public_dir = pub_dir;
+
+    let server = crate::start_embedded_server_on_listener(cfg, listener)
+        .await
+        .expect("start embedded server on listener");
+    assert_eq!(server.port(), expected_port);
+    assert_eq!(
+        server.base_url(),
+        format!("http://127.0.0.1:{expected_port}")
+    );
+
+    let client = crate::reqwest::Client::new();
+    let ver_resp = client
+        .get(format!("{}/api/app/version", server.base_url()))
+        .send()
+        .await
+        .expect("GET /api/app/version");
+    assert_eq!(ver_resp.status().as_u16(), 200);
 
     server.shutdown().await;
 }

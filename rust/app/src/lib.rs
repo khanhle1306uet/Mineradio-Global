@@ -122,17 +122,28 @@ pub async fn start_embedded_server(config: ServerConfig) -> Result<BoundServer, 
         .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
     let bind_addr = SocketAddr::from((host_ip, config.port));
 
-    let app_state = AppState::build(config).map_err(ServerError::from)?;
-    set_global_state(Arc::new(app_state));
-
     let listener = tokio::net::TcpListener::bind(bind_addr)
         .await
         .map_err(|e| ServerError {
             message: format!("Failed to bind {bind_addr}: {e}"),
         })?;
+    start_embedded_server_on_listener(config, listener).await
+}
+
+/// Initializes [`AppState`] from `config` and spawns the Mineradio HTTP server on an
+/// already-bound [`tokio::net::TcpListener`] (useful for deterministic port probing).
+pub async fn start_embedded_server_on_listener(
+    mut config: ServerConfig,
+    listener: tokio::net::TcpListener,
+) -> Result<BoundServer, ServerError> {
     let local_addr = listener.local_addr().map_err(|e| ServerError {
         message: format!("Failed to read bound address: {e}"),
     })?;
+    config.port = local_addr.port();
+
+    let app_state = AppState::build(config).map_err(ServerError::from)?;
+    set_global_state(Arc::new(app_state));
+
     let listener = listener.tap_io(|tcp| {
         let _ = tcp.set_nodelay(true);
     });

@@ -18,6 +18,7 @@ use crate::wallpaper::{FullDesktopRuntime, WallpaperEngineLibrary, WallpaperEngi
 use crate::window_manager::CloseBehavior;
 
 pub const APP_NAME: &str = "Mineradio Global";
+pub const WEBVIEW_PROFILE_DIR: &str = "webview-profile";
 pub const CACHE_SETTINGS_FILE: &str = "cache-settings.json";
 pub const CURRENT_FX_AUTOSAVE_FILE: &str = "current-fx-autosave.json";
 pub const CURRENT_FX_AUTOSAVE_MAX_BYTES: usize = 12 * 1024 * 1024;
@@ -174,6 +175,10 @@ pub struct CacheSettings {
 
 pub fn default_cache_root_path(user_data_dir: &Path) -> PathBuf {
     mineradio_app::state::default_standalone_cache_dir(user_data_dir)
+}
+
+pub fn stable_webview_profile_dir(user_data_dir: &Path) -> PathBuf {
+    user_data_dir.join(WEBVIEW_PROFILE_DIR)
 }
 
 pub fn normalize_cache_root_path(value: Option<&str>, user_data_dir: &Path) -> PathBuf {
@@ -395,7 +400,7 @@ impl DesktopState {
             .build()
             .map_err(|e| format!("Failed to build reqwest rustls client: {e}"))?;
 
-        let active_chromium_path = Path::new(&initial_cache.chromium_path).join(APP_NAME);
+        let active_chromium_path = stable_webview_profile_dir(&paths.user_data_dir);
         let _ = std::fs::create_dir_all(&active_chromium_path);
 
         Ok(Self {
